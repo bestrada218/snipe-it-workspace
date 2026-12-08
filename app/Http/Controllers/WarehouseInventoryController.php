@@ -197,11 +197,11 @@ class WarehouseInventoryController extends Controller
             $formatter = new EscapeFormula;
             fputcsv($handle, [trans('warehouse-inventory.title'), trans('warehouse-inventory.type'),
                 trans('general.asset_tag'), trans('general.item'), trans('general.serial_number'),
-                trans('warehouse-inventory.units')], escape: '');
+                trans('warehouse-inventory.units')], escape: '', eol: "\r\n");
 
             foreach ($rows->cursor() as $row) {
                 fputcsv($handle, $formatter->escapeRecord([$row->warehouse, trans('warehouse-inventory.'.$row->type),
-                    $row->tag ?? '', $row->name, $row->serial ?? '', (string) $row->units]), escape: '');
+                    $row->tag ?? '', $row->name, $row->serial ?? '', (string) $row->units]), escape: '', eol: "\r\n");
             }
 
             fclose($handle);

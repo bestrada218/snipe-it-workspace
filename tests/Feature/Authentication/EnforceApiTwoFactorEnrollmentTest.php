@@ -20,10 +20,10 @@ class EnforceApiTwoFactorEnrollmentTest extends TestCase
     {
         $this->settings->set(['two_factor_enabled' => '3']);
 
-        Passport::actingAs(User::factory()->admin()->create(['two_factor_enrolled' => '0']));
+        $this->actingAsForApi(User::factory()->admin()->create(['two_factor_enrolled' => '0']));
         $this->getJson(route('api.users.me'))->assertOk();
 
-        Passport::actingAs(User::factory()->superuser()->create(['two_factor_enrolled' => '0']));
+        $this->actingAsForApi(User::factory()->superuser()->create(['two_factor_enrolled' => '0']));
         $this->getJson(route('api.users.me'))->assertForbidden();
     }
 

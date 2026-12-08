@@ -60,7 +60,9 @@ class AccessoryCheckout extends Model implements Checkoutable
     protected function performInsert(Builder $query): bool
     {
         return $this->getConnection()->transaction(function () use ($query): bool {
-            $accessory = Accessory::whereKey($this->accessory_id)->lockForUpdate()->firstOrFail();
+            // The stock lock must see the accessory even when the acting user's company scope hides it.
+            $accessory = Accessory::withoutGlobalScope(CompanyableScope::class)
+                ->whereKey($this->accessory_id)->lockForUpdate()->firstOrFail();
             $remainingBeforeInsert = $accessory->numRemaining();
             if (! parent::performInsert($query)) {
                 return false;

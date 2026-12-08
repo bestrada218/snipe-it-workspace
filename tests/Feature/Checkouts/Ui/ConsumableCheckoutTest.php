@@ -269,6 +269,7 @@ class ConsumableCheckoutTest extends TestCase
             ->post(route('consumables.checkout.store', $consumable), [
                 'assigned_user' => $user->id,
                 'checkout_qty' => 2,
+                ...$this->duplicateAssignmentApproval(),
             ]);
 
         $pivots = \Illuminate\Support\Facades\DB::table('consumables_users')
@@ -293,6 +294,7 @@ class ConsumableCheckoutTest extends TestCase
             ->post(route('consumables.checkout.store', $consumable), [
                 'assigned_user' => $user->id,
                 'checkout_qty' => 2,
+                ...$this->duplicateAssignmentApproval(),
             ]);
 
         $pivots = \Illuminate\Support\Facades\DB::table('consumables_users')
