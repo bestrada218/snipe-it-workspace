@@ -2,9 +2,9 @@
 
 return [
 
-    'authorize_title' => 'Authorize :client',
-    'authorize_body' => 'This application is requesting permission to access your Snipe-IT account.',
-    'authorize_logged_in_as' => 'Logged in as: :username',
-    'authorize_button' => 'Authorize',
+    'authorize_title' => 'Autorizar :client',
+    'authorize_body' => 'Esta aplicación pide permiso para acceder a su cuenta.',
+    'authorize_logged_in_as' => 'Sesión iniciada como: :username',
+    'authorize_button' => 'Autorizar',
 
 ];

@@ -4,7 +4,7 @@ return [
 
     'deleted' => 'Proveedor eliminado',
     'does_not_exist' => 'El proveedor no existe.',
-    'assoc_items' => 'This supplier is currently associated with at least one asset, accessory, consumable, component, license, or maintenance record and cannot be deleted. Please update those items to no longer reference this supplier and try again. ',
+    'assoc_items' => 'Este proveedor está asociado al menos a un activo, accesorio, consumible, componente, licencia o mantenimiento y no se puede eliminar. Quite esa referencia al proveedor e inténtelo de nuevo.',
 
     'create' => [
         'error' => 'El proveedor no fue creado, por favor inténtelo de nuevo.',
