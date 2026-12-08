@@ -35,8 +35,13 @@ publication status come from this file.
 
 ### Maintenance
 
-- Resolve the high-severity JavaScript dependency findings from 0.2 and keep
-  the hot-reload development server restricted to the local machine.
+- Update JavaScript dependencies to address the high-severity advisories
+  reported for 0.2, and the critical advisories later published for
+  build-only tools (cross-spawn, websocket-driver, sockjs).
+- Update Laravel to 12.76 and Symfony to 7.4.24 or later to fix the
+  December 2026 security advisories (numeric validation and JSON body
+  denial of service, mailer TLS, URL generation, HTTP client and inline
+  fragments).
 - Make the test for the upcoming departures filter independent of randomly
   generated employment end dates.
 

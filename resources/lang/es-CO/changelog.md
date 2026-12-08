@@ -4,7 +4,8 @@
 
 ### Mantenimiento
 
-- Se corrigen los avisos de severidad alta de las dependencias JavaScript de la 0.2 y se limita el servidor de recarga automática a la máquina local.
+- Se actualizan las dependencias de JavaScript para corregir los avisos de severidad alta de la 0.2 y los avisos críticos publicados después para herramientas que solo se usan al compilar (cross-spawn, websocket-driver, sockjs).
+- Se actualiza Laravel a 12.76 y Symfony a 7.4.24 o posterior para corregir los avisos de seguridad de diciembre de 2026 (bloqueo por validación numérica y por cuerpos JSON, TLS del correo, generación de URLs, cliente HTTP y fragmentos en línea).
 - La prueba del filtro de próximas bajas utiliza fechas de terminación explícitas para evitar fallos intermitentes.
 
 ## 0.2
