@@ -54,7 +54,7 @@
                 </div>
             @endif
 
-            @include ('partials.forms.checkout-selector', ['user_select' => 'true', 'asset_select' => 'true', 'location_select' => 'true'])
+            <x-checkout.target-selector :item="$accessory" />
             <x-input.user-select
                 :label="trans('general.user')"
                 name="assigned_user"

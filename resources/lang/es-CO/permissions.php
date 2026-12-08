@@ -256,7 +256,7 @@ return [
     ],
     'usersview' => [
         'name' => 'Ver usuarios',
-        'note' => 'Las personas con este permiso también podrán ver (sin modificar ni eliminar) los archivos cargados a la persona, y el historial de ediciones e ingresos.',
+        'note' => 'Las personas con este permiso también podrán ver el historial de ediciones e ingresos. El acceso a los archivos cargados a una persona se controla aparte con el permiso Gestionar archivos de personas.',
     ],
     'userscreate' => [
         'name' => 'Crear Nuevos Usuarios',

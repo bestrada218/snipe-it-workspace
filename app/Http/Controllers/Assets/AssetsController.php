@@ -14,6 +14,8 @@ use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\CheckoutRequest;
 use App\Models\Company;
+use App\Models\CustomFieldDefault;
+use App\Models\CustomFieldset;
 use App\Models\Location;
 use App\Models\LocationGroupScope;
 use App\Models\Setting;
@@ -31,7 +33,6 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -57,7 +58,6 @@ class AssetsController extends Controller
     public function __construct()
     {
         $this->middleware('auth');
-        parent::__construct();
     }
 
     /**
@@ -161,10 +161,7 @@ class AssetsController extends Controller
             ->with('item', new Asset)
             ->with('statuslabel_types', Helper::statusTypeList());
 
-        if ($request->filled('model_id')) {
-            $selected_model = AssetModel::find($request->input('model_id'));
-            $view->with('selected_model', $selected_model);
-        }
+        $view->with($this->customFieldFormData(old('model_id', $request->input('model_id'))));
 
         return $view;
     }
@@ -345,40 +342,28 @@ class AssetsController extends Controller
                 }
 
                 if ($request->has('use_cloned_image')) {
-                    $cloned_model_img = Asset::select('image')->find($request->input('clone_image_from_id'));
-                    if ($cloned_model_img) {
-                        $new_image_name = 'clone-'.date('U').'-'.$cloned_model_img->image;
-                        $new_image = 'assets/'.$new_image_name;
-                        Storage::disk('public')->copy('assets/'.$cloned_model_img->image, $new_image);
+                    // Authorize the source first
+                    $cloned = Asset::findOrFail($request->input('clone_image_from_id'));
+                    $this->authorize('clone', $cloned);
+
+                    $source_image = $cloned->image;
+                    if ($source_image) {
+                        $new_image_name = 'clone-'.date('U').'-'.$source_image;
+                        Storage::disk('public')->copy(
+                            FileStorage::Assets->publicPath().$source_image,
+                            FileStorage::Assets->publicPath().$new_image_name,
+                        );
                         $asset->image = $new_image_name;
                     }
 
                 } else {
-                    $asset = $request->handleImages($asset);
+                    $request->handleImages($asset);
                 }
 
                 // Update custom fields in the database.
                 // Validation for these fields is handled through the AssetRequest form request
 
-                if (($model) && ($model->fieldset)) {
-                    foreach ($model->fieldset->fields as $field) {
-                        if ($field->field_encrypted == '1') {
-                            if (Gate::allows('assets.view.encrypted_custom_fields')) {
-                                if (is_array($request->input($field->db_column))) {
-                                    $asset->{$field->db_column} = Crypt::encrypt(implode(', ', $request->input($field->db_column)));
-                                } else {
-                                    $asset->{$field->db_column} = Crypt::encrypt($request->input($field->db_column));
-                                }
-                            }
-                        } else {
-                            if (is_array($request->input($field->db_column))) {
-                                $asset->{$field->db_column} = implode(', ', $request->input($field->db_column));
-                            } else {
-                                $asset->{$field->db_column} = $request->input($field->db_column);
-                            }
-                        }
-                    }
-                }
+                $asset->custom_fill($request, only_present: false);
 
                 // Validate the asset before saving
                 // Note - it can be tempting to instead want to call saveOrFail(), to automatically throw when an object
@@ -509,6 +494,7 @@ class AssetsController extends Controller
         }
 
         return view('hardware/edit')
+            ->with($this->customFieldFormData(old('model_id', $asset->model_id)))
             ->with('item', $asset)
             ->with('statuslabel_list', Helper::statusLabelList())
             ->with('statuslabel_types', Helper::statusTypeList());
@@ -528,8 +514,8 @@ class AssetsController extends Controller
         $this->authorize('view', $asset);
         $settings = Setting::getSettings();
 
-        // Eager-load the sync-adapter side row
-        $asset->loadMissing('externalSource');
+        // Eager-load the sync-adapter side rows for the merged display accessor.
+        $asset->loadMissing('externalSources');
 
         $audit_log = Actionlog::where('action_type', '=', 'audit')
             ->where('item_id', '=', $asset->id)
@@ -564,8 +550,8 @@ class AssetsController extends Controller
         $total_cost_for_asset = $asset->purchase_cost + $total_maintenance_cost + $total_asset_cost + $total_license_cost + $total_accessory_cost + $total_component_cost;
 
         $audit_custom_field_columns = [];
-        if ($asset->model && $asset->model->fieldset) {
-            $audit_custom_field_columns = $asset->model->fieldset->fields
+        if ($asset->custom_fieldset) {
+            $audit_custom_field_columns = $asset->custom_fieldset->fields
                 ->where('display_audit', '1')
                 ->map(fn ($field) => [
                     'field' => $field->db_column,
@@ -695,36 +681,13 @@ class AssetsController extends Controller
 
         $asset->notes = $request->input('notes');
 
-        $asset = $request->handleImages($asset);
+        $request->handleImages($asset);
 
         // Update custom fields in the database.
         // FIXME: No idea why this is returning a Builder error on db_column_name.
         // Need to investigate and fix. Using static method for now.
         $model = AssetModel::find($request->input('model_id'));
-        if (($model) && ($model->fieldset)) {
-            foreach ($model->fieldset->fields as $field) {
-                if ($field->element == 'checkbox' && ! $request->has($field->db_column)) {
-                    $asset->{$field->db_column} = null;
-                }
-                if ($request->has($field->db_column)) {
-                    if ($field->field_encrypted == '1') {
-                        if (Gate::allows('assets.view.encrypted_custom_fields')) {
-                            if (is_array($request->input($field->db_column))) {
-                                $asset->{$field->db_column} = Crypt::encrypt(implode(', ', $request->input($field->db_column)));
-                            } else {
-                                $asset->{$field->db_column} = Crypt::encrypt($request->input($field->db_column));
-                            }
-                        }
-                    } else {
-                        if (is_array($request->input($field->db_column))) {
-                            $asset->{$field->db_column} = implode(', ', $request->input($field->db_column));
-                        } else {
-                            $asset->{$field->db_column} = $request->input($field->db_column);
-                        }
-                    }
-                }
-            }
-        }
+        $asset->custom_fill($request, only_present: false);
         session()->put([
             'redirect_option' => $request->input('redirect_option'),
             'checkout_to_type' => $request->input('checkout_to_type'),
@@ -757,14 +720,7 @@ class AssetsController extends Controller
     {
         $this->authorize('delete', $asset);
         if ($asset->assignedTo) {
-
-            $target = $asset->assignedTo;
-            $checkin_at = date('Y-m-d H:i:s');
-            $originalValues = $asset->getRawOriginal();
-            event(new CheckoutableCheckedIn($asset, $target, auth()->user(), 'Checkin on delete', $checkin_at, $originalValues));
-            DB::table('assets')
-                ->where('id', $asset->id)
-                ->update(['assigned_to' => null, 'assigned_type' => null]);
+            $asset->checkIn(auth()->user(), 'Checkin on delete');
         }
 
         // Note: the image file is deliberately preserved across this
@@ -948,10 +904,8 @@ class AssetsController extends Controller
      * @author [A. Gianotto] [<snipe@snipe.net>]
      *
      * @since [v1.0]
-     *
-     * @return View
      */
-    public function getClone(Asset $asset)
+    public function getClone(Asset $asset): View
     {
         $this->authorize('clone', $asset);
         $cloned = clone $asset;
@@ -963,6 +917,7 @@ class AssetsController extends Controller
         $cloned->deleted_at = '';
 
         return view('hardware/edit')
+            ->with($this->customFieldFormData(old('model_id', $asset->model_id)))
             ->with('statuslabel_list', Helper::statusLabelList())
             ->with('statuslabel_types', Helper::statusTypeList())
             ->with('cloned_model', $cloned_model)
@@ -988,7 +943,7 @@ class AssetsController extends Controller
     public function getRestore($assetId = null)
     {
         if ($asset = Asset::withTrashed()->find($assetId)) {
-            $this->authorize('delete', $asset);
+            $this->authorize('restore', $asset);
 
             if ($asset->deleted_at == '') {
                 return redirect()->back()->with('error', trans('general.not_deleted', ['item_type' => trans('general.asset')]));
@@ -1015,7 +970,7 @@ class AssetsController extends Controller
     {
         $this->authorize('audit', Asset::class);
         $settings = Setting::getSettings();
-        $dt = Carbon::now()->addMonths($settings->audit_interval)->toDateString();
+        $dt = Carbon::now()->addMonths((int) $settings->audit_interval)->toDateString();
 
         return view('hardware/quickscan')->with('next_audit_date', $dt);
     }
@@ -1050,9 +1005,6 @@ class AssetsController extends Controller
         // model-binding + CompanyableScope combo.
         $this->authorize('audit', $asset);
         $settings = Setting::getSettings();
-
-        // Invoke the validation to see if the audit will complete successfully
-        $asset->setRules($asset->getRules() + $asset->customFieldValidationRules());
 
         if ($asset->isInvalid()) {
             return redirect()->route('hardware.edit', $asset)->withErrors($asset->getErrors());
@@ -1096,31 +1048,7 @@ class AssetsController extends Controller
         }
         $asset->forceFill($warehouse);
 
-        // Update custom fields in the database
-        if (($asset->model) && ($asset->model->fieldset)) {
-            foreach ($asset->model->fieldset->fields as $field) {
-                if (($field->display_audit == '1') && ($request->has($field->db_column))) {
-                    if ($field->field_encrypted == '1') {
-                        if (Gate::allows('assets.view.encrypted_custom_fields')) {
-                            if (is_array($request->input($field->db_column))) {
-                                $asset->{$field->db_column} = Crypt::encrypt(implode(', ', $request->input($field->db_column)));
-                            } else {
-                                $asset->{$field->db_column} = Crypt::encrypt($request->input($field->db_column));
-                            }
-                        }
-                    } else {
-                        if (is_array($request->input($field->db_column))) {
-                            $asset->{$field->db_column} = implode(', ', $request->input($field->db_column));
-                        } else {
-                            $asset->{$field->db_column} = $request->input($field->db_column);
-                        }
-                    }
-                }
-            }
-        }
-
-        // Invoke the validation to see if the audit will complete successfully
-        $asset->setRules($asset->getRules() + $asset->customFieldValidationRules());
+        $asset->custom_fill($request, false, 'display_audit');
 
         // Validate the rest of the data before we turn off the event dispatcher
         if ($asset->isInvalid()) {
@@ -1257,5 +1185,19 @@ class AssetsController extends Controller
 
         return redirect()->route('requests.index')
             ->with('success', trans('admin/hardware/message.requests.canceled'));
+    }
+
+    /** @return array{selected_model: ?AssetModel, fieldset: ?CustomFieldset, defaultValues: array<string, mixed>} */
+    protected function customFieldFormData(mixed $modelId): array
+    {
+        $model = is_numeric($modelId)
+            ? AssetModel::withTrashed()->with('defaultValues')->find((int) $modelId)
+            : null;
+
+        return [
+            'selected_model' => $model,
+            'fieldset' => CustomFieldset::with('fields')->find($model?->fieldset_id),
+            'defaultValues' => CustomFieldDefault::valuesFor($model),
+        ];
     }
 }

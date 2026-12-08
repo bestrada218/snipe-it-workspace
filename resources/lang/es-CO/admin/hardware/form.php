@@ -56,8 +56,6 @@ return [
     'years' => 'años',
     'asset_location' => 'Actualizar ubicación del activo',
     'asset_location_update_default_current' => 'Actualizar ubicación predeterminada y ubicación actual',
-    'asset_location_update_default' => 'Actualizar sólo la ubicación predeterminada',
-    'asset_location_update_actual' => 'Actualizar sólo la ubicación actual',
     'asset_not_deployable' => 'Ese estado de activos es no utilizable. Este activo no puede ser asignado.',
     'asset_not_deployable_checkin' => '{1} Ese estado no permite asignar el activo. Usar esta etiqueta de estado ingresará el activo.|[2,*] Ese estado no permite asignar los activos. Usar esta etiqueta de estado no cambiará nada.',
     'asset_deployable' => '{1} Este activo se puede asignar.|[2,*] Estos activos se pueden asignar.',

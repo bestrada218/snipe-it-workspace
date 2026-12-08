@@ -29,7 +29,7 @@
                     <x-tabs.asset-tab count="{{ $model->assets()->AssetsForShow()->count() }}" />
                     <x-tabs.files-tab :item="$model" count="{{ $model->uploads()->count() }}"/>
                     <x-tabs.orders-tab count="{{ $model->ordersCount() }}"/>
-                    <x-tabs.history-tab count="{{ $model->history()->count() }}" :model="$model"/>
+                    <x-tabs.history-tab count="{{ $model->historyCount() }}" :model="$model"/>
                     <x-tabs.upload-tab :item="$model"/>
                 </x-slot:tabnav>
 
@@ -72,7 +72,7 @@
         </x-page-column>
         <x-page-column class="col-md-3">
             <x-box class="side-box expanded">
-                <x-info-panel :infoPanelObj="$model" img_path="{{ app('models_upload_url') }}" :qr_code_url="route('qr_code/common', ['object_type' => 'models', 'id' => $model->id])">
+                <x-info-panel :fieldset="$fieldset" :infoPanelObj="$model" img_path="{{ app('models_upload_url') }}" :qr_code_url="route('qr_code/common', ['object_type' => 'models', 'id' => $model->id])">
                     <x-slot:buttons>
                         <x-button.edit :item="$model" :route="route('models.edit', $model->id)" />
                         <x-button.add :item="\App\Models\Asset::class" :tooltip="trans('general.new_asset')" :route="route('hardware.create', ['model_id' => $model->id])"/>
@@ -94,4 +94,9 @@
     @endcan
 
     @include ('partials.bootstrap-table', ['exportFile' => 'models-' . $model->name . '-export', 'search' => false])
+
+    <x-table.advanced-search
+        tableId="modelAssetsListingTable"
+        :model="\App\Models\Asset::class"
+    />
 @endsection

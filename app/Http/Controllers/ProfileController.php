@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -106,6 +107,19 @@ class ProfileController extends Controller
         }
 
         if (Gate::allows('self.edit_location') && (! config('app.lock_passwords'))) {
+            /*
+             * Check that the location they're trying to update is one they have access to.
+             */
+            Validator::make(
+                [
+                    'location_id' => $request->input('location_id'),
+                    'company_ids' => $user->companies()->pluck('companies.id')->toArray(),
+                ],
+                [
+                    'location_id' => 'nullable|integer|exists:locations,id|fmcs_location',
+                ],
+            )->validate();
+
             $user->location_id = $request->input('location_id');
         }
 
@@ -311,7 +325,7 @@ class ProfileController extends Controller
         // EULA without holding users.view. Anyone else falls back to the
         // regular view-user permission check.
         $isOwnAcceptance = $logentry->target_type === User::class
-            && (int) $logentry->target_id === (int) auth()->id();
+            && (int) $logentry->target_id === auth()->id();
 
         if (! $isOwnAcceptance) {
             $this->authorize('view', $logentry->target);

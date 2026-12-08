@@ -10,12 +10,19 @@ use App\Models\User;
 use App\Notifications\AcceptanceItemAcceptedNotification;
 use App\Notifications\AcceptanceItemDeclinedNotification;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\ApprovesDuplicateAssignments;
 use Tests\TestCase;
 
 class AccessoryAcceptanceTest extends TestCase
 {
     use ApprovesDuplicateAssignments;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake();
+    }
 
     public function test_can_accept_accessory_checkout()
     {

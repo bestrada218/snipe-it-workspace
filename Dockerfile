@@ -33,14 +33,7 @@ git \
 cron \
 mariadb-client \
 supervisor \
-cron \
-gcc \
-make \
-autoconf \
-libc-dev \
 libldap-common \
-pkg-config \
-php8.3-dev \
 ca-certificates \
 unzip \
 dnsutils \
@@ -57,6 +50,7 @@ RUN phpenmod bcmath
 
 RUN sed -i 's/variables_order = .*/variables_order = "EGPCS"/' /etc/php/8.3/apache2/php.ini
 RUN sed -i 's/variables_order = .*/variables_order = "EGPCS"/' /etc/php/8.3/cli/php.ini
+RUN sed -i 's/session.upload_progress.enabled = .*/session.upload_progress.enabled = 0/' /etc/php/8.3/cli/php.ini
 COPY docker/php-security.ini /etc/php/8.3/apache2/conf.d/99-security.ini
 COPY docker/php-security.ini /etc/php/8.3/cli/conf.d/99-security.ini
 
@@ -82,6 +76,11 @@ RUN a2enmod rewrite
 # Apache Limits Defaults
 COPY docker/apache-limits.conf /etc/apache2/conf-available/limits.conf
 RUN a2enconf limits
+
+# Suppress Apache version + OS from the Server response header and from
+# the default error-page footer.
+RUN sed -i 's/^ServerTokens.*/ServerTokens Prod/' /etc/apache2/conf-available/security.conf \
+    && sed -i 's/^ServerSignature.*/ServerSignature Off/' /etc/apache2/conf-available/security.conf
 
 COPY docker/column-statistics.cnf /etc/mysql/conf.d/column-statistics.cnf
 
@@ -118,7 +117,7 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 # Get dependencies
 USER docker
-RUN COMPOSER_CACHE_DIR=/dev/null composer install --no-dev --working-dir=/var/www/html && rm -rf /var/www/html/vendor/*/*/.git
+RUN COMPOSER_CACHE_DIR=/dev/null /usr/bin/php /usr/bin/composer install --no-dev --working-dir=/var/www/html && rm -rf /var/www/html/vendor/*/*/.git
 USER root
 
 ############### APPLICATION INSTALL/INIT #################

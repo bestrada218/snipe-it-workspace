@@ -3,7 +3,6 @@
 namespace Tests\Feature\Authentication;
 
 use App\Models\User;
-use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /**
@@ -48,7 +47,7 @@ class EnforceApiTwoFactorEnrollmentTest extends TestCase
             'two_factor_optin' => '0',
         ]);
 
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->getJson(route('api.users.me'))->assertOk();
     }
@@ -64,7 +63,7 @@ class EnforceApiTwoFactorEnrollmentTest extends TestCase
             'two_factor_optin' => '0',
         ]);
 
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->getJson(route('api.users.me'))->assertOk();
     }
@@ -80,7 +79,7 @@ class EnforceApiTwoFactorEnrollmentTest extends TestCase
             'two_factor_optin' => '1',
         ]);
 
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->getJson(route('api.users.me'))
             ->assertForbidden()
@@ -96,7 +95,7 @@ class EnforceApiTwoFactorEnrollmentTest extends TestCase
             'two_factor_secret' => 'TESTSECRET',
         ]);
 
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->getJson(route('api.users.me'))->assertOk();
     }
@@ -115,7 +114,7 @@ class EnforceApiTwoFactorEnrollmentTest extends TestCase
             'two_factor_optin' => '0',
         ]);
 
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->getJson(route('api.users.me'))
             ->assertForbidden()
@@ -131,7 +130,7 @@ class EnforceApiTwoFactorEnrollmentTest extends TestCase
             'two_factor_secret' => 'TESTSECRET',
         ]);
 
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->getJson(route('api.users.me'))->assertOk();
     }
@@ -149,7 +148,7 @@ class EnforceApiTwoFactorEnrollmentTest extends TestCase
             'two_factor_optin' => '1',
         ]);
 
-        Passport::actingAs($user);
+        $this->actingAsForApi($user);
 
         $this->getJson(route('api.users.me'))->assertForbidden();
     }

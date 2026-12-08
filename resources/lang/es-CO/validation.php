@@ -185,8 +185,10 @@ return [
     'ulid' => 'El campo :attribute debe ser un ULID válido.',
     'uuid' => 'El campo :attribute debe ser un UUID válido.',
     'valid_css_color' => 'El campo :attribute debe ser de un color CSS válido (hex, rgb, rgba, hsl, o hsla).',
+    'eloquent_model_class' => 'El campo :attribute debe ser el nombre completo de la clase de un modelo Eloquent.',
     'fmcs_company' => 'El campo :attribute es obligatorio porque el soporte completo para múltiples compañías está activo y no se permiten elementos sin compañía.',
     'fmcs_location' => 'La ubicación ":location" pertenece a :location_company, que no coincide con la compañía seleccionada.',
+    'fmcs_target_compat' => 'El campo :attribute no pertenece a una compañía a la que esta persona pueda reportar.',
     'is_unique_across_company_and_location' => 'El :attribute debe ser único dentro de la empresa y localización seleccionados.',
 
     /*

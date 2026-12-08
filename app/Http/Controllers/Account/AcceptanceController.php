@@ -178,13 +178,22 @@ class AcceptanceController extends Controller
                 // decoding the raster or the flatten path allocating a second
                 // same-size buffer. IMAGETYPE_PNG is enforced because the
                 // signature-pad JavaScript creates only PNG files.
+                //
+                // Dimension ceiling is operator-tunable via the
+                // ACCEPTANCE_SIGNATURE_MAX_DIMENSION env var.
+                $maxSignatureDimension = (int) config('app.acceptance_signature_max_dimension', 6000);
                 $imgInfo = @getimagesizefromstring($decoded_image);
-                if ($imgInfo === false
-                    || $imgInfo[2] !== IMAGETYPE_PNG
-                    || $imgInfo[0] > 2000
-                    || $imgInfo[1] > 2000
-                ) {
+                if ($imgInfo === false || $imgInfo[2] !== IMAGETYPE_PNG) {
                     return redirect()->back()->with('error', trans('general.shitty_browser'));
+                }
+                if ($imgInfo[0] > $maxSignatureDimension || $imgInfo[1] > $maxSignatureDimension) {
+                    // Specific error for the operator-tunable dimension
+                    // cap so a user on a high-DPI browser doesn't get
+                    // the misleading "use a more modern browser" message
+                    // when their browser is fine and their signature is
+                    // just physically too wide. The message tells the
+                    // user what to try and the admin what to tune.
+                    return redirect()->back()->with('error', trans('general.signature_too_large', ['max' => $maxSignatureDimension]));
                 }
 
                 // Flatten the signature's transparent background onto
@@ -225,7 +234,10 @@ class AcceptanceController extends Controller
 
         // Convert PDF logo to base64 for TCPDF. Reading via the disk (rather
         // than file_get_contents on a local path) keeps this working when
-        // uploads live on s3 or another non-local filesystem.
+        // uploads live on s3 or another non-local filesystem. SVG uploads
+        // are normalized at upload time (ImageUploadRequest ->
+        // SvgHelper::cleanForStorage) so on-disk content is already
+        // TCPDF-safe.
         $encoded_logo = null;
         if (($settings->acceptance_pdf_logo) && (Storage::disk('public')->exists($settings->acceptance_pdf_logo))) {
             $encoded_logo = base64_encode(Storage::disk('public')->get($settings->acceptance_pdf_logo));
@@ -255,9 +267,9 @@ class AcceptanceController extends Controller
         ];
 
         // Include asset custom fields that are explicitly allowed in outbound emails/PDFs.
-        if ($item instanceof Asset && $item->model && $item->model->fieldset) {
+        if ($item instanceof Asset && $item->custom_fieldset) {
             $customFields = [];
-            $fields = $item->model->fieldset->fields
+            $fields = $item->custom_fieldset->fields
                 ->where('show_in_email', true)
                 ->where('field_encrypted', false);
 
