@@ -31,6 +31,34 @@ publication status come from this file.
 
 ---
 
+## 0.3 — 2026-12-08
+
+Based on **Snipe-IT v8.8.6**.
+
+### Snipe-IT update
+
+- Bring in Snipe-IT v8.8.4, v8.8.5 and v8.8.6: security and bug fixes, a
+  timeline on detail pages, a new checkout target selector, location
+  overrides at checkout, bulk accessory checkout, saved searches and the
+  optional MCP integration for AI assistants (off unless configured).
+- Every Workspace feature keeps working on top of it: duplicate-assignment
+  rules, warehouses, returns, shipments, protected backup and email
+  settings, and the activity report layout.
+- Backups and restores started from Settings can no longer overlap.
+
+### Platform
+
+- PHP 8.3 is now the minimum, and Composer resolves dependencies for PHP 8.3.
+  The server image stays on Ubuntu 24.04 with PHP 8.3 and MariaDB 11.4.
+- Passport 13 for API tokens, League CSV 9.31 and the Laravel 12 application
+  structure (`bootstrap/app.php`).
+- The Apache server header no longer reveals its version.
+
+### Translations
+
+- New Snipe-IT texts are translated into Spanish. The MCP and sync adapter
+  settings, which are administrator-only, are still in English.
+
 ## 0.2.1 — 2026-12-08
 
 Based on **Snipe-IT v8.8.3**.

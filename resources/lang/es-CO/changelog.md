@@ -1,5 +1,25 @@
 # Cambios por versión
 
+## 0.3
+
+Basada en **Snipe-IT v8.8.6**.
+
+### Actualización de Snipe-IT
+
+- Se incorporan Snipe-IT v8.8.4, v8.8.5 y v8.8.6: arreglos de seguridad y de errores, una línea de tiempo en las fichas, un nuevo selector de destino al asignar, la opción de cambiar la ubicación al asignar, la asignación de accesorios en grupo, las búsquedas guardadas y la integración opcional MCP con asistentes de IA (apagada mientras no se configure).
+- Todas las funciones de Workspace siguen funcionando encima: reglas de asignaciones duplicadas, bodegas, devoluciones, envíos, la configuración protegida de copias y correo, y el diseño del informe de actividad.
+- Las copias de seguridad y las restauraciones iniciadas desde Configuraciones ya no pueden correr al mismo tiempo.
+
+### Plataforma
+
+- PHP 8.3 pasa a ser el mínimo, y Composer resuelve las dependencias para PHP 8.3. La imagen del servidor sigue en Ubuntu 24.04 con PHP 8.3 y MariaDB 11.4.
+- Passport 13 para los tokens de la API, League CSV 9.31 y la estructura de aplicación de Laravel 12 (`bootstrap/app.php`).
+- El encabezado del servidor Apache ya no revela su versión.
+
+### Traducciones
+
+- Los textos nuevos de Snipe-IT están en español. La configuración de MCP y de los adaptadores de sincronización, que solo usan los administradores, sigue en inglés.
+
 ## 0.2.1
 
 Basada en **Snipe-IT v8.8.3**.
