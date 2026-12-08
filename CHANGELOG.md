@@ -31,7 +31,9 @@ publication status come from this file.
 
 ---
 
-## Unreleased (next: 0.2.1)
+## 0.2.1 — 2026-12-08
+
+Based on **Snipe-IT v8.8.3**.
 
 ### Maintenance
 

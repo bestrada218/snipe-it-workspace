@@ -2,6 +2,8 @@
 
 ## 0.2.1
 
+Basada en **Snipe-IT v8.8.3**.
+
 ### Mantenimiento
 
 - Se actualizan las dependencias de JavaScript para corregir los avisos de severidad alta de la 0.2 y los avisos críticos publicados después para herramientas que solo se usan al compilar (cross-spawn, websocket-driver, sockjs).
