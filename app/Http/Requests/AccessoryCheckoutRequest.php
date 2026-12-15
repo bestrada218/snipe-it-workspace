@@ -57,6 +57,8 @@ class AccessoryCheckoutRequest extends ImageUploadRequest
                 'required',
                 'integer',
             ],
+            // Workspace: the warehouse the units leave from.
+            'stock_location_id' => ['nullable', 'integer', 'min:1'],
             'checkout_qty' => [
                 'integer',
                 'lte:number_currently_remaining',

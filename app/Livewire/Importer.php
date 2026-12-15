@@ -377,11 +377,16 @@ class Importer extends Component
             'consumable' => trans('general.consumables'),
             'license' => trans('general.licenses'),
             'location' => trans('general.locations'),
-            'user' => trans('general.users'),
+            ...(auth()->user()->can('canEditAuthFields', new \App\Models\User) ? ['user' => trans('general.users')] : []),
             'supplier' => trans('general.suppliers'),
             'manufacturer' => trans('general.manufacturers'),
             'category' => trans('general.categories'),
         ];
+        $this->importTypes = array_filter(
+            $this->importTypes,
+            Setting::inventoryImportEnabled(...),
+            ARRAY_FILTER_USE_KEY,
+        );
 
         /**
          * These are the item-type specific columns
@@ -539,7 +544,7 @@ class Importer extends Component
             'state' => trans('general.state'),
             'username' => trans('admin/users/table.username'),
             'display_name' => trans('admin/users/table.display_name'),
-            'vip' => trans('general.importer.vip'),
+            'vip' => trans('admin/users/general.priority_user_label'),
             'website' => trans('general.website'),
             'zip' => trans('general.zip'),
         ];
@@ -902,7 +907,8 @@ class Importer extends Component
             return;
         }
 
-        $this->typeOfImport = $this->activeFile->import_type;
+        $savedType = $this->activeFile->import_type;
+        $this->typeOfImport = isset($this->importTypes[$savedType]) ? $savedType : null;
 
         $this->field_map = null;
         foreach ($this->headerRow as $element) {

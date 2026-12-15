@@ -13,6 +13,7 @@
         <div class="col-md-12">
             <div class="box box-default">
                 <div class="box-body">
+                    <p class="text-muted">{{ trans('general.asset_audit_report_help') }}</p>
 
                     <table
                             data-cookie-id-table="auditReport"
@@ -20,7 +21,7 @@
                             data-side-pagination="server"
                             data-sort-order="asc"
                             id="auditReport"
-                            data-url="{{ route('api.activity.index', ['action_type' => 'audit']) }}"
+                            data-url="{{ route('api.reports.inventory.activity', ['action_type' => 'audit']) }}"
                             class="table table-striped snipe-table snipe-table--sticky-right-1"
                             data-advanced-search="false"
                             data-export-options='{

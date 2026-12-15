@@ -11,6 +11,7 @@ use App\Models\Traits\HasCalendarEvents;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Requestable;
+use App\Models\Traits\ReservesAssetTagSequence;
 use App\Models\Traits\Searchable;
 use App\Presenters\LicensePresenter;
 use App\Presenters\Presentable;
@@ -39,6 +40,7 @@ class License extends Depreciable implements Checkoutable, Importable
     }
 
     use HasFactory;
+    use ReservesAssetTagSequence;
 
     protected $presenter = LicensePresenter::class;
 
@@ -90,6 +92,7 @@ class License extends Depreciable implements Checkoutable, Importable
     ];
 
     protected $rules = [
+        'asset_tag' => 'nullable|string|max:255',
         'name' => 'required|string|max:255',
         'seats' => 'required|min:1|integer|limit_change:10000', // limit_change is a "pseudo-rule" that translates into 'between', see prepareLimitChangeRule() below
         'license_email' => 'email|nullable|max:120',
@@ -111,6 +114,7 @@ class License extends Depreciable implements Checkoutable, Importable
      * @var list<string>
      */
     protected $fillable = [
+        'asset_tag',
         'company_id',
         'depreciation_id',
         'expiration_date',
@@ -142,6 +146,7 @@ class License extends Depreciable implements Checkoutable, Importable
      * @var array
      */
     protected $searchableAttributes = [
+        'asset_tag',
         'name',
         'serial',
         'notes',

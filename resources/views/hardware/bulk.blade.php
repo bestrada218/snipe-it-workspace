@@ -144,6 +144,7 @@
                         ></p>
                     </x-slot:input>
                 </x-form.row>
+                <x-form.damage-report />
 
                 <x-input.model-select
                     :label="trans('admin/hardware/form.model')"
@@ -213,6 +214,8 @@
                         />
                     </div>
                 </div>
+
+                <x-form.warehouse-edit />
 
                 {{-- Purchase cost + Order number bulk edits. Assets
                      have no per-row currency column, so if the

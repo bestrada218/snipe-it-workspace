@@ -4,6 +4,7 @@ use App\Http\Middleware\CheckColorSettings;
 use App\Http\Middleware\CheckForDebug;
 use App\Http\Middleware\CheckForSetup;
 use App\Http\Middleware\CheckForTwoFactor;
+use App\Http\Middleware\CheckInventoryModule;
 use App\Http\Middleware\CheckLocale;
 use App\Http\Middleware\CheckUserIsActivated;
 use App\Http\Middleware\EnforceApiTwoFactorEnrollment;
@@ -15,6 +16,7 @@ use App\Http\Middleware\LogAuthedUserHeader;
 use App\Http\Middleware\PreventBackHistory;
 use App\Http\Middleware\RecoverLegacyPassportSession;
 use App\Http\Middleware\RejectMcpOnlyTokensOnRestApi;
+use App\Http\Middleware\RequireSensitiveConfirmation;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetAPIResponseHeaders;
 use App\Http\Middleware\SetPaginationDefaults;
@@ -57,6 +59,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 IssueFreshApiTokenIfTwoFactorComplete::class,
                 CheckColorSettings::class,
                 ShareAuthenticatedUserWithViews::class,
+                // Workspace: hides the routes of inventory modules turned off in Settings.
+                CheckInventoryModule::class,
             ],
             replace: [
                 StartSession::class => RecoverLegacyPassportSession::class,
@@ -80,12 +84,16 @@ $app = Application::configure(basePath: dirname(__DIR__))
             append: [
                 // Rejects tokens scoped for MCP-only use against /api/v1 routes.
                 RejectMcpOnlyTokensOnRestApi::class,
+                // Workspace: hides the routes of inventory modules turned off in Settings.
+                CheckInventoryModule::class,
             ],
         );
 
         $middleware->alias([
             'api-throttle' => SetAPIResponseHeaders::class,
             'mcp.scope.handshake' => EnforceMcpScopeHandshake::class,
+            // Workspace: password + 2FA again before sensitive settings pages.
+            'confirm.sensitive' => RequireSensitiveConfirmation::class,
         ]);
     })
     ->create();

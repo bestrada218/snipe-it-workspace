@@ -20,6 +20,7 @@ use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
 use App\Models\Company;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -698,6 +699,9 @@ class AccessoriesController extends Controller
         // pattern.
         DB::transaction(function () use ($accessory, $request, $target, &$payload, &$overAllocated): void {
             $locked = Accessory::whereKey($accessory->id)->lockForUpdate()->first();
+            if ($locked) {
+                DuplicateAssignments::confirm($request, $locked, $target, (int) $accessory->checkout_qty);
+            }
 
             if (! $locked || $locked->numRemaining() < $accessory->checkout_qty) {
                 $overAllocated = true;
@@ -715,6 +719,7 @@ class AccessoriesController extends Controller
                     'note' => $request->input('note'),
                 ]);
 
+                $accessory_checkout->stockLocationId = $request->filled('stock_location_id') ? $request->integer('stock_location_id') : null;
                 $accessory_checkout->created_by = auth()->id();
                 $accessory_checkout->save();
 

@@ -13,6 +13,7 @@ use App\Models\Traits\HasOrders;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Requestable;
+use App\Models\Traits\ReservesAssetTagSequence;
 use App\Models\Traits\Searchable;
 use App\Presenters\AccessoryPresenter;
 use App\Presenters\Presentable;
@@ -54,6 +55,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
     use Loggable;
     use Presentable;
     use Requestable;
+    use ReservesAssetTagSequence;
     use Searchable;
     use SoftDeletes;
     use ValidatingTrait;
@@ -74,6 +76,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
      * @var array
      */
     protected $searchableAttributes = [
+        'asset_tag',
         'created_at',
         'model_number',
         'name',
@@ -385,6 +388,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
      * Accessory validation rules
      */
     public $rules = [
+        'asset_tag' => 'nullable|string|max:255',
         'name' => 'required|max:255',
         'qty' => 'nullable|integer|min:0',
         'category_id' => 'required|integer|exists:categories,id',
@@ -454,6 +458,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
     // items with no order history yet. See lastOrderDefaults() on the
     // HasOrders trait for the merge behavior.
     protected $fillable = [
+        'asset_tag',
         'category_id',
         'company_id',
         'location_id',
@@ -795,6 +800,13 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
     public function currentlyInUseCount(): int
     {
         return (int) $this->numCheckedOut();
+    }
+
+    protected function validateAvailableQuantityAfterAdjustment(int $available): void
+    {
+        if ($available < \App\Services\AccessoryStockLocations::trackedCount($this)) {
+            throw new \DomainException(trans('admin/accessories/general.stock_quantity_floor'));
+        }
     }
 
     /**

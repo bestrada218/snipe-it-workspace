@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Class incapsulates checkout logic for reuse in different controllers
@@ -72,6 +73,9 @@ class PredefinedKitCheckoutService
             return ['errors' => [$e->getMessage()]];
         } catch (CheckoutNotAllowed $e) {
             return ['errors' => [$e->getMessage()]];
+        } catch (ValidationException $e) {
+            // Thrown inside the transaction, so nothing from the kit was assigned.
+            return ['errors' => $e->validator->errors()->all()];
         }
     }
 
@@ -240,6 +244,11 @@ class PredefinedKitCheckoutService
                         continue;
                     }
 
+                    // A kit has no duplicate-assignment form: a second unit of a
+                    // category the person already holds must go through the
+                    // individual checkout.
+                    DuplicateAssignments::confirmOrRefuse(request(), $locked, $user);
+
                     // Pass the current name as the override so Asset::checkOut()
                     // does not null it out. The sixth arg is the admin-provided
                     // rename-at-checkout value and the method assigns it to
@@ -274,6 +283,7 @@ class PredefinedKitCheckoutService
 
                         continue;
                     }
+                    DuplicateAssignments::confirmOrRefuse(request(), $locked->license, $user, ignoreSeat: $locked->id);
                     $locked->created_by = $admin->id;
                     $locked->assigned_to = $user->id;
                     if ($locked->save()) {
@@ -302,6 +312,7 @@ class PredefinedKitCheckoutService
 
                         continue;
                     }
+                    DuplicateAssignments::confirmOrRefuse(request(), $locked, $user);
                     $locked->users()->attach($locked->id, [
                         'consumable_id' => $locked->id,
                         'created_by' => $admin->id,
@@ -328,6 +339,7 @@ class PredefinedKitCheckoutService
                     // not exist on the pivot. Write the checkout row
                     // directly, matching the non-kit accessory checkout
                     // path in AccessoriesController::checkout.
+                    DuplicateAssignments::confirmOrRefuse(request(), $locked, $user);
                     $checkout = new AccessoryCheckout([
                         'accessory_id' => $locked->id,
                         'assigned_to' => $user->id,

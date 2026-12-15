@@ -9,6 +9,11 @@ enum ActionType: string
     case Update = 'update';
     case Delete = 'delete';
     case Restore = 'restore';
+    case ShipmentCreated = 'shipment created';
+    case ShipmentRescheduled = 'shipment rescheduled';
+    case ShipmentReceived = 'shipment received';
+    case ShipmentCancelled = 'shipment cancelled';
+    case DamageReported = 'damage reported';
 
     // Assets/Accessories/Components/Licenses/Consumables
     case Checkout = 'checkout';
@@ -27,6 +32,8 @@ enum ActionType: string
     case QuantityAdjust = 'adjusted quantity';
 
     // Users
+    case LoggedIn = 'logged in';
+    case LoggedOut = 'logged out';
     case TwoFactorReset = '2FA reset';
     case Merged = 'merged';
     case TokenRevoked = 'token revoked';

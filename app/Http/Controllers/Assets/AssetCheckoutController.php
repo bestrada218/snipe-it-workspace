@@ -15,6 +15,7 @@ use App\Models\CheckoutRequest;
 use App\Models\LicenseSeat;
 use App\Models\Location;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\RedirectResponse;
@@ -127,56 +128,84 @@ class AssetCheckoutController extends Controller
                 ]));
             }
 
-            $asset = $this->updateAssetLocation($asset, $target);
-
+            // Validate before the locked transaction: anything that has to send
+            // the user back to the form cannot return a redirect from inside it.
+            $submittedLocations = [];
             foreach (['location_id', 'rtd_location_id'] as $field) {
-                if (!$request->filled($field)) {
+                if (! $request->filled($field)) {
                     continue;
                 }
                 $submittedLocation = Location::find($request->input($field));
-                if (!$submittedLocation) {
+                if (! $submittedLocation) {
                     return redirect()->back()->withInput()
                         ->with('error', trans('admin/hardware/message.create.target_not_found.location'));
                 }
-                $asset->{$field} = $submittedLocation->id;
+                $submittedLocations[$field] = $submittedLocation->id;
             }
 
-            $checkout_at = date('Y-m-d H:i:s');
-            if (($request->filled('checkout_at')) && ($request->input('checkout_at') != date('Y-m-d'))) {
-                $checkout_at = $request->input('checkout_at');
-            }
-
-            $expected_checkin = '';
-            if ($request->filled('expected_checkin')) {
-                $expected_checkin = $request->input('expected_checkin');
-            }
-
-            if ($request->filled('status_id')) {
-                $asset->status_id = $request->input('status_id');
-            }
-
-            // Two-way toggle: checked = requestable, unchecked (or absent) =
-            // not. The form pre-populates the checkbox with the asset's current
-            // state so users can flip either direction (e.g. mark "no longer
-            // requestable" during checkout because the item is now assigned).
-            $asset->requestable = $request->boolean('requestable');
-
-            if (! empty($asset->licenseseats->all())) {
-                if (request('checkout_to_type') == 'user') {
-                    // GHSA-9wq4-gp32-rcgj: validate every attached seat
-                    // before writing to any
-                    foreach ($asset->licenseseats as $seat) {
-                        if ($seat->unreassignable_seat) {
-                            return redirect()->back()->withInput()->with('error', trans('admin/licenses/message.checkout.unavailable'));
-                        }
-
-                        $isOccupiedByOther = $seat->assigned_to !== null && (int) $seat->assigned_to !== (int) $target->id;
-                        if ($isOccupiedByOther && !$seat->license->reassignable) {
-                            return redirect()->back()->withInput()->with('error', trans('admin/licenses/message.checkout.unavailable'));
-                        }
+            if (! empty($asset->licenseseats->all()) && request('checkout_to_type') == 'user') {
+                // GHSA-9wq4-gp32-rcgj: validate every attached seat
+                // before writing to any
+                foreach ($asset->licenseseats as $seat) {
+                    if ($seat->unreassignable_seat) {
+                        return redirect()->back()->withInput()->with('error', trans('admin/licenses/message.checkout.unavailable'));
                     }
 
-                    // All seats are legally reassignable. Displace any
+                    $isOccupiedByOther = $seat->assigned_to !== null && (int) $seat->assigned_to !== (int) $target->id;
+                    if ($isOccupiedByOther && ! $seat->license->reassignable) {
+                        return redirect()->back()->withInput()->with('error', trans('admin/licenses/message.checkout.unavailable'));
+                    }
+                }
+            }
+
+            // Concurrency guard. availableForCheckout() above ran on an
+            // unlocked read, so two simultaneous form submits can both
+            // observe the asset as available and both proceed through
+            // checkOut(), producing duplicate checkout-history rows and
+            // double-incrementing checkout_counter on a single-assignment
+            // asset. Re-fetch the row under lockForUpdate INSIDE a
+            // transaction and re-check availability against the locked
+            // snapshot; the second request blocks until the first commits
+            // and then sees the asset as no longer available. Mirrors the
+            // pattern in Api\AssetsController::checkout and
+            // ConsumablesController::store (GHSA-x4g2-87xc-m5jm).
+            $checkedOut = DB::transaction(function () use (&$asset, $target, $admin, $request, $submittedLocations): bool {
+                $locked = Asset::whereKey($asset->id)->lockForUpdate()->first();
+                if (! $locked || ! $locked->availableForCheckout()) {
+                    return false;
+                }
+
+                DuplicateAssignments::confirm($request, $locked, $target);
+                $asset = $locked;
+
+                $asset = $this->updateAssetLocation($asset, $target);
+
+                foreach ($submittedLocations as $field => $locationId) {
+                    $asset->{$field} = $locationId;
+                }
+
+                $checkout_at = date('Y-m-d H:i:s');
+                if (($request->filled('checkout_at')) && ($request->input('checkout_at') != date('Y-m-d'))) {
+                    $checkout_at = $request->input('checkout_at');
+                }
+
+                $expected_checkin = '';
+                if ($request->filled('expected_checkin')) {
+                    $expected_checkin = $request->input('expected_checkin');
+                }
+
+                if ($request->filled('status_id')) {
+                    $asset->status_id = $request->input('status_id');
+                }
+
+                // Two-way toggle: checked = requestable, unchecked (or absent) =
+                // not. The form pre-populates the checkbox with the asset's current
+                // state so users can flip either direction (e.g. mark "no longer
+                // requestable" during checkout because the item is now assigned).
+                $asset->requestable = $request->boolean('requestable');
+
+                if (! empty($asset->licenseseats->all()) && request('checkout_to_type') == 'user') {
+                    // The seats were validated before the transaction. Displace any
                     // current holders through the normal CheckoutableCheckedIn
                     // event + pending-acceptance cleanup so the audit trail
                     // reflects the change, then assign to the new holder.
@@ -191,7 +220,7 @@ class AssetCheckoutController extends Controller
                                     ->where('checkoutable_id', $seat->id)
                                     ->where('assigned_to_id', $displaced->id)
                                     ->get()
-                                    ->each(fn($a) => $a->delete());
+                                    ->each(fn ($a) => $a->delete());
 
                                 event(new CheckoutableCheckedIn($seat, $displaced, auth()->user(), null));
                             }
@@ -201,40 +230,21 @@ class AssetCheckoutController extends Controller
                         $seat->save();
                     }
                 }
-            }
 
-            // Add any custom fields that should be included in the checkout
-            $asset->custom_fill($request, false, 'display_checkout');
+                // Add any custom fields that should be included in the checkout
+                $asset->custom_fill($request, false, 'display_checkout');
 
-            session()->put([
-                'redirect_option' => $request->input('redirect_option'),
-                'checkout_to_type' => $request->input('checkout_to_type'),
-                'sign_in_place' => $request->boolean('sign_in_place'),
-            ]);
-
-            // Concurrency guard. availableForCheckout() above ran on an
-            // unlocked read, so two simultaneous form submits can both
-            // observe the asset as available and both proceed through
-            // checkOut(), producing duplicate checkout-history rows and
-            // double-incrementing checkout_counter on a single-assignment
-            // asset. Re-fetch the row under lockForUpdate INSIDE a
-            // transaction and re-check availability against the locked
-            // snapshot; the second request blocks until the first commits
-            // and then sees the asset as no longer available. Mirrors the
-            // pattern in Api\AssetsController::checkout and
-            // ConsumablesController::store (GHSA-x4g2-87xc-m5jm).
-            $checkedOut = DB::transaction(function () use ($asset, $target, $admin, $checkout_at, $expected_checkin, $request): bool {
-                $locked = Asset::whereKey($asset->id)->lockForUpdate()->first();
-                if (! $locked || ! $locked->availableForCheckout()) {
-                    return false;
-                }
+                session()->put([
+                    'redirect_option' => $request->input('redirect_option'),
+                    'checkout_to_type' => $request->input('checkout_to_type'),
+                    'sign_in_place' => $request->boolean('sign_in_place'),
+                ]);
 
                 // Pass asset->location_id through so the admin-override set by
                 // the location_id picker (and the target-type default set by
                 // updateAssetLocation) is honored. Without this, checkOut()'s
                 // own fallback (`$target->location->id`) would clobber either
-                // value for user and asset targets. Mirrors Api\AssetsController
-                // line 1505's convention.
+                // value for user and asset targets.
                 return (bool) $asset->checkOut($target, $admin, $checkout_at, $expected_checkin, $request->input('note'), $request->input('name'), $asset->location_id, $request->boolean('sign_in_place'));
             });
 

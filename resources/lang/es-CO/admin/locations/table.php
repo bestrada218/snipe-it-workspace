@@ -41,4 +41,6 @@ return [
     'signed_by_location_manager' => 'Firmado por (Supervisor de la ubicación):',
     'signed_by' => 'Firmado por:',
     'clone' => 'Clonar localización',
+    'is_storage' => 'Bodega / almacenamiento',
+    'is_storage_help' => 'Marca las áreas de almacenamiento físico. Un activo puede estar en una bodega y seguir sin asignar. Los activos almacenados se excluyen de la vista de activos fijos en uso.',
 ];

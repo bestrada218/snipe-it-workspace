@@ -13,6 +13,7 @@ use App\Models\Traits\HasOrders;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Requestable;
+use App\Models\Traits\ReservesAssetTagSequence;
 use App\Models\Traits\Searchable;
 use App\Presenters\ComponentPresenter;
 use App\Presenters\Presentable;
@@ -46,6 +47,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
     }
 
     use HasFactory;
+    use ReservesAssetTagSequence;
 
     protected $presenter = ComponentPresenter::class;
 
@@ -70,6 +72,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
      * Category validation rules
      */
     public $rules = [
+        'asset_tag' => 'nullable|string|max:255',
         'name' => 'required|max:191',
         'qty' => 'required|integer|min:1',
         'category_id' => 'required|integer|exists:categories,id',
@@ -128,6 +131,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
     // default_supplier_id / default_purchase_cost are parent-level
     // "template" values that seed the adjust-quantity modal.
     protected $fillable = [
+        'asset_tag',
         'category_id',
         'company_id',
         'location_id',
@@ -152,6 +156,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
      * @var array
      */
     protected $searchableAttributes = [
+        'asset_tag',
         'name',
         'serial',
         'notes',

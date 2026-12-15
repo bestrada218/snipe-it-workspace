@@ -41,4 +41,6 @@ return [
     'signed_by_location_manager' => 'Signed By (Location Manager):',
     'signed_by' => 'Signed Off By:',
     'clone' => 'Clone Location',
+    'is_storage' => 'Storage / warehouse',
+    'is_storage_help' => 'Use this for physical storage areas. An asset can be kept in a warehouse and remain unassigned. Stored assets are excluded from the fixed assets in use view.',
 ];

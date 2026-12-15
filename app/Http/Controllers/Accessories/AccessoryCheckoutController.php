@@ -13,6 +13,8 @@ use App\Models\AccessoryCheckout;
 use App\Models\CheckoutAcceptance;
 use App\Models\CheckoutRequest;
 use App\Models\User;
+use App\Services\AccessoryStockLocations;
+use App\Services\DuplicateAssignments;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -58,6 +60,7 @@ class AccessoryCheckoutController extends Controller
             );
 
             return view('accessories/checkout', compact('accessory'))
+                ->with('stockBalances', AccessoryStockLocations::balances($accessory))
                 ->with('checkoutRequest', $context['checkoutRequest'])
                 ->with('otherPendingRequests', $context['otherPendingRequests']);
         }
@@ -117,6 +120,9 @@ class AccessoryCheckoutController extends Controller
 
         DB::transaction(function () use ($accessory, $request, $target, &$overAllocated): void {
             $locked = Accessory::whereKey($accessory->id)->lockForUpdate()->first();
+            if ($locked) {
+                DuplicateAssignments::confirm($request, $locked, $target, (int) $accessory->checkout_qty);
+            }
 
             if (! $locked || $locked->numRemaining() < $accessory->checkout_qty) {
                 $overAllocated = true;
@@ -134,24 +140,25 @@ class AccessoryCheckoutController extends Controller
                     'note' => $request->input('note'),
                 ]);
 
+                $accessory_checkout->stockLocationId = $request->filled('stock_location_id') ? $request->integer('stock_location_id') : null;
                 $accessory_checkout->created_by = auth()->id();
                 $accessory_checkout->save();
             }
+
+            event(new CheckoutableCheckedOut(
+                $accessory,
+                $target,
+                auth()->user(),
+                $request->input('note'),
+                [],
+                $accessory->checkout_qty,
+                $request->boolean('sign_in_place'),
+            ));
         });
 
         if ($overAllocated) {
             return redirect()->back()->with('error', trans('admin/accessories/message.checkout.unavailable'));
         }
-
-        event(new CheckoutableCheckedOut(
-            $accessory,
-            $target,
-            auth()->user(),
-            $request->input('note'),
-            [],
-            $accessory->checkout_qty,
-            $request->boolean('sign_in_place'),
-        ));
 
         $request->request->add(['checkout_to_type' => request('checkout_to_type')]);
         $request->request->add(['assigned_to' => $target->id]);

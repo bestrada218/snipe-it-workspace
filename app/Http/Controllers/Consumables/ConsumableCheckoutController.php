@@ -12,6 +12,7 @@ use App\Models\CheckoutRequest;
 use App\Models\Consumable;
 use App\Models\ConsumableAssignment;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -135,8 +136,11 @@ class ConsumableCheckoutController extends Controller
         // License checkout locking pattern.
         $overAllocated = false;
 
-        DB::transaction(function () use ($consumable, $request, $admin_user, $quantity, &$overAllocated): void {
+        DB::transaction(function () use ($consumable, $request, $admin_user, $user, $quantity, &$overAllocated): void {
             $locked = Consumable::whereKey($consumable->id)->lockForUpdate()->first();
+            if ($locked) {
+                DuplicateAssignments::confirm($request, $locked, $user, $quantity);
+            }
 
             if (! $locked || $locked->numRemaining() < $quantity) {
                 $overAllocated = true;
@@ -154,6 +158,16 @@ class ConsumableCheckoutController extends Controller
                     'consumed_at' => $consumedAt,
                 ]);
             }
+
+            event(new CheckoutableCheckedOut(
+                $consumable,
+                $user,
+                auth()->user(),
+                $request->input('note'),
+                [],
+                $consumable->checkout_qty,
+                $request->boolean('sign_in_place'),
+            ));
         });
 
         if ($overAllocated) {
@@ -162,16 +176,6 @@ class ConsumableCheckoutController extends Controller
                 'remaining' => $consumable->fresh()->numRemaining(),
             ]));
         }
-
-        event(new CheckoutableCheckedOut(
-            $consumable,
-            $user,
-            auth()->user(),
-            $request->input('note'),
-            [],
-            $consumable->checkout_qty,
-            $request->boolean('sign_in_place'),
-        ));
 
         $request->request->add(['checkout_to_type' => 'user']);
         $request->request->add(['assigned_user' => $user->id]);

@@ -11,10 +11,13 @@ use App\Notifications\AcceptanceItemAcceptedNotification;
 use App\Notifications\AcceptanceItemDeclinedNotification;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
+use Tests\Support\ApprovesDuplicateAssignments;
 use Tests\TestCase;
 
 class AccessoryAcceptanceTest extends TestCase
 {
+    use ApprovesDuplicateAssignments;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -187,6 +190,7 @@ class AccessoryAcceptanceTest extends TestCase
         $this->post(route('accessories.checkout.store', $accessory), [
             'assigned_user' => $assignee->id,
             'checkout_qty' => 3,
+            ...$this->duplicateAssignmentApproval(),
         ]);
 
         $originalAccessoryCheckoutCount = AccessoryCheckout::count();

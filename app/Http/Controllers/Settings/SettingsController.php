@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Console\Commands\RestoreFromBackup;
 use App\Enums\ActionType;
 use App\Helpers\Helper;
 use App\Helpers\StorageHelper;
@@ -15,13 +16,17 @@ use App\Http\Requests\StoreNotificationSettings;
 use App\Http\Requests\StoreSecuritySettings;
 use App\Models\Actionlog;
 use App\Models\Asset;
+use App\Models\Category;
 use App\Models\CustomField;
 use App\Models\Group;
 use App\Models\Labels\CustomUserLabel;
+use App\Models\Location;
 use App\Models\Setting;
+use App\Models\Statuslabel;
 use App\Models\User;
 use App\Notifications\MailTest;
 use App\Rules\CssColor;
+use App\Services\Backups\CloudBackupSettings;
 use App\Traits\LocksLongRunningOperation;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -29,6 +34,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -36,6 +42,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use League\Csv\EscapeFormula;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -105,7 +112,15 @@ class SettingsController extends Controller
     {
         $setting = Setting::getSettings();
 
-        return view('settings/general', compact('setting'));
+        $inventoryLocations = Location::orderBy('name')->pluck('name', 'id');
+
+        $approvalCandidates = User::orderBy('first_name')->orderBy('last_name')->get();
+        $approvalCategories = Category::orderBy('name')->get(['id', 'name', 'category_type']);
+        $damageStatusCandidates = Statuslabel::where('deployable', 0)->where('pending', 0)->where('archived', 0)->orderBy('name')->get(['id', 'name']);
+
+        $assetCategories = \App\Models\Category::where('category_type', 'asset')->orderBy('name')->pluck('name', 'id');
+
+        return view('settings/general', compact('setting', 'inventoryLocations', 'approvalCandidates', 'approvalCategories', 'damageStatusCandidates', 'assetCategories'));
     }
 
     /**
@@ -119,6 +134,61 @@ class SettingsController extends Controller
     {
         if (is_null($setting = Setting::getSettings())) {
             return redirect()->to('admin')->with('error', trans('admin/settings/message.update.error'));
+        }
+
+        if ($request->has('inventory_modules')) {
+            $modules = $request->validate([
+                'inventory_modules' => 'required|array:'.implode(',', array_keys(Setting::INVENTORY_MODULES)),
+                'inventory_modules.*' => 'required|boolean',
+            ])['inventory_modules'];
+
+            $disabled = $setting->disabled_inventory_modules ?? [];
+            foreach ($modules as $module => $enabled) {
+                $disabled = array_values(array_diff($disabled, [$module]));
+                if (! $enabled) {
+                    $disabled[] = $module;
+                }
+            }
+            $setting->disabled_inventory_modules = $disabled;
+        }
+
+        $this->updateInventoryModuleNames($request, $setting);
+
+        if ($request->boolean('duplicate_approvers_configured')) {
+            $approvalSettings = $request->validate([
+                'duplicate_assignment_approvers' => ['sometimes', 'array', 'list'],
+                'duplicate_assignment_approvers.*' => ['required', 'integer', 'distinct', Rule::exists('users', 'id')->whereNull('deleted_at')],
+                'duplicate_approval_categories' => ['sometimes', 'array', 'list'],
+                'duplicate_approval_categories.*' => ['required', 'integer', 'distinct', Rule::exists('categories', 'id')->whereNull('deleted_at')],
+                'damage_report_statuses' => ['sometimes', 'array', 'list'],
+                'damage_report_statuses.*' => ['required', 'integer', 'distinct', Rule::exists('status_labels', 'id')->whereNull('deleted_at')],
+            ]);
+
+            $setting->duplicate_assignment_approvers = array_map('intval', $approvalSettings['duplicate_assignment_approvers'] ?? []);
+            $setting->duplicate_approval_categories = array_map('intval', $approvalSettings['duplicate_approval_categories'] ?? []);
+            $setting->damage_report_statuses = array_map('intval', $approvalSettings['damage_report_statuses'] ?? []);
+        }
+
+        if ($request->boolean('purchase_approvers_configured')) {
+            abort_unless($request->user()->isSuperUser(), 403);
+            $purchaseSettings = $request->validate([
+                'purchase_approvers' => ['sometimes', 'array', 'list'],
+                'purchase_approvers.*' => ['required', 'integer', 'distinct', Rule::exists('users', 'id')->whereNull('deleted_at')],
+            ]);
+
+            $setting->purchase_approvers = array_map('intval', $purchaseSettings['purchase_approvers'] ?? []);
+        }
+
+        if ($request->boolean('return_settings_configured')) {
+            abort_unless($request->user()->isSuperUser(), 403);
+            $returnSettings = $request->validate([
+                'return_partner_name' => ['nullable', 'string', 'max:60'],
+                'return_partner_location_id' => ['nullable', 'integer', Rule::exists('locations', 'id')->where('is_storage', true)->whereNull('deleted_at')],
+                'return_stalled_days' => ['nullable', 'integer', 'min:1', 'max:90'],
+            ]);
+            $setting->return_stalled_days = $returnSettings['return_stalled_days'] ?? 7;
+            $setting->return_partner_name = $returnSettings['return_partner_name'] ?? null;
+            $setting->return_partner_location_id = $returnSettings['return_partner_location_id'] ?? null;
         }
 
         $setting->modellist_displays = '';
@@ -176,12 +246,100 @@ class SettingsController extends Controller
             $setting->per_page = 200;
         }
 
-        if ($setting->save()) {
+        $saved = $request->boolean('return_settings_configured')
+            && filled($setting->return_partner_name)
+            && ! $setting->return_partner_location_id
+                ? $this->saveWithExternalWarehouse($setting)
+                : $setting->save();
+
+        if ($saved) {
             return redirect()->route('settings.index')
                 ->with('success', trans('admin/settings/message.update.success'));
         }
 
         return redirect()->back()->withInput()->withErrors($setting->getErrors());
+    }
+
+    private function saveWithExternalWarehouse(Setting $setting): bool
+    {
+        return DB::transaction(function () use ($setting): bool {
+            Setting::query()->whereKey($setting->id)->lockForUpdate()->firstOrFail();
+            $location = Location::query()->whereNull('parent_id')->whereNull('company_id')
+                ->where('name', $setting->return_partner_name)->first();
+
+            if ($location && ! $location->is_external) {
+                throw ValidationException::withMessages([
+                    'return_partner_location_id' => trans('asset-returns.external_warehouse_name_conflict'),
+                ]);
+            }
+
+            if (! $location) {
+                $location = new Location;
+                $location->name = $setting->return_partner_name;
+                $location->is_external = true;
+                $location->is_storage = true;
+                if (! $location->save()) {
+                    throw ValidationException::withMessages([
+                        'return_partner_location_id' => $location->getErrors()->all(),
+                    ]);
+                }
+            }
+
+            $setting->return_partner_location_id = $location->id;
+            if (! $setting->save()) {
+                throw ValidationException::withMessages($setting->getErrors()->toArray());
+            }
+
+            return true;
+        });
+    }
+
+    private function updateInventoryModuleNames(Request $request, Setting $setting): void
+    {
+        $locationModules = Setting::inventoryLocationModules();
+        $allowedKeys = implode(',', [...array_keys($locationModules), 'new']);
+        $input = $request->validate([
+            'inventory_module_labels' => 'sometimes|array:'.implode(',', array_keys(Setting::INVENTORY_MODULES)),
+            'inventory_module_labels.*' => 'nullable|string|max:60',
+            'inventory_location_modules' => 'sometimes|array:'.$allowedKeys,
+            'inventory_location_modules.*' => 'array:name,location_id,enabled,category_ids',
+            'inventory_location_modules.*.category_ids' => 'sometimes|array',
+            'inventory_location_modules.*.category_ids.*' => ['integer', Rule::exists('categories', 'id')->where('category_type', 'asset')->whereNull('deleted_at')],
+            'inventory_location_modules.*.enabled' => 'sometimes|boolean',
+            'inventory_location_modules.*.name' => 'nullable|string|max:60',
+            'inventory_location_modules.*.location_id' => ['nullable', 'integer', Rule::exists('locations', 'id')->whereNull('deleted_at')],
+        ]);
+
+        if (isset($input['inventory_module_labels'])) {
+            $setting->inventory_module_labels = array_filter($input['inventory_module_labels']);
+        }
+
+        if (isset($input['inventory_location_modules'])) {
+            foreach ($input['inventory_location_modules'] as $key => $module) {
+                $name = $module['name'] ?? null;
+                if ($key === 'new') {
+                    if ($name === null) {
+                        continue;
+                    }
+                    if (count($locationModules) >= 25) {
+                        throw ValidationException::withMessages([
+                            'inventory_location_modules.new.name' => trans('admin/settings/general.inventory_location_limit'),
+                        ]);
+                    }
+                    $key = (string) Str::uuid();
+                } elseif ($name === null && $key !== 'fixed-assets') {
+                    continue;
+                }
+
+                $locationModules[$key] = [
+                    'name' => $name,
+                    'location_id' => $module['location_id'] ?? null,
+                    'enabled' => (bool) ($module['enabled'] ?? $locationModules[$key]['enabled'] ?? true),
+                    'category_ids' => array_values(array_map('intval', $module['category_ids'] ?? [])),
+                ];
+            }
+            $setting->inventory_location_modules = $locationModules;
+        }
     }
 
     /**
@@ -982,23 +1140,27 @@ class SettingsController extends Controller
         }
 
         try {
-            Artisan::call('snipeit:backup', ['--filename' => 'manual-backup-'.date('Y-m-d-H-i-s')]);
+            $exit = Artisan::call('snipeit:backup', ['--filename' => 'manual-backup-'.date('Y-m-d-H-i-s')]);
             $output = Artisan::output();
 
-            // Backup completed
-            if (! preg_match('/failed/', $output)) {
+            if ($exit === 0) {
                 return redirect()->route('settings.backups.index')
                     ->with('success', trans('admin/settings/message.backup.generated'));
             }
 
-            $formatted_output = str_replace('Backup completed!', '', $output);
-            $output_split = explode('...', $formatted_output);
+            // snipeit:backup ends with which destinations got the copy and
+            // which did not; show those lines rather than guessing from text.
+            $summary = collect(preg_split('/\R/', $output))
+                ->map(fn (string $line) => trim($line))
+                ->filter(fn (string $line) => str_starts_with($line, 'Backup saved on')
+                    || str_starts_with($line, 'Backup failed on')
+                    || str_starts_with($line, 'Backup not copied')
+                    || str_starts_with($line, 'Copying the backup to'))
+                ->implode(' ');
 
-            if (array_key_exists(2, $output_split)) {
-                return redirect()->route('settings.backups.index')->with('error', $output_split[2]);
-            }
+            Log::error('Manual backup failed.', ['user' => auth()->id(), 'exit' => $exit]);
 
-            return redirect()->route('settings.backups.index')->with('error', $formatted_output);
+            return redirect()->route('settings.backups.index')->with('error', $summary !== '' ? $summary : trans('admin/settings/message.backup.generation_failed'));
         } finally {
             $this->releaseOperationLock(self::BACKUP_RESTORE_LOCK);
         }
@@ -1156,7 +1318,17 @@ class SettingsController extends Controller
         $diskPath = $backupName.'/'.$filename;
 
         if (! $backupDisk->exists($diskPath)) {
+            $this->releaseOperationLock(self::BACKUP_RESTORE_LOCK);
+
             return redirect()->route('settings.backups.index')->with('error', trans('admin/settings/message.backup.file_not_found'));
+        }
+
+        // Workspace lock: lasts the two hours a large restore can take.
+        $restoreLock = Cache::lock('snipeit-backup-restore', 7200);
+        if (! $restoreLock->get()) {
+            $this->releaseOperationLock(self::BACKUP_RESTORE_LOCK);
+
+            return redirect()->route('settings.backups.index')->with('error', trans('admin/settings/message.restore.in_progress'));
         }
 
         // ZipArchive and snipeit:restore both need a local filesystem path.
@@ -1224,13 +1396,27 @@ class SettingsController extends Controller
             }
             $zip->close();
 
+            // Read the whole database dump (with the backup password, CRC
+            // checked) before the pre-restore backup and the wipe: a backup
+            // without a dump, damaged or encrypted with another password
+            // must leave the current data untouched.
+            CloudBackupSettings::apply();
+            if ($problem = RestoreFromBackup::archiveProblem($absolutePath, config('backup.backup.password'))) {
+                Log::warning('Restore aborted before wiping the database: '.$problem);
+
+                return redirect()->route('settings.backups.index')->with('error', trans('admin/settings/message.restore.archive_unusable', [
+                    'filename' => $filename,
+                    'reason' => $problem,
+                ]));
+            }
+
             // grab the user's info so we can make sure they exist in the system
             $user = User::find(auth()->id());
 
             // Take a fresh pre-restore backup so we can point the operator at
             // it if the restore fails after we wipe. This is the mitigation
             // the pre-existing
-            $requestedBackupFilename = 'pre-restore-'.date('Y-m-d-H-i-s').'.zip';
+            $requestedBackupFilename = 'pre-restore-'.date('Y-m-d-H-i-s').'-'.Str::lower(Str::random(8)).'.zip';
             // spatie prepends filename_prefix to the filename provided so this is the actual name on disk:
             $preRestoreBackupFilename = config('backup.backup.destination.filename_prefix').$requestedBackupFilename;
             $preRestoreDiskPath = $backupName.'/'.$preRestoreBackupFilename;
@@ -1239,12 +1425,16 @@ class SettingsController extends Controller
                 : 'backup disk ('.$preRestoreDiskPath.')';
 
             Log::debug('Running pre-restore backup: '.$preRestoreBackupFilename);
+            // Local only: a slow or unreachable cloud destination must not
+            // block a restore, and this copy only serves to roll back.
             $preBackupExit = Artisan::call('snipeit:backup', [
                 '--filename' => $requestedBackupFilename,
                 '--force' => true,
+                '--local-only' => true,
             ]);
 
-            if ($preBackupExit !== 0 || ! $backupDisk->exists($preRestoreDiskPath)) {
+            if ($preBackupExit !== 0 || ! $backupDisk->exists($preRestoreDiskPath)
+                || (config('filesystems.disks.backup.driver') === 'local' && RestoreFromBackup::archiveProblem($preBackupHint, config('backup.backup.password')) !== null)) {
                 Log::warning('Pre-restore backup failed (exit '.$preBackupExit.'); aborting restore to protect existing data.');
 
                 return redirect()->route('settings.backups.index')->with('error', trans('admin/settings/message.restore.pre_backup_failed'));
@@ -1271,7 +1461,13 @@ class SettingsController extends Controller
                 $restore_params['--sanitize-with-prefix'] = $prefix;
             }
 
-            Artisan::call('db:wipe', ['--force' => true]);
+            if (Artisan::call('db:wipe', ['--force' => true]) !== 0) {
+                Log::error('Could not prepare the database for restore. Pre-restore backup available at '.$preBackupHint);
+
+                return redirect()->route('settings.backups.index')->with('error', trans('admin/settings/message.restore.wipe_failed', [
+                    'backup' => $preRestoreBackupFilename,
+                ]));
+            }
 
             // run the restore command
             $restoreExit = Artisan::call('snipeit:restore', $restore_params);
@@ -1354,6 +1550,7 @@ class SettingsController extends Controller
             if ($localTempPath !== null && file_exists($localTempPath)) {
                 @unlink($localTempPath);
             }
+            $restoreLock->release();
             $this->releaseOperationLock(self::BACKUP_RESTORE_LOCK);
         }
     }
@@ -1607,10 +1804,9 @@ class SettingsController extends Controller
 
             return response()->json(Helper::formatStandardApiResponse('success', null, trans('mail_sent.mail_sent')));
         } catch (\Exception $e) {
-            Log::error('Mail sent from '.config('mail.from.address').' with errors '.$e->getMessage());
-            Log::debug($e);
+            Log::warning('Setup mail check failed.', ['type' => $e::class]);
 
-            return response()->json(Helper::formatStandardApiResponse('success', null, $e->getMessage()));
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('mail-settings.transport_problem')), 502);
         }
     }
 

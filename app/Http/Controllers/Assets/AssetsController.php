@@ -17,10 +17,15 @@ use App\Models\Company;
 use App\Models\CustomFieldDefault;
 use App\Models\CustomFieldset;
 use App\Models\Location;
+use App\Models\LocationGroupScope;
 use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Models\User;
 use App\Observers\AssetObserver;
+use App\Services\AssetReplacement;
+use App\Services\AssetReturns;
+use App\Services\AssetShipments;
+use App\Services\DuplicateAssignments;
 use App\View\Label;
 use Carbon\Carbon;
 use Com\Tecnick\Barcode\Barcode;
@@ -32,6 +37,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use TypeError;
 
@@ -69,7 +75,64 @@ class AssetsController extends Controller
         $companyId = $request->input('company_id');
         $company = is_scalar($companyId) ? Company::find($companyId) : null;
 
-        return view('hardware/index')->with('company', $company);
+        $inventoryViewKey = $request->query('inventory_view');
+        $inventoryView = $inventoryViewKey === null ? null : Setting::inventoryLocationModule($request->input('inventory_view'));
+
+        $statusFilters = $inventoryView === null ? $this->statusFilters($request) : [];
+
+        return view('hardware/index', compact('company', 'inventoryViewKey', 'inventoryView', 'statusFilters'));
+    }
+
+    /**
+     * Status filters shown as chips above the asset list (they used to live
+     * in the side menu, where their counts ran on every page).
+     *
+     * @return list<array{label: string, url: string, count: ?int, active: bool, tone: ?string}>
+     */
+    private function statusFilters(Request $request): array
+    {
+        $current = $request->query('status_type');
+        $pastEol = $request->boolean('past_eol');
+        $statusId = $request->query('status_id');
+
+        // Company and order number narrow the list; every chip keeps them so
+        // switching status never widens the set (links and counts alike).
+        $keep = array_filter([
+            'company_id' => is_scalar($request->query('company_id')) ? $request->query('company_id') : null,
+            'order_number' => is_scalar($request->query('order_number')) ? (string) $request->query('order_number') : null,
+        ], fn ($value) => $value !== null && $value !== '');
+        $count = fn ($query): int => $query
+            ->when(isset($keep['company_id']), fn ($assets) => $assets->where('assets.company_id', $keep['company_id']))
+            ->when(isset($keep['order_number']), fn ($assets) => $assets->where('assets.order_number', $keep['order_number']))
+            ->count();
+        $url = fn (array $params = []): string => route('hardware.index', $params + $keep);
+        $chip = fn (string $label, string $url, ?int $count, bool $active, ?string $tone = null): array => compact('label', 'url', 'count', 'active', 'tone');
+
+        $filters = [
+            $chip(trans('navigation.chip_all'), $url(), $count(Asset::AssetsForShow()), ! $current && ! $pastEol && ! $statusId),
+            $chip(trans('general.deployed'), $url(['status_type' => 'Deployed']), $count(Asset::Deployed()), $current === 'Deployed', 'info'),
+            $chip(trans('general.ready_to_deploy'), $url(['status_type' => 'RTD']), $count(Asset::RTD()), $current === 'RTD', 'ok'),
+            $chip(trans('general.pending'), $url(['status_type' => 'Pending']), $count(Asset::Pending()), $current === 'Pending', 'warn'),
+            $chip(trans('general.undeployable'), $url(['status_type' => 'Undeployable']), $count(Asset::Undeployable()), $current === 'Undeployable', 'crit'),
+            $chip(trans('general.byod'), $url(['status_type' => 'byod']), $count(Asset::where('byod', 1)), $current === 'byod'),
+            $chip(trans('admin/hardware/general.archived'), $url(['status_type' => 'Archived']), $count(Asset::Archived()), $current === 'Archived'),
+            $chip(trans('admin/hardware/general.requestable'), $url(['status_type' => 'Requestable']), null, $current === 'Requestable'),
+            $chip(trans('general.past_eol'), $url(['past_eol' => 1]), null, $pastEol, 'warn'),
+        ];
+
+        // Custom status labels open their own page, which has no company or
+        // order filter; only offer them on the unfiltered list.
+        if ($keep === []) {
+            foreach (Statuslabel::where('show_in_nav', 1)->withCount('assets')->orderBy('name')->get() as $label) {
+                $filters[] = $chip($label->name, route('statuslabels.show', $label), $label->assets_count, false);
+            }
+        }
+
+        if (Gate::allows('create', Asset::class)) {
+            $filters[] = $chip(trans('general.deleted'), $url(['status_type' => 'Deleted']), null, $current === 'Deleted', 'crit');
+        }
+
+        return $filters;
     }
 
     /**
@@ -84,7 +147,16 @@ class AssetsController extends Controller
     public function create(Request $request): View
     {
         $this->authorize('create', Asset::class);
+        $inventoryViewKey = $request->query('inventory_view');
+        $inventoryView = null;
+        if ($inventoryViewKey !== null) {
+            $this->authorize('checkout', Asset::class);
+            $inventoryView = Setting::inventoryLocationModule($request->input('inventory_view'));
+        }
+
         $view = view('hardware/edit')
+            ->with('inventoryView', $inventoryView)
+            ->with('inventoryViewKey', $inventoryViewKey)
             ->with('statuslabel_list', Helper::statusLabelList())
             ->with('item', new Asset)
             ->with('statuslabel_types', Helper::statusTypeList());
@@ -104,6 +176,55 @@ class AssetsController extends Controller
     public function store(CreateMultipleAssetRequest $request): RedirectResponse
     {
         $this->authorize(Asset::class);
+
+        $isInventoryView = $request->has('inventory_view');
+        if ($isInventoryView) {
+            $this->authorize('checkout', Asset::class);
+            $inventoryView = Setting::inventoryLocationModule($request->input('inventory_view'));
+            $request->validate([
+                'assigned_location' => 'required|integer|exists_undeleted:locations,id',
+                'assigned_user' => 'prohibited',
+                'assigned_asset' => 'prohibited',
+                'assigned_to' => 'prohibited',
+            ]);
+            $location = Location::findOrFail($request->integer('assigned_location'));
+            if (! Statuslabel::idsFor('deployable')->contains($request->integer('status_id'))) {
+                throw ValidationException::withMessages([
+                    'status_id' => trans('admin/settings/general.inventory_deployable_status'),
+                ]);
+            }
+            if ($inventoryView['location_id'] !== null && $location->id !== (int) $inventoryView['location_id']) {
+                throw ValidationException::withMessages([
+                    'assigned_location' => trans('admin/settings/general.inventory_location_mismatch'),
+                ]);
+            }
+        }
+
+        $request->validate(['track_shipment' => ['sometimes', 'boolean']]);
+        $shipmentData = null;
+        $shipmentRecipient = null;
+        if ($request->boolean('track_shipment')) {
+            $this->authorize('checkout', Asset::class);
+            if ($isInventoryView) {
+                throw ValidationException::withMessages(['track_shipment' => trans('asset-shipments.person_assets_only')]);
+            }
+
+            $shipmentData = $request->validate(AssetShipments::rules() + [
+                'asset_tags' => ['required', 'array', 'size:1'],
+                'assigned_to' => ['prohibited'],
+                'assigned_user' => ['prohibited'],
+                'assigned_asset' => ['prohibited'],
+                'assigned_location' => ['prohibited'],
+            ], [
+                'asset_tags.size' => trans('asset-shipments.one_asset'),
+            ]);
+            if (! Statuslabel::idsFor('deployable')->contains($request->integer('status_id'))) {
+                throw ValidationException::withMessages(['status_id' => trans('asset-shipments.deployable_required')]);
+            }
+            $shipmentRecipient = User::find($shipmentData['recipient_id']) ?? throw ValidationException::withMessages([
+                'recipient_id' => trans('admin/hardware/message.create.target_not_found.user'),
+            ]);
+        }
 
         // The create form accepts assigned_user / assigned_asset /
         // assigned_location and normally triggers a real checkOut() on every
@@ -136,6 +257,7 @@ class AssetsController extends Controller
         // There are a lot more rules to add here but prevents
         // errors around `asset_tags` not being present below.
         $this->validate($request, ['asset_tags' => ['required', 'array']]);
+        $replacement = AssetReplacement::attributes($request);
 
         // Handle asset tags - there could be one, or potentially many.
         // This is only necessary on create, not update, since bulk editing is handled
@@ -163,16 +285,20 @@ class AssetsController extends Controller
 
         $asset = null;
         $companyId = Company::getIdForCurrentUser($request->input('company_id'));
+        $scopedActor = LocationGroupScope::allowedIds($request->user()) !== null;
         $successes = [];
         $failures = [];
+        $shipment = null;
 
         try {
             DB::beginTransaction();
             for ($a = 1, $aMax = count($asset_tags); $a <= $aMax; $a++) {
                 $asset = new Asset;
+                $asset->forceFill($replacement);
 
                 $asset->model()->associate($model);
-                $asset->name = $request->input('name');
+                // A new asset without its own name takes the model's name.
+                $asset->name = $request->filled('name') ? $request->input('name') : $model->name;
 
                 // Check for a corresponding serial
                 if (($serials) && (array_key_exists($a, $serials))) {
@@ -205,7 +331,14 @@ class AssetsController extends Controller
 
                 // Set location_id to rtd_location_id ONLY if the asset isn't being checked out
                 if (! request('assigned_user') && ! request('assigned_asset') && ! request('assigned_location')) {
-                    $asset->location_id = $request->input('rtd_location_id', null);
+                    $asset->location_id = $scopedActor
+                        ? ($request->input('location_id') ?? $asset->rtd_location_id)
+                        : $asset->rtd_location_id;
+                } elseif ($scopedActor) {
+                    $assignedLocation = $request->filled('assigned_location') ? Location::find($request->integer('assigned_location')) : null;
+                    $assignedUser = $request->filled('assigned_user') ? User::find($request->integer('assigned_user')) : null;
+                    $assignedAsset = $request->filled('assigned_asset') ? Asset::find($request->integer('assigned_asset')) : null;
+                    $asset->location_id = $assignedLocation?->id ?? $assignedUser?->location_id ?? $assignedAsset?->location_id;
                 }
 
                 if ($request->has('use_cloned_image')) {
@@ -267,7 +400,14 @@ class AssetsController extends Controller
                     }
 
                     if (isset($target)) {
-                        $asset->checkOut($target, auth()->user(), date('Y-m-d H:i:s'), $request->input('expected_checkin', null), 'Checked out on asset creation', $request->input('name'), $location);
+                        // Same rule as the Checkout screen: a second unit of the
+                        // category needs a justification (and approval where the
+                        // category requires it).
+                        DuplicateAssignments::confirm($request, $asset, $target);
+                        $assigned = $asset->checkOut($target, auth()->user(), date('Y-m-d H:i:s'), $request->input('expected_checkin', null), 'Checked out on asset creation', $asset->name, $location);
+                        if ($isInventoryView && ! $assigned) {
+                            $asset->throwValidationException();
+                        }
                     }
 
                     $successes[] = "<a href='".route('hardware.show', $asset)."' style='color: white;'>".e($asset->asset_tag).'</a>';
@@ -277,12 +417,23 @@ class AssetsController extends Controller
                     $failures[] = implode(',', $asset->getErrors()->all()); // TODO - this can probably go away soon
                 }
             }
+            if ($shipmentData !== null && $asset && $successes) {
+                $shipment = AssetShipments::create($asset, $shipmentRecipient, $request->user(), $shipmentData);
+            }
+
+            DB::commit();
         } catch (\Throwable $e) {
             \Log::debug('Caught exception in multi-create - rolling back: '.$e->getMessage());
             DB::rollBack();
+            if ($shipment) {
+                Storage::delete(FileStorage::AssetShipmentApprovals->privateStorageKey().$shipment->approval_key);
+            }
             throw $e;
         }
-        DB::commit();
+
+        if ($shipment) {
+            return redirect()->route('shipments.show', $shipment)->with('success', trans('asset-shipments.asset_and_shipment_saved'));
+        }
 
         if ($request->input('redirect_option') === 'back') {
             session()->put(['redirect_option' => 'index']);
@@ -314,6 +465,10 @@ class AssetsController extends Controller
 
             if ($checkoutSkippedForPermission) {
                 $response->with('warning', trans('admin/hardware/message.create.checkout_skipped_no_permission'));
+            }
+
+            if ($isInventoryView && $request->input('redirect_option') === 'index') {
+                $response->setTargetUrl(route('hardware.index', ['inventory_view' => $request->input('inventory_view')]));
             }
 
             return $response;
@@ -434,6 +589,11 @@ class AssetsController extends Controller
     {
 
         $this->authorize($asset);
+        $warehouse = AssetReturns::warehouseEditAttributes($request);
+        if ($warehouse !== []) {
+            AssetReturns::requireUnassignedForWarehouseEdit([$asset]);
+        }
+        $asset->forceFill(AssetReplacement::attributes($request, $asset));
 
         $asset->status_id = $request->input('status_id', null);
         $asset->warranty_months = $request->input('warranty_months', null);
@@ -473,6 +633,7 @@ class AssetsController extends Controller
         if ($request->has('location_id')) {
             $asset->location_id = $request->input('location_id');
         }
+        $asset->forceFill($warehouse);
         $asset->byod = $request->input('byod', 0);
 
         $status = Statuslabel::find($request->input('status_id'));
@@ -867,6 +1028,11 @@ class AssetsController extends Controller
         session()->put('redirect_option', $request->input('redirect_option'));
         session()->put('other_redirect', 'audit');
 
+        $warehouse = AssetReturns::warehouseEditAttributes($request);
+        if ($warehouse !== []) {
+            AssetReturns::requireUnassignedForWarehouseEdit([$asset]);
+        }
+
         $originalValues = $asset->getRawOriginal();
 
         $asset->next_audit_date = $request->input('next_audit_date');
@@ -876,7 +1042,11 @@ class AssetsController extends Controller
         // not just note it in the audit notes
         if ($request->input('update_location') == '1') {
             $asset->location_id = $request->input('location_id');
+            if ($asset->isDirty('location_id')) {
+                $asset->warehouse_location_id = null;
+            }
         }
+        $asset->forceFill($warehouse);
 
         $asset->custom_fill($request, false, 'display_audit');
 
@@ -915,7 +1085,7 @@ class AssetsController extends Controller
                 $file_name = $request->handleFile(FileStorage::Audits->privateStorageKey(), 'audit-'.$asset->id, $request->file('file.0'));
             }
 
-            $asset->logAudit($request->input('note'), $request->input('location_id'), $file_name, $originalValues);
+            $asset->logAudit($request->input('note'), $warehouse['location_id'] ?? $request->input('location_id'), $file_name, $originalValues);
 
             return Helper::getRedirectOption($request, $asset->id, 'Assets')->with('success', trans('admin/hardware/message.audit.success'));
         }

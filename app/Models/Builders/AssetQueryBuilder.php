@@ -3,6 +3,8 @@
 namespace App\Models\Builders;
 
 use App\Models\Asset;
+use App\Models\AssetModel;
+use App\Models\AssetShipment;
 use App\Models\Company;
 use App\Models\Location;
 use App\Models\Setting;
@@ -22,6 +24,28 @@ class AssetQueryBuilder extends Builder
     public function hardware(): self
     {
         return $this->where('assets.physical', '=', '1');
+    }
+
+    /**
+     * Assets installed at a location that belong to an inventory location
+     * module (for example fixed assets). Assets assigned to a storage
+     * location are stored, not installed, and never count. When the module
+     * lists categories, only assets of those categories count.
+     *
+     * @param  list<int>  $categoryIds
+     */
+    public function inInventoryLocationModule(?int $locationId, array $categoryIds = []): self
+    {
+        return $this->where('assets.assigned_type', Location::class)
+            ->whereNotNull('assets.assigned_to')
+            ->when($locationId !== null, fn (self $query) => $query->where('assets.assigned_to', $locationId))
+            // Assets kept in a storage location are stored, not installed.
+            ->whereNotIn('assets.assigned_to', Location::where('is_storage', true)->pluck('id')->whenEmpty(fn ($ids) => $ids->push(0)))
+            // Pluck then whereIn, as pending() does: no correlated EXISTS per row.
+            ->when($categoryIds !== [], fn (self $query) => $query->whereIn(
+                'assets.model_id',
+                AssetModel::whereIn('category_id', $categoryIds)->pluck('id')->whenEmpty(fn ($ids) => $ids->push(0))
+            ));
     }
 
     public function pending(): self
@@ -59,7 +83,13 @@ class AssetQueryBuilder extends Builder
     {
         $ids = Statuslabel::idsFor('deployable');
 
+        // Assets reserved by an open shipment are not ready to deploy. Pluck
+        // the (few) reserved ids instead of whereDoesntHave(): a correlated
+        // NOT EXISTS here is the shape QueryShapeTest guards against.
+        $reserved = AssetShipment::query()->open()->distinct()->pluck('asset_id');
+
         return $this->whereNull('assets.assigned_to')
+            ->when($reserved->isNotEmpty(), fn (self $query) => $query->whereNotIn('assets.id', $reserved))
             ->whereIn('assets.status_id', $ids->isEmpty() ? [0] : $ids);
     }
 

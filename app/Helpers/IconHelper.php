@@ -124,6 +124,8 @@ class IconHelper
                 return 'fa-regular fa-circle';
             case 'circle-solid':
                 return 'fa-solid fa-circle';
+            case 'shipment':
+                return 'fa-solid fa-truck';
             case 'due':
                 return 'fas fa-history';
             case 'import':
@@ -211,6 +213,8 @@ class IconHelper
                 return 'fas fa-map-marker-alt';
             case 'location':
                 return 'fas fa-map-marker-alt';
+            case 'warehouse':
+                return 'fas fa-warehouse';
             case 'markdown':
                 return 'fab fa-markdown';
             case 'superadmin':

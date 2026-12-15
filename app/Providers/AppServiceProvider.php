@@ -4,12 +4,17 @@ namespace App\Providers;
 
 use App\Exceptions\SyncAdapterVendorException;
 use App\Models\Asset;
+use App\Models\AssetReturn;
+use App\Models\AssetReturnItem;
+use App\Models\AssetShipment;
 use App\Models\Maintenance;
 use App\Models\Setting;
 use App\Models\SnipeSCIMConfig;
 use App\Observers\AssetObserver;
 use App\Observers\MaintenanceObserver;
 use App\Observers\SettingObserver;
+use App\Services\Backups\GoogleDriveDisk;
+use App\Services\Mail\MailSettings;
 use App\View\Composers\ImpersonationBannerComposer;
 use App\View\Composers\SidebarComposer;
 use Illuminate\Http\Client\Response as HttpClientResponse;
@@ -17,6 +22,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Routing\UrlGenerator;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -43,6 +49,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(UrlGenerator $url)
     {
+        // Google Drive as an optional off-site backup destination (backup_google disk).
+        Storage::extend('google', fn ($app, array $config) => GoogleDriveDisk::make($config));
+
+        // Outgoing mail set up in Settings → Email, when it is turned on.
+        MailSettings::apply();
+
+        // The side menu counts are cached; changes to what they count reset them.
+        foreach ([Asset::class, AssetShipment::class, AssetReturn::class, AssetReturnItem::class, Setting::class] as $counted) {
+            $counted::saved(fn () => SidebarComposer::forget());
+            $counted::deleted(fn () => SidebarComposer::forget());
+        }
+
         /**
          * This is a workaround for proxies/reverse proxies that don't always pass the proper headers.
          *
@@ -117,6 +135,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
+        $this->configurePdfLibrary();
+
         if ($this->app->environment('local')) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);
             $this->app->register(TelescopeServiceProvider::class);
@@ -138,6 +158,29 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(\Illuminate\Contracts\Auth\StatefulGuard::class, function ($app) {
             return $app['auth']->guard(config('passport.guard') ?: config('auth.defaults.guard'));
         });
+    }
+
+    /**
+     * TCPDF reads these constants once, when its class is first loaded.
+     *
+     * Fonts ship with the application because the library no longer includes
+     * them and would otherwise download and build them on every install. To
+     * refresh them, run `php util/build_fonts.php` in
+     * vendor/tecnickcom/tc-lib-pdf-font and copy the same files over.
+     *
+     * The library only reads local images from the folders listed here, and
+     * never from the network. Uploads are listed on their own because they are
+     * a link to a folder outside the application in the server image.
+     */
+    private function configurePdfLibrary(): void
+    {
+        defined('K_PATH_FONTS') || define('K_PATH_FONTS', resource_path('fonts/pdf').'/');
+        defined('K_ALLOWED_PATHS') || define('K_ALLOWED_PATHS', array_values(array_filter([
+            public_path(),
+            config('filesystems.disks.public.root'),
+        ])));
+        defined('K_ALLOWED_HOSTS') || define('K_ALLOWED_HOSTS', []);
+        defined('K_TCPDF_THROW_EXCEPTION_ERROR') || define('K_TCPDF_THROW_EXCEPTION_ERROR', true);
     }
 
     /**

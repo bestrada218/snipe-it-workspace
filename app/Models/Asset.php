@@ -22,9 +22,11 @@ use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\NormalizesPolymorphicAssignee;
 use App\Models\Traits\Requestable;
+use App\Models\Traits\ReservesAssetTagSequence;
 use App\Models\Traits\Searchable;
 use App\Presenters\AssetPresenter;
 use App\Presenters\Presentable;
+use App\Services\DamageReports;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -80,6 +82,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     use NormalizesPolymorphicAssignee;
     use Presentable;
     use Requestable;
+    use ReservesAssetTagSequence;
     use SoftDeletes;
     use UniqueUndeletedTrait;
 
@@ -160,6 +163,8 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
         'rtd_company_id' => 'integer',
         'supplier_id' => 'integer',
         'created_at' => 'datetime',
+        'replacement_due_on' => 'date',
+        'replacement_years' => 'integer',
         'updated_at' => 'datetime',
         'deleted_at' => 'datetime',
     ];
@@ -627,6 +632,15 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
 
     protected static function booted(): void
     {
+        // Moving an asset into a damaged/undeployable status needs a report.
+        static::saving(function (Asset $asset): void {
+            if ($asset->warehouse_location_id !== null && (filled($asset->assigned_to) || (int) $asset->warehouse_location_id !== (int) $asset->location_id)) {
+                $asset->warehouse_location_id = null;
+            }
+        });
+        static::saving(fn (Asset $asset) => DamageReports::require($asset));
+        static::saved(fn (Asset $asset) => DamageReports::record($asset));
+
         static::forceDeleted(function (Asset $asset) {
             $asset->requests()->forceDelete();
 
@@ -1180,11 +1194,35 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
         return $this->belongsTo(Company::class, 'company_id');
     }
 
+    public function shipments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AssetShipment::class);
+    }
+
+    /**
+     * Whether a shipment for this asset is still open (neither assigned nor cancelled).
+     *
+     * List queries can preload the answer with
+     * `withExists(['shipments as has_open_shipment' => fn ($query) => $query->open()])`
+     * so rendering a page of assets does not run one query per row.
+     */
+    public function hasOpenShipment(): bool
+    {
+        if (array_key_exists('has_open_shipment', $this->attributes)) {
+            return (bool) $this->attributes['has_open_shipment'];
+        }
+
+        return $this->shipments()->open()->exists();
+    }
+
     /**
      * Determines if an asset is available for checkout.
      * This checks to see if it's checked out to an invalid (deleted) user
      * OR if the assigned_to and deleted_at fields on the asset are empty AND
-     * that the status is deployable
+     * that the status is deployable AND that no shipment is still open.
+     *
+     * The shipment lookup runs last because it is the only check that may
+     * need a query.
      *
      * @author [A. Gianotto] [<snipe@snipe.net>]
      *
@@ -1194,22 +1232,16 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
      */
     public function availableForCheckout()
     {
-
-        // This asset is not currently assigned to anyone and is not deleted...
-        if ((! $this->assigned_to) && (! $this->deleted_at)) {
-
-            // The asset status is not archived and is deployable
-            if (($this->status) && ($this->status->archived == '0')
-                && ($this->status->deployable == '1')
-            ) {
-                return true;
-
-            }
-
+        if ($this->assigned_to || $this->deleted_at) {
             return false;
         }
 
-        return false;
+        // The asset status is not archived and is deployable
+        if (! $this->status || $this->status->archived != '0' || $this->status->deployable != '1') {
+            return false;
+        }
+
+        return ! $this->hasOpenShipment();
     }
 
     public function availableForCheckIn()
@@ -1243,60 +1275,69 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
      *
      * @author [A. Gianotto] [<snipe@snipe.net>]
      */
-    public function checkOut($target, $admin = null, $checkout_at = null, $expected_checkin = null, $note = null, $name = null, $location = null, bool $signInPlace = false)
+    public function checkOut($target, $admin = null, $checkout_at = null, $expected_checkin = null, $note = null, $name = null, $location = null, bool $signInPlace = false, ?User $transferredFrom = null)
     {
-        if (! $target) {
-            return false;
-        }
-        if ($this->is($target)) {
-            throw new CheckoutNotAllowed('You cannot check an asset out to itself.');
-        }
-
-        if ($expected_checkin) {
-            $this->expected_checkin = $expected_checkin;
-        }
-
-        $this->last_checkout = $checkout_at;
-        $this->name = $name;
-
-        $this->assignedTo()->associate($target);
-
-        if ($location != null) {
-            $this->location_id = $location;
-        } else {
-            if (isset($target->location)) {
-                $this->location_id = $target->location->id;
+        return DB::transaction(function () use ($target, $admin, $checkout_at, $expected_checkin, $note, $name, $location, $signInPlace, $transferredFrom): bool {
+            if (! self::whereKey($this->id)->lockForUpdate()->first() || $this->shipments()->open()->lockForUpdate()->first()) {
+                return false;
             }
-            if ($target instanceof Location) {
-                $this->location_id = $target->id;
+            if (! $target) {
+                return false;
             }
-        }
+            if ($this->is($target)) {
+                throw new CheckoutNotAllowed('You cannot check an asset out to itself.');
+            }
 
-        $originalValues = $this->getRawOriginal();
+            if ($expected_checkin) {
+                $this->expected_checkin = $expected_checkin;
+            }
 
-        // attempt to detect change in value if different from today's date
-        if ($checkout_at && strpos($checkout_at, date('Y-m-d')) === false) {
-            $originalValues['action_date'] = date('Y-m-d H:i:s');
-        }
+            $previousAssignee = $transferredFrom ?? ($this->assigned_to ? $this->assignedTo()->getResults() : null);
+            $this->last_checkout = $checkout_at;
+            $this->name = $name;
 
-        if ($this->save()) {
-            // Numeric-string ids (not just ints) because auth()->id()
-            // now returns a string via User::getAuthIdentifier()
-            if (is_numeric($admin)) {
-                $checkedOutBy = User::findOrFail((int) $admin);
-            } elseif ($admin instanceof User) {
-                $checkedOutBy = $admin;
+            $this->assignedTo()->associate($target);
+
+            if ($location != null) {
+                $this->location_id = $location;
             } else {
-                $checkedOutBy = auth()->user();
+                if (isset($target->location)) {
+                    $this->location_id = $target->location->id;
+                }
+                if ($target instanceof Location) {
+                    $this->location_id = $target->id;
+                }
             }
-            event(new CheckoutableCheckedOut($this, $target, $checkedOutBy, $note, $originalValues, 1, $signInPlace));
 
-            $this->increment('checkout_counter', 1);
+            $originalValues = $this->getRawOriginal();
+            if ($previousAssignee || empty($originalValues['assigned_to'])) {
+                $originalValues['_activity_previous_assignment'] = $previousAssignee?->display_name;
+            }
 
-            return true;
-        }
+            // attempt to detect change in value if different from today's date
+            if ($checkout_at && strpos($checkout_at, date('Y-m-d')) === false) {
+                $originalValues['action_date'] = date('Y-m-d H:i:s');
+            }
 
-        return false;
+            if ($this->save()) {
+                // Numeric-string ids (not just ints) because auth()->id()
+                // now returns a string via User::getAuthIdentifier()
+                if (is_numeric($admin)) {
+                    $checkedOutBy = User::findOrFail((int) $admin);
+                } elseif ($admin instanceof User) {
+                    $checkedOutBy = $admin;
+                } else {
+                    $checkedOutBy = auth()->user();
+                }
+                event(new CheckoutableCheckedOut($this, $target, $checkedOutBy, $note, $originalValues, 1, $signInPlace));
+
+                $this->increment('checkout_counter', 1);
+
+                return true;
+            }
+
+            return false;
+        });
     }
 
     /**

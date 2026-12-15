@@ -134,7 +134,7 @@ return [
     |
     */
 
-    'debug' => env('APP_DEBUG', false),
+    'debug' => in_array(env('APP_ENV', 'production'), ['local', 'testing'], true) && env('APP_DEBUG', false),
     'warn_debug' => env('WARN_DEBUG', true),
 
     /*
@@ -351,7 +351,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | This is the size of the keys used by openssl_pkey_new for SAML authentication.
-    | The default is 2048 bits, but this can be changed to 3072 or 4096 bits
+    | The default is 3072 bits, but this can be changed to 4096 bits
     | for higher security. Note that this will increase the time it takes to
     | generate the keys, so it is not recommended to set this to a very high value
     | unless you have a specific need for it.
@@ -360,7 +360,7 @@ return [
     | @link https://github.com/grokability/snipe-it/issues/17386
     */
 
-    'saml_key_size' => env('SAML_KEY_SIZE', 2048),
+    'saml_key_size' => env('SAML_KEY_SIZE', 3072),
 
     /*
     |--------------------------------------------------------------------------
@@ -604,6 +604,7 @@ return [
    */
 
     'allow_backup_delete' => env('ALLOW_BACKUP_DELETE', false),
+    'allow_backup_api' => env('ALLOW_BACKUP_API', false),
 
     /*
   |--------------------------------------------------------------------------

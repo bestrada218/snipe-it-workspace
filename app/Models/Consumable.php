@@ -13,6 +13,7 @@ use App\Models\Traits\HasOrders;
 use App\Models\Traits\HasUploads;
 use App\Models\Traits\Loggable;
 use App\Models\Traits\Requestable;
+use App\Models\Traits\ReservesAssetTagSequence;
 use App\Models\Traits\Searchable;
 use App\Presenters\ConsumablePresenter;
 use App\Presenters\Presentable;
@@ -41,6 +42,7 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
     }
 
     use HasFactory;
+    use ReservesAssetTagSequence;
 
     protected $presenter = ConsumablePresenter::class;
 
@@ -73,6 +75,7 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
      * validation rules
      */
     public $rules = [
+        'asset_tag' => 'nullable|string|max:255',
         'name' => 'required|max:255',
         'qty' => 'required|integer|min:0|max:99999',
         'category_id' => 'required|integer|exists:categories,id,category_type,consumable',
@@ -139,6 +142,7 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
     // default_supplier_id / default_purchase_cost are parent-level
     // "template" values that seed the adjust-quantity modal.
     protected $fillable = [
+        'asset_tag',
         'category_id',
         'company_id',
         'item_no',
@@ -164,6 +168,7 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
      * @var array
      */
     protected $searchableAttributes = [
+        'asset_tag',
         'name',
         'item_no',
         'model_number',

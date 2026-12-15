@@ -85,37 +85,50 @@ class LabelPreviewRequestOverrideTest extends TestCase
         // The clamp inside Label::materializeFieldsForAsset bounds the request
         // value to the template's physical capacity before range() runs. The
         // bench compares a baseline request (empty_row_count=1) against the
-        // attacker scenario (25000). If the clamp works, peak memory does not
-        // grow between them because both runs materialize at most
-        // DefaultLabel::getSupportFields() rows.
+        // attacker scenario (500000). If the clamp works, both need the same
+        // peak memory because both runs materialize at most
+        // DefaultLabel::getSupportFields() rows. Without it, the attacker
+        // scenario needs about 25 MB more; much smaller values stay hidden
+        // under the memory the PDF itself uses.
         $this->settings->set([
             'label2_enable' => 1,
             'label2_template' => 'DefaultLabel',
             'label2_fields' => 'Asset Tag=asset_tag',
         ]);
 
-        // TCPDF echoes bytes to the output stream, so wrap each request in
-        // an output buffer to isolate the two renders from each other.
-        ob_start();
-        $this->actingAs(User::factory()->create())
-            ->get(route('labels.show', ['labelName' => 'DefaultLabel']).'?settings[label2_empty_row_count]=1')
-            ->assertOk();
-        ob_end_clean();
-        $baselinePeak = memory_get_peak_usage();
+        // The first render loads fonts and classes that stay in memory.
+        $this->measurePreviewPeak(1);
 
-        ob_start();
-        $this->actingAs(User::factory()->create())
-            ->get(route('labels.show', ['labelName' => 'DefaultLabel']).'?settings[label2_empty_row_count]=25000')
-            ->assertOk();
-        ob_end_clean();
-        $amplifiedPeak = memory_get_peak_usage();
-
-        $delta = $amplifiedPeak - $baselinePeak;
+        $delta = $this->measurePreviewPeak(500000) - $this->measurePreviewPeak(1);
         $this->assertLessThan(
             1 * 1024 * 1024,
             $delta,
             'Clamp failed. Attacker scenario grew peak memory by '.$delta.' bytes over the baseline.'
         );
+    }
+
+    /**
+     * Peak memory one preview needs on top of what was already in use.
+     *
+     * Each rendered PDF leaves a few MB of circular references behind until
+     * PHP's garbage collector runs, so they are collected before measuring.
+     */
+    private function measurePreviewPeak(int $emptyRowCount): int
+    {
+        $user = User::factory()->create();
+
+        gc_collect_cycles();
+        memory_reset_peak_usage();
+        $memoryBefore = memory_get_usage();
+
+        // TCPDF echoes bytes to the output stream, so isolate each render.
+        ob_start();
+        $this->actingAs($user)
+            ->get(route('labels.show', ['labelName' => 'DefaultLabel']).'?settings[label2_empty_row_count]='.$emptyRowCount)
+            ->assertOk();
+        ob_end_clean();
+
+        return memory_get_peak_usage() - $memoryBefore;
     }
 
     #[Test]

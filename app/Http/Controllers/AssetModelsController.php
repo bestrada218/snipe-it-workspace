@@ -14,6 +14,7 @@ use App\Models\CompanyableScope;
 use App\Models\CustomFieldDefault;
 use App\Models\CustomFieldset;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 /**
  * This class controls all actions related to asset models for
@@ -671,12 +673,24 @@ class AssetModelsController extends Controller
                     return;
                 }
 
+                // Fulfilling a request has no duplicate-assignment form: a
+                // requester who already holds this category gets the second
+                // unit through the individual checkout instead.
+                try {
+                    DuplicateAssignments::confirmOrRefuse(request(), $locked, $requester);
+                } catch (ValidationException $e) {
+                    $errors[] = $e->validator->errors()->first();
+
+                    return;
+                }
+
                 $checkedOut = (bool) $locked->checkOut(
                     $requester,
                     $adminUser,
                     date('Y-m-d H:i:s'),
                     null,
                     $note,
+                    $locked->name,
                 );
             });
 

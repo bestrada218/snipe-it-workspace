@@ -18,6 +18,7 @@ use App\Models\License;
 use App\Models\LicenseSeat;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -341,7 +342,7 @@ class LicensesController extends Controller
         $updatedSeat = null;
         $target = null;
 
-        DB::transaction(function () use ($license, $validated, &$errorResponse, &$updatedSeat, &$target): void {
+        DB::transaction(function () use ($request, $license, $validated, &$errorResponse, &$updatedSeat, &$target): void {
             $seatId = $validated['seat_id'] ?? null;
 
             $licenseSeat = $seatId
@@ -431,6 +432,7 @@ class LicensesController extends Controller
             }
 
             if ($validated['target_type'] === 'user') {
+                DuplicateAssignments::confirm($request, $license, $target, ignoreSeat: $licenseSeat->id);
                 $licenseSeat->assigned_to = $target->id;
                 $licenseSeat->asset_id = null;
             } else {

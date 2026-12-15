@@ -10,6 +10,7 @@ use App\Models\Asset;
 use App\Models\License;
 use App\Models\LicenseSeat;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -254,6 +255,10 @@ class LicenseSeatsController extends Controller
 
                         return;
                     }
+                }
+
+                if ($assignmentTouched && ! $is_checkin && $licenseSeat->asset_id === null) {
+                    DuplicateAssignments::confirm($request, $license, $target, ignoreSeat: $licenseSeat->id);
                 }
 
                 if (! $licenseSeat->save()) {

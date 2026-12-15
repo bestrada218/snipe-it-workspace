@@ -20,6 +20,14 @@ class CheckoutAcceptance extends Model
 {
     use HasFactory, Notifiable, SoftDeletes;
 
+    /** Height of a blank line in the acceptance PDF, in millimetres. */
+    private const PDF_LINE_HEIGHT = 3.5;
+
+    /** Printable area of the acceptance PDF, in points. */
+    private const PDF_MAX_IMAGE_WIDTH = 538;
+
+    private const PDF_MAX_IMAGE_HEIGHT = 720;
+
     protected $casts = [
         'accepted_at' => 'datetime',
         'declined_at' => 'datetime',
@@ -347,7 +355,7 @@ class CheckoutAcceptance extends Model
             // clipPath references in exports from Figma / Sketch /
             // Illustrator.
             try {
-                $pdf->writeHTML('<img src="@' . $data['logo'] . '">', true, 0, true, 0, '');
+                $pdf->writeHTML($this->pdfImageTag($data['logo']), true, 0, true, 0, '');
                 $renderedLogo = true;
             } catch (\Throwable $e) {
                 \Log::warning('Failed to render acceptance-PDF logo, falling back to site name: ' . $e->getMessage());
@@ -357,7 +365,7 @@ class CheckoutAcceptance extends Model
             $pdf->writeHTML('<h3>'.e($data['site_name']).'</h3><br /><br />', true, 0, true, 0, 'C');
         }
 
-        $pdf->Ln();
+        $pdf->Ln(self::PDF_LINE_HEIGHT);
 
         // Check for CJK in the translation string for date. (This is a good proxy for the rest of the document)
         Helper::hasRtl(trans('general.date')) ? $pdf->setRTL(true) : $pdf->setRTL(false);
@@ -394,14 +402,14 @@ class CheckoutAcceptance extends Model
         if (($data['qty'] != null) && ($data['qty'] > 1)) {
             $pdf->writeHTML(trans('general.qty').': '.e($data['qty']), true, 0, true, 0, '');
         }
-        $pdf->Ln();
+        $pdf->Ln(self::PDF_LINE_HEIGHT);
         $pdf->writeHTML('<hr>', true, 0, true, 0, '');
         $pdf->writeHTML(trans('general.assignee').': '.e($data['assigned_to']).($data['employee_num'] ? ' ('.e($data['employee_num']).')' : ''), true, 0, true, 0, '');
         if ($data['email'] != null) {
             $pdf->writeHTML(trans('general.email').': '.e($data['email']), true, 0, true, 0, '');
         }
 
-        $pdf->Ln();
+        $pdf->Ln(self::PDF_LINE_HEIGHT);
         $pdf->writeHTML('<hr>', true, 0, true, 0, '');
 
         // $data['eula'] arrives here as pre-rendered, sanitized HTML
@@ -427,16 +435,16 @@ class CheckoutAcceptance extends Model
         Helper::hasRtl($data['eula']) ? $pdf->setRTL(true) : $pdf->setRTL(false);
         Helper::isCjk($data['eula']) ? $pdf->SetFont('cid0cs', '', 9) : $pdf->SetFont('dejavusans', '', 8, '', true);
         $pdf->writeHTML($data['eula'], true, 0, true, 0, '');
-        $pdf->Ln();
-        $pdf->Ln();
+        $pdf->Ln(self::PDF_LINE_HEIGHT);
+        $pdf->Ln(self::PDF_LINE_HEIGHT);
         $pdf->setRTL(false);
-        $pdf->Ln();
+        $pdf->Ln(self::PDF_LINE_HEIGHT);
 
         if ($data['signature'] != null) {
-            $pdf->writeHTML('<img src="@'.$data['signature'].'">', true, 0, true, 0, '');
+            $pdf->writeHTML($this->pdfImageTag($data['signature']), true, 0, true, 0, '');
             $pdf->writeHTML('<hr>', true, 0, true, 0, '');
             $pdf->writeHTML(e($data['assigned_to']), true, 0, true, 0, 'C');
-            $pdf->Ln();
+            $pdf->Ln(self::PDF_LINE_HEIGHT);
         }
 
         Helper::hasRtl(trans('general.notes')) ? $pdf->setRTL(true) : $pdf->setRTL(false);
@@ -445,12 +453,57 @@ class CheckoutAcceptance extends Model
         if ($data['note'] != null) {
             Helper::isCjk(trans('general.notes')) ? $pdf->SetFont('cid0cs', '', 9) : $pdf->SetFont('dejavusans', '', 8, '', true);
             $pdf->writeHTML(trans('general.notes').': '.e($data['note']), true, 0, true, 0, '');
-            $pdf->Ln();
+            $pdf->Ln(self::PDF_LINE_HEIGHT);
         }
 
         $pdf->writeHTML(trans('general.assigned_date').': '.e($data['check_out_date']), true, 0, true, 0, '');
         $pdf->writeHTML(trans('general.accepted_date').': '.e($data['accepted_date']), true, 0, true, 0, '');
 
         return $pdf->Output($pdf_filename, 'S');
+    }
+
+    /**
+     * Build the tag for an embedded image with an explicit size, one pixel per
+     * point and never wider or taller than the page. TCPDF shrinks images with
+     * no size to the height of a line of text.
+     *
+     * @param  string  $image  The image, base64 encoded
+     */
+    private function pdfImageTag(string $image): string
+    {
+        $contents = (string) base64_decode($image);
+        [$width, $height] = @getimagesizefromstring($contents) ?: $this->svgSize($contents);
+
+        if (! $width || ! $height) {
+            return '<img src="@'.$image.'">';
+        }
+
+        // Points to CSS pixels, which is how the width and height attributes are read.
+        $scale = min(1, self::PDF_MAX_IMAGE_WIDTH / $width, self::PDF_MAX_IMAGE_HEIGHT / $height) * 96 / 72;
+
+        return sprintf('<img src="@%s" width="%.2F" height="%.2F">', $image, $width * $scale, $height * $scale);
+    }
+
+    /**
+     * Size of an SVG from its width and height, or from its viewBox.
+     *
+     * @return array{0: float, 1: float}
+     */
+    private function svgSize(string $svg): array
+    {
+        if (! preg_match('/<svg\b[^>]*>/i', $svg, $tag)) {
+            return [0.0, 0.0];
+        }
+
+        if (preg_match('/\swidth=["\']([\d.]+)(?:px|pt)?["\']/i', $tag[0], $width)
+            && preg_match('/\sheight=["\']([\d.]+)(?:px|pt)?["\']/i', $tag[0], $height)) {
+            return [(float) $width[1], (float) $height[1]];
+        }
+
+        if (preg_match('/\sviewBox=["\'][\d.\-]+[\s,]+[\d.\-]+[\s,]+([\d.]+)[\s,]+([\d.]+)["\']/i', $tag[0], $box)) {
+            return [(float) $box[1], (float) $box[2]];
+        }
+
+        return [0.0, 0.0];
     }
 }

@@ -1,0 +1,56 @@
+# Cambios por versión
+
+## 0.3.2
+
+Basada en **Snipe-IT v8.8.6**. Esto es todo lo que Snipe-IT Workspace le agrega:
+
+### Placas de activos
+
+- Placas `XX-KKK-PP[-TTT]` formadas por la ubicación, el tipo y, en los computadores, el sistema operativo. El armador sugiere los códigos de ubicación que ya se usan.
+- Un único consecutivo `KKK` en todo el inventario, que nunca se repite aunque dos personas guarden al mismo tiempo.
+- Los tipos de placa se administran desde Configuraciones. Al renombrar un código se actualizan todas las placas que lo usan y el cambio queda en el historial de cada elemento.
+- La placa aparece primero en títulos, listados, asignaciones, búsquedas y etiquetas.
+
+### Asignaciones
+
+- Se asigna una unidad con placa a la vez.
+- Las asignaciones duplicadas requieren un motivo y un ticket y, en las categorías elegidas, aprobación y evidencia. Tienen su propia página.
+
+### Bodegas e inventario
+
+- La vista Bodegas incluye gráficos de existencias, búsqueda, exportación a CSV y filtros para bodegas propias y externas.
+- Los accesorios devueltos conservan su bodega, y al asignarlos se elige de cuál salen. Al ingresar un activo se pregunta dónde se guardará.
+- Los estados distinguen entre equipos listos, en revisión, pendientes de configuración, en reparación, dañados o retirados.
+
+### Envíos y devoluciones
+
+- Envíos a personal remoto con transportadora, guía, entrega estimada, aprobación de compra, barra de avance y seguimiento de atrasos.
+- Las devoluciones por terminación o cambio cargan solas los artículos de la persona. Cada uno va a una bodega propia o a un proveedor externo.
+- Cada paso se registra con su fecha y se puede deshacer cuando está permitido. Las devoluciones sin avance generan una alerta.
+
+### Etiquetas y PDF
+
+- Etiquetas con placa, modelo, empresa y número de serie, y códigos dibujados con su tamaño exacto. Las etiquetas y las actas de aceptación usan TCPDF 7.
+
+### Alertas, navegación y otras funciones
+
+- Interfaz rediseñada en español e inglés, con la lista *Requiere atención*, búsqueda global y *Centro de ayuda*.
+- Correo diario con el resumen de pendientes, y correo de salida configurable desde Configuraciones con guías para los principales proveedores.
+- Fechas obligatorias de reemplazo, informes de daños, informe de actividad configurable, módulos que se pueden desactivar o renombrar y grupos de permisos limitados a una ubicación.
+
+### Copias de seguridad y recuperación
+
+- Copias cada 6 horas, también en una carpeta de Documentos.
+- Copias cifradas opcionales en Amazon S3, almacenamiento compatible con S3 o Google Drive, verificadas después de subirlas.
+- Las restauraciones comprueban la copia completa antes de modificar los datos y no pueden coincidir con otra copia en curso.
+
+### Seguridad
+
+- Solo los superadministradores pueden abrir *Copias en la nube* y *Correo*, con contraseña y código de doble factor en cada visita.
+- Las instalaciones nuevas exigen doble factor a los superadministradores, cifran los datos de sesión y escuchan solo en la interfaz local.
+- Las librerías de PHP y JavaScript incluyen las correcciones de seguridad publicadas hasta esta fecha. El inicio de sesión con SAML rechaza las respuestas cifradas con llaves RSA-1.5; si un proveedor de identidad antiguo todavía las necesita, agregue `security.allowRSA15KeyTransport=1` en la configuración personalizada de SAML.
+
+### Instalación y actualizaciones
+
+- Instalación en Ubuntu con un solo comando y administración con `snipe-it-workspace`.
+- Ubuntu 24.04, PHP 8.3 y MariaDB 11.4.14. Las actualizaciones guardan antes una copia de los datos y comprueban que la aplicación responda.

@@ -21,6 +21,8 @@ use App\Models\Location;
 use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Models\User;
+use App\Services\AssetReturns;
+use App\Services\DuplicateAssignments;
 use App\View\Label;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
@@ -33,6 +35,7 @@ use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class BulkAssetsController extends Controller
 {
@@ -291,6 +294,10 @@ class BulkAssetsController extends Controller
         }
 
         $assets = Asset::whereIn('id', $request->input('ids'))->get();
+        $warehouse = AssetReturns::warehouseEditAttributes($request);
+        if ($warehouse !== []) {
+            AssetReturns::requireUnassignedForWarehouseEdit($assets);
+        }
 
         /**
          * If ANY of these are filled, prepare to update the values on the assets.
@@ -305,7 +312,7 @@ class BulkAssetsController extends Controller
         // in different currencies, the value written here reads as
         // the system default for every row. Callers are expected to
         // narrow the selection to a single currency first. See #19564.
-        if (($request->filled('name'))
+        if ($warehouse !== [] || ($request->filled('name'))
             || ($request->filled('purchase_date'))
             || ($request->filled('expected_checkin'))
             || ($request->filled('supplier_id'))
@@ -526,7 +533,7 @@ class BulkAssetsController extends Controller
                 $this->update_array = array_diff_key($this->update_array, array_flip($custom_field_columns));
 
                 // Check if it passes validation, and then try to save
-                if (! $asset->update($this->update_array)) {
+                if (! $asset->fill($this->update_array)->forceFill($warehouse)->save()) {
 
                     // Build the error array
                     foreach ($asset->getErrors()->toArray() as $key => $message) {
@@ -730,59 +737,69 @@ class BulkAssetsController extends Controller
             }
 
             $errors = [];
-            DB::transaction(function () use ($target, $admin, $checkout_at, $expected_checkin, &$errors, $assets, $request) { // NOTE: $errors is passsed by reference!
-                foreach ($assets as $asset) {
-                    $this->authorize('checkout', $asset);
+            try {
+                DB::transaction(function () use ($target, $admin, $checkout_at, $expected_checkin, &$errors, $assets, $request) { // NOTE: $errors is passsed by reference!
+                    foreach ($assets as $asset) {
+                        $this->authorize('checkout', $asset);
 
-                    // See if there is a status label passed
-                    if ($request->filled('status_id')) {
-                        $asset->status_id = $request->input('status_id');
+                        // See if there is a status label passed
+                        if ($request->filled('status_id')) {
+                            $asset->status_id = $request->input('status_id');
+                        }
+
+                        // The bulk-checkout form now carries a plain `requestable`
+                        // checkbox (matching the per-item hardware/checkout form
+                        // so the localStorage-backed remembered-default JS is
+                        // shared between the two). Always set the flag from the
+                        // request, so the operator's explicit choice sticks.
+                        $asset->requestable = $request->boolean('requestable');
+
+                        // Concurrency guard, same shape as Api\AssetsController::checkout.
+                        // Bulk checkout iterates over a selection of asset IDs and
+                        // calls checkOut per asset without a per-row lock; two
+                        // operators submitting overlapping bulk selections at the
+                        // same instant could each pass the caller-side selection
+                        // and both proceed through checkOut on the same asset,
+                        // landing duplicate history rows and doubling
+                        // checkout_counter for that asset. Re-fetch the row under
+                        // lockForUpdate and re-check availability before invoking
+                        // checkOut. Assets that racing bulk actions have already
+                        // claimed are skipped and surfaced as errors, matching how
+                        // the per-asset checkout path behaves.
+                        $locked = Asset::whereKey($asset->id)->lockForUpdate()->first();
+                        if (! $locked || ! $locked->availableForCheckout()) {
+                            $errors = array_merge_recursive($errors, [
+                                'asset_'.$asset->id => [trans('admin/hardware/message.checkout.not_available')],
+                            ]);
+
+                            continue;
+                        }
+
+                        // Bulk checkout has no duplicate-assignment form: a second
+                        // unit of a category the person already holds must go
+                        // through the individual checkout.
+                        DuplicateAssignments::confirmOrRefuse($request, $locked, $target);
+
+                        $checkout_success = $asset->checkOut($target, $admin, $checkout_at, $expected_checkin, e($request->input('note')), $asset->name, null);
+
+                        // TODO - I think this logic is duplicated in the checkOut method?
+                        if ($target->location_id != '') {
+                            $asset->location_id = $target->location_id;
+                            // TODO - I don't know why this is being saved without events
+                            $asset::withoutEvents(function () use ($asset) {
+                                $asset->save();
+                            });
+                        }
+
+                        if (! $checkout_success) {
+                            $errors = array_merge_recursive($errors, $asset->getErrors()->toArray());
+                        }
                     }
-
-                    // The bulk-checkout form now carries a plain `requestable`
-                    // checkbox (matching the per-item hardware/checkout form
-                    // so the localStorage-backed remembered-default JS is
-                    // shared between the two). Always set the flag from the
-                    // request, so the operator's explicit choice sticks.
-                    $asset->requestable = $request->boolean('requestable');
-
-                    // Concurrency guard, same shape as Api\AssetsController::checkout.
-                    // Bulk checkout iterates over a selection of asset IDs and
-                    // calls checkOut per asset without a per-row lock; two
-                    // operators submitting overlapping bulk selections at the
-                    // same instant could each pass the caller-side selection
-                    // and both proceed through checkOut on the same asset,
-                    // landing duplicate history rows and doubling
-                    // checkout_counter for that asset. Re-fetch the row under
-                    // lockForUpdate and re-check availability before invoking
-                    // checkOut. Assets that racing bulk actions have already
-                    // claimed are skipped and surfaced as errors, matching how
-                    // the per-asset checkout path behaves.
-                    $locked = Asset::whereKey($asset->id)->lockForUpdate()->first();
-                    if (! $locked || ! $locked->availableForCheckout()) {
-                        $errors = array_merge_recursive($errors, [
-                            'asset_'.$asset->id => [trans('admin/hardware/message.checkout.not_available')],
-                        ]);
-
-                        continue;
-                    }
-
-                    $checkout_success = $asset->checkOut($target, $admin, $checkout_at, $expected_checkin, e($request->input('note')), $asset->name, null);
-
-                    // TODO - I think this logic is duplicated in the checkOut method?
-                    if ($target->location_id != '') {
-                        $asset->location_id = $target->location_id;
-                        // TODO - I don't know why this is being saved without events
-                        $asset::withoutEvents(function () use ($asset) {
-                            $asset->save();
-                        });
-                    }
-
-                    if (! $checkout_success) {
-                        $errors = array_merge_recursive($errors, $asset->getErrors()->toArray());
-                    }
-                }
-            });
+                });
+            } catch (ValidationException $e) {
+                // Raised inside the transaction: none of the selected assets was checked out.
+                return redirect()->route('hardware.bulkcheckout.show')->withInput()->with('error', $e->validator->errors()->first());
+            }
 
             if (! $errors) {
                 CheckoutablesCheckedOutInBulk::dispatch(
@@ -1045,6 +1062,11 @@ class BulkAssetsController extends Controller
         $asset_ids = array_filter($request->input('selected_assets'));
         $assets = Asset::whereIn('id', $asset_ids)->get();
 
+        $warehouse = AssetReturns::warehouseEditAttributes($request);
+        if ($warehouse !== []) {
+            AssetReturns::requireUnassignedForWarehouseEdit($assets);
+        }
+
         // Resolve the submitted location once, before we touch any asset,
         // so a location the actor can't see (or a fabricated id) fails
         // fast. Matches the pattern the storeCheckin method uses.
@@ -1074,9 +1096,9 @@ class BulkAssetsController extends Controller
         $errors = [];
         $succeeded = 0;
 
-        DB::transaction(function () use ($assets, $request, $submittedLocation, &$errors, &$succeeded) {
+        DB::transaction(function () use ($assets, $request, $submittedLocation, $warehouse, &$errors, &$succeeded) {
             foreach ($assets as $asset) {
-                $rowError = $this->auditSingleAsset($asset, $request, $submittedLocation);
+                $rowError = $this->auditSingleAsset($asset, $request, $submittedLocation, $warehouse);
                 if ($rowError === null) {
                     $succeeded++;
                 } else {
@@ -1114,7 +1136,7 @@ class BulkAssetsController extends Controller
      * - A single uploaded image is copied per-asset (per-row filename
      *   avoids collisions when two audits fire in the same second).
      */
-    private function auditSingleAsset(Asset $asset, UploadFileRequest $request, ?Location $submittedLocation): ?array
+    private function auditSingleAsset(Asset $asset, UploadFileRequest $request, ?Location $submittedLocation, array $warehouse): ?array
     {
         $this->authorize('audit', $asset);
 
@@ -1127,7 +1149,11 @@ class BulkAssetsController extends Controller
 
         if ($submittedLocation && $request->input('update_location') == '1') {
             $asset->location_id = $submittedLocation->id;
+            if ($asset->isDirty('location_id')) {
+                $asset->warehouse_location_id = null;
+            }
         }
+        $asset->forceFill($warehouse);
 
         $asset->unsetEventDispatcher();
 
@@ -1142,7 +1168,7 @@ class BulkAssetsController extends Controller
 
         $asset->logAudit(
             $request->input('note'),
-            $submittedLocation?->id,
+            $warehouse['location_id'] ?? $submittedLocation?->id,
             $file_name,
             $originalValues,
         );

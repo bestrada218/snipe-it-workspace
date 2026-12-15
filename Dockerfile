@@ -1,4 +1,4 @@
-FROM ubuntu:26.04
+FROM ubuntu:24.04
 LABEL maintainer="Brady Wetherington <bwetherington@grokability.com>"
 
 # No need to add `apt-get clean` here, reference:
@@ -14,16 +14,16 @@ RUN export DEBIAN_FRONTEND=noninteractive; \
 apt-utils \
 apache2 \
 apache2-bin \
-libapache2-mod-php8.5 \
-php8.5-curl \
-php8.5-ldap \
-php8.5-mysql \
-php8.5-gd \
-php8.5-xml \
-php8.5-mbstring \
-php8.5-zip \
-php8.5-bcmath \
-php8.5-redis \
+libapache2-mod-php8.3 \
+php8.3-curl \
+php8.3-ldap \
+php8.3-mysql \
+php8.3-gd \
+php8.3-xml \
+php8.3-mbstring \
+php8.3-zip \
+php8.3-bcmath \
+php8.3-redis \
 php-memcached \
 patch \
 curl \
@@ -40,12 +40,19 @@ dnsutils \
 && rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 
 
+# Reject images built from mirrors that have not applied Ubuntu Noble's
+# November 2026 PHP security fixes.
+RUN dpkg --compare-versions "$(dpkg-query -W -f='${Version}' php8.3-common)" ge '8.3.6-0ubuntu0.24.04.14' \
+ || { echo 'The Ubuntu package mirror must provide the November 2026 PHP security update or newer.' >&2; exit 1; }
+
 RUN phpenmod gd
 RUN phpenmod bcmath
 
-RUN sed -i 's/variables_order = .*/variables_order = "EGPCS"/' /etc/php/8.5/apache2/php.ini
-RUN sed -i 's/variables_order = .*/variables_order = "EGPCS"/' /etc/php/8.5/cli/php.ini
-RUN sed -i 's/session.upload_progress.enabled = .*/session.upload_progress.enabled = 0/' /etc/php/8.5/cli/php.ini
+RUN sed -i 's/variables_order = .*/variables_order = "EGPCS"/' /etc/php/8.3/apache2/php.ini
+RUN sed -i 's/variables_order = .*/variables_order = "EGPCS"/' /etc/php/8.3/cli/php.ini
+RUN sed -i 's/session.upload_progress.enabled = .*/session.upload_progress.enabled = 0/' /etc/php/8.3/cli/php.ini
+COPY docker/php-security.ini /etc/php/8.3/apache2/conf.d/99-security.ini
+COPY docker/php-security.ini /etc/php/8.3/cli/conf.d/99-security.ini
 
 RUN useradd -m --uid 10000 --gid 50 docker
 
@@ -93,7 +100,7 @@ RUN chown -R docker /var/www/html
 RUN \
 	rm -r "/var/www/html/storage/private_uploads" && ln -fs "/var/lib/snipeit/data/private_uploads" "/var/www/html/storage/private_uploads" \
       && rm -rf "/var/www/html/public/uploads" && ln -fs "/var/lib/snipeit/data/uploads" "/var/www/html/public/uploads" \
-      && rm -r "/var/www/html/storage/app/backups" && ln -fs "/var/lib/snipeit/dumps" "/var/www/html/storage/app/backups" \
+      && rm -rf "/var/www/html/storage/app/backups" && ln -fs "/var/lib/snipeit/dumps" "/var/www/html/storage/app/backups" \
       && mkdir -p "/var/lib/snipeit/keys" && ln -fs "/var/lib/snipeit/keys/oauth-private.key" "/var/www/html/storage/oauth-private.key" \
       && ln -fs "/var/lib/snipeit/keys/oauth-public.key" "/var/www/html/storage/oauth-public.key" \
       && ln -fs "/var/lib/snipeit/keys/ldap_client_tls.cert" "/var/www/html/storage/ldap_client_tls.cert" \

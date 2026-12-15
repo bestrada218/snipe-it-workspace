@@ -29,6 +29,7 @@ use App\Models\LicenseSeat;
 use App\Models\Location;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use App\View\Label;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -242,6 +243,11 @@ class AssetsController extends Controller
         // to return a list of all assets with the status *type* of Deployed, etc. The inuput field used to be "status" (which was consistent
         // with the relation rename, but it broke the sidebar. This should handle both use cases in the event that someone didn't update
         // their API integration code
+        if ($request->has('inventory_view')) {
+            $inventoryView = Setting::inventoryLocationModule($request->input('inventory_view'));
+            $assets->inInventoryLocationModule($inventoryView['location_id'], $inventoryView['category_ids'] ?? []);
+        }
+
         $status_type_key = null;
         if ($request->filled('status_type')) {
             $status_type_key = $request->input('status_type');
@@ -263,6 +269,7 @@ class AssetsController extends Controller
                 break;
             case 'RTD':
                 $assets->whereNull('assets.assigned_to')
+                    ->whereDoesntHave('shipments', fn ($shipments) => $shipments->open())
                     ->join('status_labels AS status_alias', function ($join) {
                         $join->on('status_alias.id', '=', 'assets.status_id')
                             ->where('status_alias.deployable', '=', 1)
@@ -565,6 +572,7 @@ class AssetsController extends Controller
                     'maintenances as maintenances_count',
                     'assignedAssets as assigned_assets_count' => fn ($query) => $query->withoutTrashed(),
                 ])
+                ->withExists(['shipments as has_open_shipment' => fn ($shipments) => $shipments->open()])
                 ->get()
                 ->sortBy(fn ($model) => $order[$model->getKey()] ?? PHP_INT_MAX)
                 ->values();
@@ -789,7 +797,8 @@ class AssetsController extends Controller
         // they may not have a ->name value but we want to display something anyway
         foreach ($assets as $asset) {
 
-            $asset->use_text = $asset->present()->fullName;
+            // Tag first: it is what people check when picking a unit to assign.
+            $asset->use_text = collect([$asset->asset_tag, $asset->name, $asset->model?->name])->filter()->unique()->implode(' · ');
 
             if (($asset->checkedOutToUser()) && ($asset->assigned)) {
                 $asset->use_text .= ' → '.$asset->assigned->display_name;
@@ -872,6 +881,8 @@ class AssetsController extends Controller
             }
 
             if ($requestedCheckout) {
+                DuplicateAssignments::confirm($request, $asset, $target);
+
                 // Keep create + optional checkout side effects atomic.
                 return $asset->checkOut($target, auth()->user(), date('Y-m-d H:i:s'), '', 'Checked out on asset creation', e($request->input('name')));
             }
@@ -1168,6 +1179,8 @@ class AssetsController extends Controller
                     return false;
                 }
 
+                DuplicateAssignments::confirm($request, $locked, $target);
+
                 // Preserve the asset name if the name wasn't in the payload.
                 $asset_name = $request->has('name') ? $request->input('name') : $asset->name;
 
@@ -1430,11 +1443,13 @@ class AssetsController extends Controller
         // this transaction commits, then sees the asset as no longer
         // available. Mirrors the pattern in ConsumablesController::store
         // (GHSA-x4g2-87xc-m5jm).
-        $wasCheckedOut = DB::transaction(function () use ($asset, $target, $checkout_at, $expected_checkin, $note, $asset_name): bool {
+        $wasCheckedOut = DB::transaction(function () use ($asset, $target, $checkout_at, $expected_checkin, $note, $asset_name, $request): bool {
             $locked = Asset::whereKey($asset->id)->lockForUpdate()->first();
             if (! $locked || ! $locked->availableForCheckout()) {
                 return false;
             }
+
+            DuplicateAssignments::confirm($request, $locked, $target);
 
             return $asset->checkOut($target, auth()->user(), $checkout_at, $expected_checkin, $note, $asset_name, $asset->location_id);
         });

@@ -21,8 +21,18 @@ class Kernel extends ConsoleKernel
             $schedule->command('snipeit:expected-checkin')->daily();
             $schedule->command('snipeit:upcoming-audits')->daily();
         }
-        $schedule->command('snipeit:backup')->weekly();
-        $schedule->command('backup:clean')->daily();
+        // Every 6 hours (01:30, 07:30, 13:30, 19:30): at most 6 hours of work
+        // can be lost. The dump is taken in a single transaction, so people
+        // can keep working while it runs.
+        $schedule->command('snipeit:backup')
+            ->cron('30 1,7,13,19 * * *')
+            ->withoutOverlapping();
+        $schedule->command('backup:clean')->dailyAt('02:30');
+        // Warns by mail (MAIL_BACKUP_NOTIFICATION_*) when the newest backup on
+        // any destination is missing or older than a day.
+        $schedule->command('snipeit:backup-monitor')->dailyAt('08:00');
+        // Sends once a day, at the hour chosen in Settings → Email.
+        $schedule->command('snipeit:daily-digest')->hourlyAt(5)->withoutOverlapping();
         $schedule->command('auth:clear-resets')->everyFifteenMinutes();
         $schedule->command('saml:clear_expired_nonces')->weekly();
 

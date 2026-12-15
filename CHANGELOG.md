@@ -1,0 +1,110 @@
+# Changelog
+
+Versions of **Snipe-IT Workspace**. They are numbered on their own and are not
+the same as the version of [Snipe-IT](https://github.com/grokability/snipe-it)
+each one is based on, which is listed separately for each release.
+
+The installed version is shown in **Settings → General** and at the bottom
+of every page, and by `snipe-it-workspace status`.
+
+## How versions are numbered
+
+| Change | Example | Next version |
+| --- | --- | --- |
+| Small fixes and adjustments | a label, a copy, a bug | `0.1` → `0.1.1` → `0.1.2` |
+| A new feature or a noticeable change in how something works | a new module | `0.1.x` → `0.2` |
+| A formal, stable release | | `0.x` → `1.0` |
+
+The current number is in the [`VERSION`](VERSION) file.
+
+Spanish notes are in [the localized changelog](resources/lang/es-CO/changelog.md).
+Use the version number alone for its release headings. Release order, dates and
+publication status come from this file.
+
+## How a version reaches the servers
+
+- Day-to-day work goes to the `develop` branch. Servers never install from it.
+- When a version is ready, `develop` is merged into `main`, `VERSION` and this
+  file are updated, and the commit is tagged (`v0.2`, for example).
+- Servers follow `main`: `snipe-it-workspace update` (or the nightly
+  automatic update, if it is on) installs only released versions.
+
+---
+
+## 0.3.2 — 2026-12-15
+
+Based on **Snipe-IT v8.8.6**. Everything Snipe-IT Workspace adds to it:
+
+### Asset tags
+
+- `XX-KKK-PP[-TTT]` tags built from location, type and, for computers,
+  operating system. The builder suggests the location codes already in use.
+- One global `KKK` sequence across the whole inventory, never repeated even
+  when two people save at the same time.
+- Tag types managed in Settings. Renaming a code updates every tag that uses
+  it and records the change in each item's history.
+- The asset tag comes first in titles, lists, checkouts, search and labels.
+
+### Assignments
+
+- One tagged unit per checkout.
+- Duplicate assignments require a reason and a ticket and, for chosen
+  categories, an approver and evidence. They have their own page.
+
+### Warehouses and inventory
+
+- Warehouses view with stock charts, search, CSV export and filters for
+  internal and external warehouses.
+- Returned accessories keep their warehouse, and checkout can choose which
+  one they leave from. Asset check-in asks where the asset will be stored.
+- Statuses tell apart equipment that is ready, under review, awaiting setup,
+  in repair, damaged or retired.
+
+### Shipments and returns
+
+- Shipments to remote people with carrier, tracking, estimated delivery,
+  purchase approval, a progress line and late tracking.
+- Returns for terminations and changes load the person's items on their own.
+  Each item goes to an internal warehouse or to an external provider.
+- Every step is recorded with its date and can be undone when allowed.
+  Returns without progress raise an alert.
+
+### Labels and PDFs
+
+- Labels with tag, model, company and serial, and barcodes drawn at their
+  exact size. Labels and acceptance PDFs use TCPDF 7.
+
+### Alerts, navigation and other features
+
+- Redesigned interface in English and Spanish, with a *Needs attention*
+  list, global search and a *Help center*.
+- Daily summary email, and outgoing mail set up from Settings with guides
+  for the main providers.
+- Mandatory replacement dates, damage reports, configurable activity report,
+  modules that can be switched off or renamed, and permission groups limited
+  to a location.
+
+### Backups and recovery
+
+- Backups every 6 hours, also copied to a folder in Documents.
+- Optional encrypted copies to Amazon S3, S3-compatible storage or Google
+  Drive, verified after upload.
+- Restores check the whole backup before touching any data and cannot
+  overlap with a backup.
+
+### Security
+
+- *Cloud copies* and *Email* are restricted to superadmins and ask for a
+  password and a two-factor code on each visit.
+- New installations require two-factor authentication for superadmins,
+  encrypt session data and listen only on the local interface.
+- PHP and JavaScript libraries include the security fixes published up to
+  this date. SAML sign-in rejects assertions encrypted with RSA-1.5 keys; an
+  old identity provider that still needs them requires
+  `security.allowRSA15KeyTransport=1` in the SAML custom settings.
+
+### Installation and updates
+
+- One-command installer for Ubuntu and the `snipe-it-workspace` command.
+- Ubuntu 24.04, PHP 8.3 and MariaDB 11.4.14. Updates back up the data first
+  and check that the application answers.

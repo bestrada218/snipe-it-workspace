@@ -17,7 +17,7 @@
     }
   ],
   "require": {
-    "php": "^8.2",
+    "php": "^8.3",
     "ext-curl": "*",
     "ext-exif": "*",
     "ext-fileinfo": "*",
@@ -35,6 +35,7 @@
     "erusev/parsedown": "^1.7",
     "fakerphp/faker": "^1.24",
     "firebase/php-jwt": "^6.4|^7.0",
+    "google/apiclient": "^2.20",
     "guzzlehttp/guzzle": "^7.0.1",
     "innoge/laravel-msgraph-mail": "^2.0",
     "intervention/image": "^2.5",
@@ -53,11 +54,12 @@
     "league/csv": "^9.7",
     "league/flysystem-aws-s3-v3": "^3.0",
     "livewire/livewire": "^4.0",
+    "masbug/flysystem-google-drive-ext": "~2.5.0",
     "neitanod/forceutf8": "^2.0",
     "nesbot/carbon": "^3.0",
     "nunomaduro/collision": "^8.1",
     "okvpn/clock-lts": "^1.0",
-    "onelogin/php-saml": "^3.4",
+    "onelogin/php-saml": "^4.6",
     "onnov/detect-encoding": "^2.0",
     "osa-eg/laravel-teams-notification": "^2.1",
     "paragonie/constant_time_encoding": "^2.3",
@@ -69,9 +71,9 @@
     "spatie/laravel-backup": "^9.0",
     "spatie/laravel-ignition": "^2.0",
     "tabuna/breadcrumbs": "^4.2",
-    "tecnickcom/tc-lib-barcode": "^1.15",
-    "tecnickcom/tc-lib-pdf-font": "^2.6",
-    "tecnickcom/tcpdf": "^6.5",
+    "tecnickcom/tc-lib-barcode": "^2.17",
+    "tecnickcom/tc-lib-pdf-font": "^4.13",
+    "tecnickcom/tcpdf": "^7.0",
     "unicodeveloper/laravel-password": "^1.0",
     "watson/validating": "^8.1"
   },
@@ -105,7 +107,10 @@
         "rollbar/rollbar-laravel",
         "laravel/telescope"
       ]
-    }
+    },
+    "google/apiclient-services": [
+      "Drive"
+    ]
   },
   "autoload": {
     "classmap": [
@@ -131,6 +136,7 @@
     }
   },
   "scripts": {
+    "pre-autoload-dump": "Google\\Task\\Composer::cleanup",
     "post-autoload-dump": [
       "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
       "@php artisan package:discover --ansi",
@@ -162,7 +168,7 @@
     "discard-changes": true,
     "process-timeout": 3000,
     "platform": {
-      "php": "8.2"
+      "php": "8.3"
     },
     "allow-plugins": {
       "dealerdirect/phpcodesniffer-composer-installer": true,

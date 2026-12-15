@@ -20,6 +20,7 @@ use App\Models\Consumable;
 use App\Models\ConsumableAssignment;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -580,6 +581,9 @@ class ConsumablesController extends Controller
 
         DB::transaction(function () use ($consumable, $request, $user, &$errorResponse): void {
             $locked = Consumable::whereKey($consumable->id)->lockForUpdate()->first();
+            if ($locked) {
+                DuplicateAssignments::confirm($request, $locked, $user, (int) $consumable->checkout_qty);
+            }
 
             if (! $locked || $locked->numRemaining() < $consumable->checkout_qty) {
                 $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/consumables/message.checkout.unavailable', [

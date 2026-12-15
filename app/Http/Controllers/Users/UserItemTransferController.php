@@ -13,10 +13,12 @@ use App\Models\CheckoutAcceptance;
 use App\Models\License;
 use App\Models\LicenseSeat;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class UserItemTransferController extends Controller
 {
@@ -68,11 +70,16 @@ class UserItemTransferController extends Controller
         $target = User::findOrFail($validated['target_user_id']);
         $note = $validated['note'];
 
-        $result = DB::transaction(fn () => [
-            'assets' => $this->transferAssets($validated['asset_ids'] ?? [], $user, $target, $note),
-            'accessories' => $this->transferAccessories($validated['accessory_checkout_ids'] ?? [], $user, $target, $note),
-            'licenses' => $this->transferLicenseSeats($validated['license_seat_ids'] ?? [], $user, $target, $note),
-        ]);
+        try {
+            $result = DB::transaction(fn () => [
+                'assets' => $this->transferAssets($validated['asset_ids'] ?? [], $user, $target, $note),
+                'accessories' => $this->transferAccessories($validated['accessory_checkout_ids'] ?? [], $user, $target, $note),
+                'licenses' => $this->transferLicenseSeats($validated['license_seat_ids'] ?? [], $user, $target, $note),
+            ]);
+        } catch (ValidationException $e) {
+            // Raised inside the transaction: nothing was transferred.
+            return redirect()->back()->withInput()->with('error', $e->validator->errors()->first());
+        }
 
         $flash = trans('admin/users/general.transfer.success', [
             'assets' => $result['assets']['count'],
@@ -132,7 +139,10 @@ class UserItemTransferController extends Controller
             }
 
             $this->checkInAsset($asset, $source, $note);
-            $asset->checkOut($target, auth()->user(), date('Y-m-d H:i:s'), null, $note, $asset->name);
+            // Transfers have no duplicate-assignment form: a second unit of a
+            // category the target already holds goes through the individual checkout.
+            DuplicateAssignments::confirmOrRefuse(request(), $asset, $target);
+            $asset->checkOut($target, auth()->user(), date('Y-m-d H:i:s'), null, $note, $asset->name, transferredFrom: $source);
             $asset->licenseseats->each(function (LicenseSeat $seat) use ($target) {
                 $seat->update(['assigned_to' => $target->id]);
             });
@@ -169,7 +179,8 @@ class UserItemTransferController extends Controller
             }
 
             $this->checkInAccessory($checkout, $accessory, $note);
-            $this->checkOutAccessory($accessory, $target, $note);
+            DuplicateAssignments::confirmOrRefuse(request(), $accessory, $target);
+            $this->checkOutAccessory($accessory, $source, $target, $note);
             $count++;
         }
 
@@ -204,6 +215,7 @@ class UserItemTransferController extends Controller
                 continue;
             }
 
+            DuplicateAssignments::confirmOrRefuse(request(), $license, $target, ignoreSeat: $seat->id);
             $this->transferLicenseSeat($seat, $source, $target, $note);
             $count++;
         }
@@ -263,7 +275,7 @@ class UserItemTransferController extends Controller
         event(new CheckoutableCheckedIn($accessory, $source, auth()->user(), $note, date('Y-m-d H:i:s')));
     }
 
-    private function checkOutAccessory(Accessory $accessory, User $target, ?string $note): void
+    private function checkOutAccessory(Accessory $accessory, User $source, User $target, ?string $note): void
     {
         $newCheckout = new AccessoryCheckout([
             'accessory_id' => $accessory->id,
@@ -274,7 +286,9 @@ class UserItemTransferController extends Controller
         $newCheckout->created_by = auth()->id();
         $newCheckout->save();
 
-        event(new CheckoutableCheckedOut($accessory, $target, auth()->user(), $note, [], 1, false));
+        event(new CheckoutableCheckedOut($accessory, $target, auth()->user(), $note, [
+            '_activity_previous_assignment' => $source->display_name,
+        ]));
     }
 
     private function transferLicenseSeat(LicenseSeat $seat, User $source, User $target, ?string $note): void
@@ -292,6 +306,8 @@ class UserItemTransferController extends Controller
 
         $seat->assigned_to = $target->id;
         $seat->save();
-        event(new CheckoutableCheckedOut($seat, $target, auth()->user(), $note, [], 1, false));
+        event(new CheckoutableCheckedOut($seat, $target, auth()->user(), $note, [
+            '_activity_previous_assignment' => $source->display_name,
+        ]));
     }
 }

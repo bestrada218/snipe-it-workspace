@@ -8,6 +8,7 @@ use App\Models\Contracts\Checkoutable;
 use App\Models\Traits\CompanyableChildTrait;
 use App\Models\Traits\Searchable;
 use App\Presenters\AccessoryPresenter;
+use App\Services\AccessoryStockLocations;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -53,6 +54,25 @@ class AccessoryCheckout extends Model implements Checkoutable
     protected $rules = [
         'assigned_type' => ['required'],
     ];
+
+    public ?int $stockLocationId = null;
+
+    protected function performInsert(Builder $query): bool
+    {
+        return $this->getConnection()->transaction(function () use ($query): bool {
+            // The stock lock must see the accessory even when the acting user's company scope hides it.
+            $accessory = Accessory::withoutGlobalScope(CompanyableScope::class)
+                ->whereKey($this->accessory_id)->lockForUpdate()->firstOrFail();
+            $remainingBeforeInsert = $accessory->numRemaining();
+            if (! parent::performInsert($query)) {
+                return false;
+            }
+
+            AccessoryStockLocations::take($accessory, $this->stockLocationId, $remainingBeforeInsert);
+
+            return true;
+        });
+    }
 
     protected $fillable = [
         'accessory_id',

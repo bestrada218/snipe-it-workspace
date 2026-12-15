@@ -1,3 +1,9 @@
+# Workspace releases
+
+- Promote a release to `main` only after GitHub Actions on `develop` has passed for the exact commit being published. Verify the MariaDB tests, both dependency audits, and CodeQL.
+- Prepare the version number and release notes before running those checks. Any change to the candidate commit requires a fresh successful run on `develop`.
+- Hold the release if any check fails or a required check is pending, missing, cancelled, or skipped. Fix failures and verify the corrected commit on `develop` before updating `main` or publishing a release tag.
+
 <laravel-boost-guidelines>
 === .ai/snipe-it-architecture rules ===
 

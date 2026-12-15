@@ -30,6 +30,218 @@
                         <div class="col-md-12">
 
                             <fieldset>
+                                <x-form.legend>{{ trans('duplicate-assignments.approval_settings') }}</x-form.legend>
+                                <div class="form-group">
+                                    <label for="duplicate_assignment_approvers" class="col-md-3 control-label">{{ trans('duplicate-assignments.approvers') }}</label>
+                                    <div class="col-md-9">
+                                        <input type="hidden" name="duplicate_approvers_configured" value="1">
+                                        @php($selectedApprovers = array_map('intval', (array) old('duplicate_assignment_approvers', $setting->duplicate_assignment_approvers ?? [])))
+                                        <select class="form-control select2" name="duplicate_assignment_approvers[]" id="duplicate_assignment_approvers" multiple style="width: 100%;" aria-describedby="duplicate-approvers-help">
+                                            @foreach ($approvalCandidates as $candidate)
+                                                <option value="{{ $candidate->id }}" @selected(in_array($candidate->id, $selectedApprovers, true))>
+                                                    {{ $candidate->display_name }}{{ $candidate->username ? ' ('.$candidate->username.')' : '' }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        <p class="help-block" id="duplicate-approvers-help">{{ trans('duplicate-assignments.approvers_help') }}</p>
+                                        <x-form.error name="duplicate_assignment_approvers" />
+                                        <x-form.error name="duplicate_assignment_approvers.*" />
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="duplicate_approval_categories" class="col-md-3 control-label">{{ trans('duplicate-assignments.approval_categories') }}</label>
+                                    <div class="col-md-9">
+                                        @php($selectedApprovalCategories = array_map('intval', (array) old('duplicate_approval_categories', $setting->duplicate_approval_categories ?? [])))
+                                        <select class="form-control select2" name="duplicate_approval_categories[]" id="duplicate_approval_categories" multiple style="width: 100%;" aria-describedby="duplicate-approval-categories-help">
+                                            @foreach ($approvalCategories as $category)
+                                                <option value="{{ $category->id }}" @selected(in_array($category->id, $selectedApprovalCategories, true))>
+                                                    {{ $category->name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        <p class="help-block" id="duplicate-approval-categories-help">{{ trans('duplicate-assignments.approval_categories_help') }}</p>
+                                        <x-form.error name="duplicate_approval_categories" />
+                                        <x-form.error name="duplicate_approval_categories.*" />
+                                    </div>
+                                </div>
+                                <div class="form-group">
+                                    <label for="damage_report_statuses" class="col-md-3 control-label">{{ trans('damage-reports.statuses') }}</label>
+                                    <div class="col-md-9">
+                                        @php($selectedDamageStatuses = array_map('intval', (array) old('damage_report_statuses', $setting->damage_report_statuses ?? [])))
+                                        <select class="form-control select2" name="damage_report_statuses[]" id="damage_report_statuses" multiple style="width: 100%;" aria-describedby="damage-report-statuses-help">
+                                            @foreach ($damageStatusCandidates as $statusLabel)
+                                                <option value="{{ $statusLabel->id }}" @selected(in_array($statusLabel->id, $selectedDamageStatuses, true))>{{ $statusLabel->name }}</option>
+                                            @endforeach
+                                        </select>
+                                        <p class="help-block" id="damage-report-statuses-help">{{ trans('damage-reports.statuses_help') }}</p>
+                                        <x-form.error name="damage_report_statuses" />
+                                        <x-form.error name="damage_report_statuses.*" />
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            @can('superadmin')
+                                <fieldset>
+                                    <x-form.legend>{{ trans('asset-shipments.purchase_settings') }}</x-form.legend>
+                                    <div class="form-group">
+                                        <label for="purchase_approvers" class="col-md-3 control-label">{{ trans('asset-shipments.purchase_approvers') }}</label>
+                                        <div class="col-md-9">
+                                            <input type="hidden" name="purchase_approvers_configured" value="1">
+                                            @php($selectedPurchaseApprovers = array_map('intval', (array) old('purchase_approvers', $setting->purchase_approvers ?? [])))
+                                            <select class="form-control select2" name="purchase_approvers[]" id="purchase_approvers" multiple style="width: 100%;" aria-describedby="purchase-approvers-help">
+                                                @foreach ($approvalCandidates as $candidate)
+                                                    <option value="{{ $candidate->id }}" @selected(in_array($candidate->id, $selectedPurchaseApprovers, true))>
+                                                        {{ $candidate->display_name }}{{ $candidate->username ? ' ('.$candidate->username.')' : '' }}
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                            <p class="help-block" id="purchase-approvers-help">{{ trans('asset-shipments.purchase_approvers_help') }}</p>
+                                            <x-form.error name="purchase_approvers" />
+                                            <x-form.error name="purchase_approvers.*" />
+                                        </div>
+                                    </div>
+                                </fieldset>
+
+                                <fieldset>
+                                    <x-form.legend>{{ trans('asset-returns.settings_title') }}</x-form.legend>
+                                    <input type="hidden" name="return_settings_configured" value="1">
+                                    <div class="form-group">
+                                        <label for="return_partner_name" class="col-md-3 control-label">{{ trans('asset-returns.settings_partner_name') }}</label>
+                                        <div class="col-md-7">
+                                            <input class="form-control" type="text" id="return_partner_name" name="return_partner_name" maxlength="60"
+                                                value="{{ old('return_partner_name', $setting->return_partner_name) }}" aria-describedby="return-partner-name-help">
+                                            <p class="help-block" id="return-partner-name-help">{{ trans('asset-returns.settings_partner_name_help') }}</p>
+                                            <x-form.error name="return_partner_name" />
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="return_partner_location_id" class="col-md-3 control-label">{{ trans('asset-returns.settings_partner_location') }}</label>
+                                        <div class="col-md-7">
+                                            <select class="form-control" id="return_partner_location_id" name="return_partner_location_id" aria-describedby="return-partner-location-help">
+                                                <option value="">{{ trans('asset-returns.external_warehouse_automatic') }}</option>
+                                                @foreach (\App\Services\AssetReturns::storageLocations() as $storageLocation)
+                                                    <option value="{{ $storageLocation->id }}" @selected((string) old('return_partner_location_id', $setting->return_partner_location_id) === (string) $storageLocation->id)>{{ $storageLocation->name }}</option>
+                                                @endforeach
+                                            </select>
+                                            <p class="help-block" id="return-partner-location-help">{{ trans('asset-returns.settings_partner_location_help') }}</p>
+                                            @can('create', \App\Models\Location::class)
+                                                <a href="{{ route('locations.create', ['partner_warehouse' => 1]) }}">{{ trans('asset-returns.settings_create_warehouse') }}</a>
+                                            @endcan
+
+                                            <x-form.error name="return_partner_location_id" />
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="return_stalled_days" class="col-md-3 control-label">{{ trans('asset-returns.settings_stalled_days') }}</label>
+                                        <div class="col-md-2">
+                                            <input class="form-control" type="number" min="1" max="90" id="return_stalled_days" name="return_stalled_days"
+                                                value="{{ old('return_stalled_days', $setting->return_stalled_days ?? 7) }}" aria-describedby="return-stalled-days-help">
+                                        </div>
+                                        <div class="col-md-7 col-md-offset-3">
+                                            <p class="help-block" id="return-stalled-days-help">{{ trans('asset-returns.settings_stalled_days_help') }}</p>
+                                            <x-form.error name="return_stalled_days" />
+                                        </div>
+                                    </div>
+                                </fieldset>
+                            @endcan
+
+                            <fieldset>
+                                <x-form.legend>
+                                    {{ trans('admin/settings/general.inventory_modules') }}
+                                </x-form.legend>
+
+                                <div class="form-group">
+                                    <div class="col-md-9 col-md-offset-3">
+                                        <p class="help-block">{{ trans('admin/settings/general.inventory_modules_help') }}</p>
+                                        @foreach (array_keys(\App\Models\Setting::INVENTORY_MODULES) as $module)
+                                            <input type="hidden" name="inventory_modules[{{ $module }}]" value="0">
+                                            <div class="inventory-module-settings-row">
+                                                <label class="inventory-module-option">
+                                                    <x-input.checkbox
+                                                        :name="'inventory_modules['.$module.']'"
+                                                        :checked="old('inventory_modules.'.$module, \App\Models\Setting::inventoryModuleEnabled($module))"
+                                                    />
+                                                    <span>{{ \App\Models\Setting::inventoryModuleLabel($module) }}</span>
+                                                </label>
+                                                <x-form.inventory-module-name
+                                                    :name="'inventory_module_labels['.$module.']'"
+                                                    :key-path="'inventory_module_labels.'.$module"
+                                                    :label="\App\Models\Setting::inventoryModuleLabel($module)"
+                                                    :stored="$setting->inventory_module_labels[$module] ?? null"
+                                                    :placeholder="trans('general.'.$module)"
+                                                />
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <fieldset>
+                                <x-form.legend>{{ trans('admin/settings/general.inventory_location_modules') }}</x-form.legend>
+                                <div class="form-group">
+                                    <div class="col-md-9 col-md-offset-3">
+                                        <p class="help-block">{{ trans('admin/settings/general.inventory_location_help') }}</p>
+                                        @foreach ([...\App\Models\Setting::inventoryLocationModules(), 'new' => ['name' => null, 'location_id' => null]] as $key => $module)
+                                            @if ($key === 'new')
+                                                <details class="inventory-location-module inventory-location-add" @if (old('inventory_location_modules.new.name') || $errors->has('inventory_location_modules.new.name') || $errors->has('inventory_location_modules.new.location_id')) open @endif>
+                                                    <summary><x-icon type="plus" /> {{ trans('admin/settings/general.inventory_location_add') }}</summary>
+                                                    <label for="inventory-location-name-new">{{ trans('general.name') }}</label>
+                                                    <input id="inventory-location-name-new" class="form-control" type="text"
+                                                        name="inventory_location_modules[new][name]"
+                                                        value="{{ old('inventory_location_modules.new.name') }}" maxlength="60">
+                                                    <x-form.error name="inventory_location_modules.new.name" />
+                                            @else
+                                                <div class="inventory-location-module">
+                                                    <div class="inventory-module-settings-row">
+                                                        <span class="inventory-location-title">{{ \App\Models\Setting::inventoryLocationModuleLabel($module) }}</span>
+                                                        <x-form.inventory-module-name
+                                                            :name="'inventory_location_modules['.$key.'][name]'"
+                                                            :key-path="'inventory_location_modules.'.$key.'.name'"
+                                                            :label="\App\Models\Setting::inventoryLocationModuleLabel($module)"
+                                                            :stored="$module['name']"
+                                                            :placeholder="\App\Models\Setting::inventoryLocationModuleLabel($module)"
+                                                        />
+                                                    </div>
+                                            @endif
+                                                <label for="inventory-location-{{ $key }}">{{ trans('general.location') }}</label>
+                                                <select class="form-control" id="inventory-location-{{ $key }}" name="inventory_location_modules[{{ $key }}][location_id]">
+                                                    <option value="">{{ trans('admin/settings/general.inventory_location_all') }}</option>
+                                                    @foreach ($inventoryLocations as $locationId => $locationName)
+                                                        <option value="{{ $locationId }}" @selected((string) old('inventory_location_modules.'.$key.'.location_id', $module['location_id']) === (string) $locationId)>{{ $locationName }}</option>
+                                                    @endforeach
+                                                </select>
+                                                <x-form.error :name="'inventory_location_modules.'.$key.'.location_id'" />
+                                                <label for="inventory-location-categories-{{ $key }}">{{ trans('admin/settings/general.inventory_location_categories') }}</label>
+                                                @php($moduleCategories = array_map('intval', (array) old('inventory_location_modules.'.$key.'.category_ids', $module['category_ids'] ?? [])))
+                                                <select class="form-control select2" id="inventory-location-categories-{{ $key }}" name="inventory_location_modules[{{ $key }}][category_ids][]" multiple style="width: 100%;"
+                                                    aria-describedby="inventory-location-categories-help-{{ $key }}">
+                                                    @foreach ($assetCategories as $categoryId => $categoryName)
+                                                        <option value="{{ $categoryId }}" @selected(in_array((int) $categoryId, $moduleCategories, true))>{{ $categoryName }}</option>
+                                                    @endforeach
+                                                </select>
+                                                <p class="help-block" id="inventory-location-categories-help-{{ $key }}">{{ trans('admin/settings/general.inventory_location_categories_help') }}</p>
+                                                <x-form.error :name="'inventory_location_modules.'.$key.'.category_ids'" />
+                                                @if ($key !== 'new')
+                                                    <input type="hidden" name="inventory_location_modules[{{ $key }}][enabled]" value="0">
+                                                    <label class="inventory-module-option">
+                                                        <x-input.checkbox
+                                                            :name="'inventory_location_modules['.$key.'][enabled]'"
+                                                            :checked="old('inventory_location_modules.'.$key.'.enabled', $module['enabled'] ?? true)"
+                                                        />
+                                                        <span>{{ trans('admin/settings/general.inventory_location_show') }}</span>
+                                                    </label>
+                                                @endif
+                                            @if ($key === 'new')
+                                                </details>
+                                            @else
+                                                </div>
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <fieldset>
                                 <x-form.legend>
                                     {{ trans('admin/settings/general.legends.scoping') }}
                                 </x-form.legend>

@@ -94,7 +94,9 @@ class MaintenanceFactory extends Factory
             'maintenance_type_id' => $maintenanceType->id,
             'asset_maintenance_type' => $maintenanceType->name,
             'name' => $this->faker->randomElement(self::NAMES),
-            'start_date' => $this->faker->dateTime()->format('Y-m-d H:i:s'),
+            // Capped so it never falls after a completion date set by a test,
+            // which would make the maintenance invalid and leave it unsaved.
+            'start_date' => $this->faker->dateTime('2020-12-31')->format('Y-m-d H:i:s'),
             'is_warranty' => $this->faker->boolean(),
             'notes' => $this->faker->paragraph(),
             'url' => $this->faker->url(),

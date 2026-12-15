@@ -10,6 +10,7 @@ use App\Http\Requests\ImageUploadRequest;
 use App\Http\Traits\HandlesAdjustQuantity;
 use App\Models\Accessory;
 use App\Models\Company;
+use App\Services\AccessoryStockLocations;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -68,6 +69,7 @@ class AccessoriesController extends Controller
 
         // Update the accessory data
         $accessory->name = request('name');
+        $accessory->asset_tag = request('asset_tag', $accessory->asset_tag);
         $accessory->category_id = request('category_id');
         $accessory->location_id = request('location_id');
         $accessory->min_amt = request('min_amt');
@@ -206,6 +208,7 @@ class AccessoriesController extends Controller
             // supplier_id remains editable (imperfect single-value
             // semantics accepted for the info-panel display).
             $accessory->name = request('name');
+            $accessory->asset_tag = request('asset_tag', $accessory->asset_tag);
             $accessory->location_id = request('location_id');
             $accessory->min_amt = request('min_amt');
             $accessory->category_id = request('category_id');
@@ -329,7 +332,8 @@ class AccessoriesController extends Controller
         $accessory->loadCount('checkouts as checkouts_count');
         $accessory->load(['adminuser' => fn ($query) => $query->withTrashed()]);
 
-        return view('accessories.view', compact('accessory'));
+        return view('accessories.view', compact('accessory'))
+            ->with('stockBalances', AccessoryStockLocations::balances($accessory));
     }
 
     /**

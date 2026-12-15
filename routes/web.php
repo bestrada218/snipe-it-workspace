@@ -3,6 +3,9 @@
 use App\Actions\Breadcrumbs\BuildAcceptanceBreadcrumbs;
 use App\Http\Controllers\Account;
 use App\Http\Controllers\ActionlogController;
+use App\Http\Controllers\Assets\AssetReturnController;
+use App\Http\Controllers\Assets\AssetShipmentController;
+use App\Http\Controllers\AssetTagTypesController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
@@ -15,13 +18,18 @@ use App\Http\Controllers\BulkManufacturersController;
 use App\Http\Controllers\BulkStatuslabelsController;
 use App\Http\Controllers\BulkSuppliersController;
 use App\Http\Controllers\CategoriesController;
+use App\Http\Controllers\ChangelogController;
+use App\Http\Controllers\CloudBackupSettingsController;
 use App\Http\Controllers\CompaniesController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepartmentsController;
 use App\Http\Controllers\DepreciationsController;
+use App\Http\Controllers\DuplicateAssignmentsController;
 use App\Http\Controllers\GroupsController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LabelsController;
+use App\Http\Controllers\MailSettingsController;
 use App\Http\Controllers\MaintenanceTypesController;
 use App\Http\Controllers\ManufacturersController;
 use App\Http\Controllers\ModalController;
@@ -32,6 +40,8 @@ use App\Http\Controllers\Reports\CustomComponentReportController;
 use App\Http\Controllers\Reports\CustomConsumableReportController;
 use App\Http\Controllers\ReportsController;
 use App\Http\Controllers\ReportTemplatesController;
+use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SensitiveConfirmationController;
 use App\Http\Controllers\Settings\McpSettingsController;
 use App\Http\Controllers\Settings\SettingsController;
 use App\Http\Controllers\SetupController;
@@ -42,9 +52,11 @@ use App\Http\Controllers\SyncAdapterController;
 use App\Http\Controllers\UnacceptedAcceptancesController;
 use App\Http\Controllers\UploadedFilesController;
 use App\Http\Controllers\ViewAssetsController;
+use App\Http\Controllers\WarehouseInventoryController;
 use App\Livewire\Importer;
 use App\Models\MaintenanceType;
 use App\Models\ReportTemplate;
+use App\Services\HelpCenter;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Tabuna\Breadcrumbs\Trail;
@@ -415,6 +427,14 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'can:superuser']], f
     Route::post('asset_tags', [SettingsController::class, 'postAssetTags'])
         ->name('settings.asset_tags.save');
 
+    Route::get('asset_tags/types', [AssetTagTypesController::class, 'index'])
+        ->name('settings.asset_tag_types.index')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.asset_tags.index')
+            ->push(trans('asset-tag-types.title'), route('settings.asset_tag_types.index')));
+
+    Route::post('asset_tags/types', [AssetTagTypesController::class, 'update'])
+        ->name('settings.asset_tag_types.save');
+
     Route::get('labels', [SettingsController::class, 'getLabels'])
         ->name('settings.labels.index')
         ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.index')
@@ -514,7 +534,9 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'can:superuser']], f
     // Backups
     Route::group(['prefix' => 'backups', 'middleware' => 'auth'], function () {
         Route::get('download/{filename}',
-            [SettingsController::class, 'downloadFile'])->name('settings.backups.download');
+            [SettingsController::class, 'downloadFile'])
+            ->middleware('confirm.sensitive:settings.backups.download')
+            ->name('settings.backups.download');
 
         Route::delete('delete/{filename}',
             [SettingsController::class, 'deleteFile'])->name('settings.backups.destroy');
@@ -540,6 +562,39 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'can:superuser']], f
             ->name('settings.backups.index')
             ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.index')
                 ->push(trans('admin/settings/general.backups'), route('settings.backups.index')));
+    });
+
+    // Cloud copies of the backups: credentials, so a fresh password and
+    // two-factor check (mandatory) comes first.
+    Route::get('confirm', [SensitiveConfirmationController::class, 'show'])
+        ->name('sensitive.confirm')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.index')
+            ->push(trans('cloud-backups.confirm_title'), route('sensitive.confirm')));
+    Route::post('confirm', [SensitiveConfirmationController::class, 'store'])
+        ->middleware('throttle:two_factor')
+        ->name('sensitive.confirm.store');
+
+    // Outgoing mail: holds the mail account's password, same protection.
+    Route::middleware('confirm.sensitive:settings.mail.index')->prefix('mail')->group(function () {
+        Route::get('/', [MailSettingsController::class, 'index'])
+            ->name('settings.mail.index')
+            ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.index')
+                ->push(trans('mail-settings.title'), route('settings.mail.index')));
+        Route::put('/', [MailSettingsController::class, 'update'])->name('settings.mail.save');
+        Route::post('/test', [MailSettingsController::class, 'test'])->name('settings.mail.test');
+        Route::put('/digest', [MailSettingsController::class, 'updateDigest'])->name('settings.mail.digest');
+        Route::post('/digest/send', [MailSettingsController::class, 'sendDigest'])->name('settings.mail.digest.send');
+    });
+
+    Route::middleware('confirm.sensitive:settings.cloud_backups.index')->prefix('backups/cloud')->group(function () {
+        Route::get('/', [CloudBackupSettingsController::class, 'index'])
+            ->name('settings.cloud_backups.index')
+            ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.backups.index')
+                ->push(trans('cloud-backups.title'), route('settings.cloud_backups.index')));
+        Route::put('/', [CloudBackupSettingsController::class, 'update'])
+            ->name('settings.cloud_backups.save');
+        Route::post('/test/{destination}', [CloudBackupSettingsController::class, 'test'])
+            ->name('settings.cloud_backups.test');
     });
 
     Route::resource('groups', GroupsController::class);
@@ -598,6 +653,9 @@ Route::group(['prefix' => 'account', 'middleware' => ['auth']], function () {
 
     Route::post('profile', [ProfileController::class, 'postIndex'])
         ->name('profile.update');
+
+    Route::put('profile/activity-report-columns', [ProfileController::class, 'updateActivityReportColumns'])
+        ->name('profile.activity-report-columns.update');
 
     Route::get('menu', [ProfileController::class, 'getMenuState'])
         ->name('account.menuprefs');
@@ -956,10 +1014,10 @@ Route::group(['prefix' => 'setup', 'middleware' => 'web'], function () {
         [SetupController::class, 'getSetupDone']
     )->name('setup.done');
 
-    Route::get(
+    Route::post(
         'mailtest',
         [SettingsController::class, 'ajaxTestEmail']
-    )->name('setup.mailtest');
+    )->middleware('throttle:5,1')->name('setup.mailtest');
 
     Route::get(
         '/',
@@ -1103,3 +1161,101 @@ Route::middleware(['auth'])->get(
 )->name('home')
     ->breadcrumbs(fn (Trail $trail) => $trail->push('Home', route('home'))
     );
+
+Route::get('/search', [SearchController::class, 'index'])->middleware('auth')
+    ->name('search')
+    ->breadcrumbs(fn (Trail $trail) => $trail->parent('home')
+        ->push(trans('navigation.search_results'), route('search')));
+
+Route::get('/help', [HelpController::class, 'index'])->middleware('auth')
+    ->name('help.index')
+    ->breadcrumbs(fn (Trail $trail) => $trail->parent('home')
+        ->push(trans('general.help_center'), route('help.index')));
+
+Route::get('/help/{section}', [HelpController::class, 'show'])->middleware('auth')
+    ->where('section', '[a-z-]+')
+    ->name('help.show')
+    ->breadcrumbs(fn (Trail $trail, string $section) => $trail->parent('help.index')
+        ->push(HelpCenter::section($section)['title'] ?? $section, route('help.show', $section)));
+
+Route::get('/changelog', ChangelogController::class)->middleware('auth')
+    ->name('changelog')
+    ->breadcrumbs(fn (Trail $trail) => $trail->parent('home')
+        ->push(trans('general.workspace_changelog'), route('changelog')));
+
+Route::get('/inventory/warehouses', [WarehouseInventoryController::class, 'index'])
+    ->middleware('auth')
+    ->name('warehouse-inventory.index')
+    ->breadcrumbs(fn (Trail $trail) => $trail->parent('home')
+        ->push(trans('warehouse-inventory.title'), route('warehouse-inventory.index')));
+
+Route::view('/guide/asset-tags', 'guide.asset-tags')->middleware('auth')
+    ->name('guide.asset-tags')
+    ->breadcrumbs(fn (Trail $trail) => $trail->parent('home')
+        ->push(trans('asset-tags.title'), route('guide.asset-tags')));
+
+Route::middleware('auth')->group(function () {
+    Route::get('duplicate-assignments', [DuplicateAssignmentsController::class, 'index'])
+        ->name('duplicate-assignments.index')
+        ->breadcrumbs(fn (Trail $trail) => $trail
+            ->parent(Gate::allows('index', \App\Models\Asset::class) ? 'hardware.index' : 'home')
+            ->push(trans('duplicate-assignments.title'), route('duplicate-assignments.index')));
+
+    Route::get('duplicate-assignments/preview/{type}/{id}', [DuplicateAssignmentsController::class, 'preview'])
+        ->whereNumber('id')
+        ->name('duplicate-assignments.preview');
+
+    Route::get('duplicate-assignments/preview-model/{model}', [DuplicateAssignmentsController::class, 'previewModel'])
+        ->whereNumber('model')
+        ->name('duplicate-assignments.preview-model');
+
+    Route::get('duplicate-assignments/evidence/{id}', [DuplicateAssignmentsController::class, 'evidence'])
+        ->whereNumber('id')
+        ->name('duplicate-assignments.evidence');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('shipments', [AssetShipmentController::class, 'index'])
+        ->name('shipments.index')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('home')->push(trans('asset-shipments.title'), route('shipments.index')));
+    Route::get('shipments/create', [AssetShipmentController::class, 'create'])
+        ->name('shipments.new')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('shipments.index')->push(trans('asset-shipments.create'), ''));
+    Route::post('shipments', [AssetShipmentController::class, 'store'])->name('shipments.store-selected');
+    Route::get('hardware/{asset}/shipments/create', [AssetShipmentController::class, 'create'])
+        ->name('shipments.create')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('shipments.index')->push(trans('asset-shipments.create'), ''));
+    Route::post('hardware/{asset}/shipments', [AssetShipmentController::class, 'store'])->name('shipments.store');
+    Route::get('shipments/{shipment}', [AssetShipmentController::class, 'show'])
+        ->name('shipments.show')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('shipments.index')->push(trans('asset-shipments.details'), ''));
+    Route::post('shipments/{shipment}/receive', [AssetShipmentController::class, 'receive'])->name('shipments.receive');
+    Route::post('shipments/{shipment}/complete', [AssetShipmentController::class, 'complete'])->name('shipments.complete');
+    Route::post('shipments/{shipment}/reschedule', [AssetShipmentController::class, 'reschedule'])->name('shipments.reschedule');
+    Route::post('shipments/{shipment}/cancel', [AssetShipmentController::class, 'cancel'])->name('shipments.cancel');
+    Route::get('shipments/{shipment}/approval', [AssetShipmentController::class, 'approval'])->name('shipments.approval');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('returns', [AssetReturnController::class, 'index'])
+        ->name('returns.index')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('home')->push(trans('asset-returns.title'), route('returns.index')));
+    Route::get('returns/create', [AssetReturnController::class, 'create'])
+        ->name('returns.create')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('returns.index')->push(trans('asset-returns.create'), route('returns.create')));
+    Route::post('returns', [AssetReturnController::class, 'store'])->name('returns.store');
+    Route::get('returns/{return}', [AssetReturnController::class, 'show'])
+        ->whereNumber('return')
+        ->name('returns.show')
+        ->breadcrumbs(fn (Trail $trail, $return) => $trail->parent('returns.index')
+            ->push(trans('asset-returns.number', ['id' => $return instanceof \App\Models\AssetReturn ? $return->id : $return]), ''));
+    Route::post('returns/{return}/advance', [AssetReturnController::class, 'advance'])->whereNumber('return')->name('returns.advance');
+    Route::post('returns/{return}/undo', [AssetReturnController::class, 'undo'])->whereNumber('return')->name('returns.undo');
+    Route::put('returns/{return}', [AssetReturnController::class, 'updateDetails'])->whereNumber('return')->name('returns.update');
+    Route::post('returns/{return}/items/{item}/undo', [AssetReturnController::class, 'undoItem'])->whereNumber(['return', 'item'])->name('returns.items.undo');
+    Route::post('returns/{return}/notes', [AssetReturnController::class, 'addNote'])->whereNumber('return')->name('returns.notes');
+    Route::post('returns/{return}/cancel', [AssetReturnController::class, 'cancel'])->whereNumber('return')->name('returns.cancel');
+    Route::post('returns/{return}/items/{item}/advance', [AssetReturnController::class, 'advanceItem'])->whereNumber(['return', 'item'])->name('returns.items.advance');
+    Route::post('returns/{return}/items/{item}/store', [AssetReturnController::class, 'storeItem'])->whereNumber(['return', 'item'])->name('returns.items.store');
+    Route::put('returns/{return}/items/{item}', [AssetReturnController::class, 'updateItem'])->whereNumber(['return', 'item'])->name('returns.items.update');
+});

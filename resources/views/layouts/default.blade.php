@@ -43,6 +43,7 @@
 
 
     @include('partials.theme-mode-tenant-vars')
+    <link rel="stylesheet" href="{{ url(mix('css/dist/workspace.css')) }}">
 
     {{-- Custom CSS --}}
     @if (($snipeSettings) && ($snipeSettings->custom_css))
@@ -71,7 +72,7 @@
 
 </head>
 
-    <body class="sidebar-mini{{ (session('menu_state')!='open') ? ' sidebar-mini sidebar-collapse' : ''  }}">
+    <body class="workspace-ui sidebar-mini{{ session('menu_state', 'open') === 'closed' ? ' sidebar-collapse' : '' }}">
 
         <a class="skip-main" href="#main">{{ trans('general.skip_to_main_content') }}</a>
         <div class="wrapper">
@@ -128,49 +129,49 @@
 
                             </li>
 
-                            @can('index', \App\Models\Asset::class)
-                                <li aria-hidden="true"{!! (request()->is('hardware*') ? ' class="active" aria-current="page"' : '') !!}>
-                                    <a href="{{ url('hardware') }}" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=1" : ''}} tabindex="-1" data-tooltip="true" data-placement="bottom" data-title="{{ trans('general.assets') }}">
+                            @canBrowse('index', \App\Models\Asset::class)
+                                <li aria-hidden="true" @class(['workspace-header-shortcut', 'active' => request()->is('hardware*')]) @if (request()->is('hardware*')) aria-current="page" @endif>
+                                    <a href="{{ url('hardware') }}" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=1" : ''}} tabindex="-1" data-tooltip="true" data-placement="bottom" data-title="{{ \App\Models\Setting::inventoryModuleLabel('assets') }}">
                                         <x-icon type="assets" class="fa-fw" />
-                                        <span class="sr-only">{{ trans('general.assets') }}</span>
+                                        <span class="sr-only">{{ \App\Models\Setting::inventoryModuleLabel('assets') }}</span>
                                     </a>
                                 </li>
-                            @endcan
-                            @can('view', \App\Models\License::class)
-                                <li aria-hidden="true"{!! (request()->is('licenses*') ? ' class="active" aria-current="page"' : '') !!}>
-                                    <a href="{{ route('licenses.index') }}" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=2" : ''}} tabindex="-1" data-tooltip="true" data-placement="bottom" data-title="{{ trans('general.licenses') }}">
+                            @endcanBrowse
+                            @canBrowse('view', \App\Models\License::class)
+                                <li aria-hidden="true" @class(['workspace-header-shortcut', 'active' => request()->is('licenses*')]) @if (request()->is('licenses*')) aria-current="page" @endif>
+                                    <a href="{{ route('licenses.index') }}" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=2" : ''}} tabindex="-1" data-tooltip="true" data-placement="bottom" data-title="{{ \App\Models\Setting::inventoryModuleLabel('licenses') }}">
                                         <x-icon type="licenses" class="fa-fw" />
-                                        <span class="sr-only">{{ trans('general.licenses') }}</span>
+                                        <span class="sr-only">{{ \App\Models\Setting::inventoryModuleLabel('licenses') }}</span>
                                     </a>
                                 </li>
-                            @endcan
-                            @can('index', \App\Models\Accessory::class)
-                                <li aria-hidden="true"{!! (request()->is('accessories*') ? ' class="active" aria-current="page"' : '') !!}>
-                                    <a href="{{ route('accessories.index') }}" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=3" : ''}} tabindex="-1" data-tooltip="true" data-placement="bottom" data-title="{{ trans('general.accessories') }}">
+                            @endcanBrowse
+                            @canBrowse('index', \App\Models\Accessory::class)
+                                <li aria-hidden="true" @class(['workspace-header-shortcut', 'active' => request()->is('accessories*')]) @if (request()->is('accessories*')) aria-current="page" @endif>
+                                    <a href="{{ route('accessories.index') }}" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=3" : ''}} tabindex="-1" data-tooltip="true" data-placement="bottom" data-title="{{ \App\Models\Setting::inventoryModuleLabel('accessories') }}">
                                         <x-icon type="accessories" class="fa-fw" />
-                                        <span class="sr-only">{{ trans('general.accessories') }}</span>
+                                        <span class="sr-only">{{ \App\Models\Setting::inventoryModuleLabel('accessories') }}</span>
                                     </a>
                                 </li>
-                            @endcan
-                            @can('index', \App\Models\Consumable::class)
-                                <li aria-hidden="true"{!! (request()->is('consumables*') ? ' class="active" aria-current="page"' : '') !!}>
-                                    <a href="{{ url('consumables') }}" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=4" : ''}} tabindex="-1" data-tooltip="true" data-placement="bottom" data-title="{{ trans('general.consumables') }}">
+                            @endcanBrowse
+                            @canBrowse('index', \App\Models\Consumable::class)
+                                <li aria-hidden="true" @class(['workspace-header-shortcut', 'active' => request()->is('consumables*')]) @if (request()->is('consumables*')) aria-current="page" @endif>
+                                    <a href="{{ url('consumables') }}" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=4" : ''}} tabindex="-1" data-tooltip="true" data-placement="bottom" data-title="{{ \App\Models\Setting::inventoryModuleLabel('consumables') }}">
                                         <x-icon type="consumables" class="fa-fw" />
-                                        <span class="sr-only">{{ trans('general.consumables') }}</span>
+                                        <span class="sr-only">{{ \App\Models\Setting::inventoryModuleLabel('consumables') }}</span>
                                     </a>
                                 </li>
-                            @endcan
-                            @can('view', \App\Models\Component::class)
-                                <li aria-hidden="true"{!! (request()->is('components*') ? ' class="active" aria-current="page"' : '') !!}>
-                                    <a href="{{ route('components.index') }}" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=5" : ''}} tabindex="-1" data-tooltip="true" data-placement="bottom" data-title="{{ trans('general.components') }}">
+                            @endcanBrowse
+                            @canBrowse('view', \App\Models\Component::class)
+                                <li aria-hidden="true" @class(['workspace-header-shortcut', 'active' => request()->is('components*')]) @if (request()->is('components*')) aria-current="page" @endif>
+                                    <a href="{{ route('components.index') }}" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=5" : ''}} tabindex="-1" data-tooltip="true" data-placement="bottom" data-title="{{ \App\Models\Setting::inventoryModuleLabel('components') }}">
                                         <x-icon type="components" class="fa-fw" />
-                                        <span class="sr-only">{{ trans('general.components') }}</span>
+                                        <span class="sr-only">{{ \App\Models\Setting::inventoryModuleLabel('components') }}</span>
                                     </a>
                                 </li>
-                            @endcan
+                            @endcanBrowse
 
                             @can('index', \App\Models\User::class)
-                                <li aria-hidden="true"{!! (request()->is('users*') ? ' class="active" aria-current="page"' : '') !!}>
+                                <li aria-hidden="true" @class(['workspace-header-shortcut', 'active' => request()->is('users*')]) @if (request()->is('users*')) aria-current="page" @endif>
                                     <a href="{{ route('users.index') }}" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=6" : ''}} tabindex="-1" data-tooltip="true" data-placement="bottom" data-title="{{ trans('general.users') }}">
                                         <x-icon type="users" class="fa-fw" />
                                         <span class="sr-only">{{ trans('general.users') }}</span>
@@ -178,29 +179,24 @@
                                 </li>
                             @endcan
 
-                            @can('index', \App\Models\Asset::class)
+                            @if (\App\Http\Controllers\SearchController::isAvailable())
                                 <li>
-                                    <form class="navbar-form navbar-left form-inline" role="search" action="{{ route('findbytag/hardware') }}" method="get">
-
-                                                <div class="input-group col-xs-12" style="border: 0 !important;">
-                                                    <label class="sr-only" for="tagSearch">
-                                                        {{ trans('general.lookup_by_tag') }}
-                                                    </label>
-                                                    <input type="text" class="form-control" id="tagSearch" name="assetTag" placeholder="{{ trans('general.lookup_by_tag') }}">
-                                                    <span class="input-group-btn">
-                                                        <button type="submit" id="topSearchButton" class="btn btn-sm btn-theme" style="padding: 7px 10px 7px 10px; " data-processing-icon-only="1"><x-icon type="search" class="fa-fw" /><div class="sr-only">{{ trans('general.search') }}</div></button>
-                                                    </span>
-                                                </div>
-
-                                        <input type="hidden" name="topsearch" value="true" id="search">
-
+                                    <form class="navbar-form navbar-left form-inline" role="search" action="{{ route('search') }}" method="get">
+                                        <div class="input-group col-xs-12" style="border: 0 !important;">
+                                            <label class="sr-only" for="tagSearch">{{ trans('navigation.search_label') }}</label>
+                                            <input type="search" class="form-control" id="tagSearch" name="q" placeholder="{{ trans('navigation.search_placeholder') }}">
+                                            <span class="input-group-btn">
+                                                <button type="submit" id="topSearchButton" class="btn btn-sm btn-theme" style="padding: 7px 10px 7px 10px; " data-processing-icon-only="1"><x-icon type="search" class="fa-fw" /><div class="sr-only">{{ trans('general.search') }}</div></button>
+                                            </span>
+                                        </div>
                                     </form>
                                 </li>
-                            @endcan
+                            @endif
 
                             @can('admin')
-                                <li class="dropdown user-menu" aria-hidden="true">
+                                <li class="dropdown user-menu workspace-create-menu" aria-hidden="true">
                                     <a href="#" class="dropdown-toggle" data-toggle="dropdown" tabindex="-1" aria-haspopup="true" aria-expanded="false">
+                                        <x-icon type="plus" />
                                         {{ trans('general.create') }}
                                         <strong class="caret"></strong>
                                     </a>
@@ -289,6 +285,15 @@
 
                                     <ul class="dropdown-menu">
 
+                                        @cannot('index', \App\Models\Asset::class)
+                                            <li @class(['active' => request()->routeIs('shipments.*')])>
+                                                <a href="{{ route('shipments.index') }}">
+                                                    <x-icon type="shipment" class="fa-fw" />
+                                                    {{ trans('asset-shipments.title') }}
+                                                </a>
+                                            </li>
+                                        @endcannot
+
                                         <!-- User assets -->
                                         @can('self.profile')
                                         <li {!! (request()->is('account/view-assets') ? ' class="active" aria-current="page"' : '') !!}>
@@ -300,7 +305,7 @@
                                         @endcan
 
 
-                                        @can('viewRequestable', \App\Models\Asset::class)
+                                        @if (auth()->user()?->hasAccess('assets.view.requestable') && \App\Models\Setting::hasEnabledInventoryModules())
                                             <li {!! (request()->is('account/requested') ? ' class="active" aria-current="page"' : '') !!}>
                                                 <a href="{{ route('account.requested') }}">
                                                     <x-icon type="requested" class="fa-fw" />
@@ -391,164 +396,171 @@
                     <!-- sidebar menu: : style can be found in sidebar.less -->
                     <ul class="sidebar-menu" data-widget="tree" {{ \App\Helpers\Helper::determineLanguageDirection() == 'rtl' ? 'style="margin-right:12px' : '' }}>
                         @can('admin')
-                            <li {!! (\request()->route()->getName()=='home' ? ' class="active" aria-current="page"' : '') !!} class="firstnav">
+                            <li @class(['firstnav', 'active' => request()->routeIs('home')]) @if (request()->routeIs('home')) aria-current="page" @endif>
                                 <a href="{{ route('home') }}">
                                     <x-icon type="dashboard" class="fa-fw" />
                                     <span>{{ trans('general.dashboard') }}</span>
                                 </a>
                             </li>
                         @endcan
-                        @can('index', \App\Models\Asset::class)
-                                <li class="treeview{{ ((request()->is('statuslabels/*') || request()->is('hardware*')) ? ' active' : '') }}">
+                        <x-nav.group :label="trans('navigation.inventory')">
+                        @canBrowse('index', \App\Models\Asset::class)
+                            <li class="treeview{{ (request()->is('hardware*') || request()->is('statuslabels/*')) && ! request()->query('inventory_view') && ! request()->routeIs('hardware.replacement-alerts', 'assets.audit.due', 'assets.checkins.due') ? ' active' : '' }}">
                                 <a href="#">
                                     <x-icon type="assets" class="fa-fw" />
-                                    <span>{{ trans('general.assets') }}</span>
+                                    <span>{{ \App\Models\Setting::inventoryModuleLabel('assets') }}</span>
                                     <x-icon type="angle-left" class="pull-right fa-fw"/>
                                 </a>
                                 <ul class="treeview-menu">
-                                    <li {!! (!request()->query('status_type') && (request()->is('hardware')) ? ' class="active" aria-current="page"' : '') !!}>
-                                        <a href="{{ url('hardware') }}">
-                                            <x-icon type="circle" class="text-grey fa-fw"/>
-                                            {{ trans('general.list_all') }}
-                                            <span class="badge">
-                                                {{ (isset($total_assets)) ? $total_assets : '' }}
-                                            </span>
+                                    <li @class(['active' => request()->routeIs('hardware.index') && ! request()->query('inventory_view')])>
+                                        <a href="{{ route('hardware.index') }}">
+                                            {{ trans('navigation.all_assets') }}
+                                            <x-nav.count :value="$total_assets ?? null" />
                                         </a>
                                     </li>
-
-                                    <?php $status_navs = \App\Models\Statuslabel::where('show_in_nav', '=', 1)->withCount('assets as asset_count')->get(); ?>
-                                    @if (count($status_navs) > 0)
-                                        @foreach ($status_navs as $status_nav)
-                                            <li{!! (request()->is('statuslabels/'.$status_nav->id) ? ' class="active" aria-current="page"' : '') !!}>
-                                                <a href="{{ route('statuslabels.show', ['statuslabel' => $status_nav->id]) }}">
-                                                    <i class="fas fa-circle text-grey fa-fw"
-                                                       aria-hidden="true"{!! ($status_nav->color != '' ? ' style="color: '.e($status_nav->color).'"' : '') !!}></i>
-                                                    {{ $status_nav->name }}
-                                                    <span class="badge badge-secondary">{{ $status_nav->asset_count }}</span></a></li>
-                                        @endforeach
-                                    @endif
-
-
-                                    <li id="deployed-sidenav-option" {!! (request()->query('status_type') == 'Deployed' ? ' class="active" aria-current="page"' : '') !!}>
-                                        <a href="{{ url('hardware?status_type=Deployed') }}">
-                                            <x-icon type="circle" class="text-blue fa-fw" />
-                                            {{ trans('general.deployed') }}
-                                            <span class="badge">{{ (isset($total_deployed_sidebar)) ? $total_deployed_sidebar : '' }}</span>
-                                        </a>
-                                    </li>
-                                    <li id="rtd-sidenav-option"{!! (request()->query('status_type') == 'RTD' ? ' class="active" aria-current="page"' : '') !!}>
-                                        <a href="{{ url('hardware?status_type=RTD') }}">
-                                            <x-icon type="circle" class="text-green fa-fw" />
-                                            {{ trans('general.ready_to_deploy') }}
-                                            <span class="badge">{{ (isset($total_rtd_sidebar)) ? $total_rtd_sidebar : '' }}</span>
-                                        </a>
-                                    </li>
-                                    <li id="pending-sidenav-option"{!! (request()->query('status_type') == 'Pending' ? ' class="active" aria-current="page"' : '') !!}>
-                                        <a href="{{ url('hardware?status_type=Pending') }}">
-                                            <x-icon type="circle" class="text-orange fa-fw" />
-                                            {{ trans('general.pending') }}
-                                            <span class="badge">{{ (isset($total_pending_sidebar)) ? $total_pending_sidebar : '' }}</span>
-                                        </a>
-                                    </li>
-                                    <li id="undeployable-sidenav-option"{!! (request()->query('status_type') == 'Undeployable' ? ' class="active" aria-current="page"' : '') !!}>
-                                        <a href="{{ url('hardware?status_type=Undeployable') }}">
-                                            <x-icon type="x" class="text-red fa-fw" />
-                                            {{ trans('general.undeployable') }}
-                                            <span class="badge">{{ (isset($total_undeployable_sidebar)) ? $total_undeployable_sidebar : '' }}</span>
-                                        </a>
-                                    </li>
-                                    <li id="byod-sidenav-option"{!! (request()->query('status_type') == 'byod' ? ' class="active" aria-current="page"' : '') !!}>
-                                        <a
-                                            href="{{ url('hardware?status_type=byod') }}">
-                                            <x-icon type="x" class="text-red fa-fw" />
-                                            {{ trans('general.byod') }}
-                                            <span class="badge">{{ (isset($total_byod_sidebar)) ? $total_byod_sidebar : '' }}</span>
-                                        </a>
-                                    </li>
-                                    <li id="archived-sidenav-option"{!! (request()->query('status_type') == 'Archived' ? ' class="active" aria-current="page"' : '') !!}>
-                                        <a
-                                            href="{{ url('hardware?status_type=Archived') }}">
-                                            <x-icon type="x" class="text-red fa-fw" />
-                                            {{ trans('admin/hardware/general.archived') }}
-                                            <span class="badge">{{ (isset($total_archived_sidebar)) ? $total_archived_sidebar : '' }}</span>
-                                        </a>
-                                    </li>
-                                    <li id="requestable-sidenav-option"{!! (request()->query('status_type') == 'Requestable' ? ' class="active" aria-current="page"' : '') !!}>
-                                        <a
-                                            href="{{ url('hardware?status_type=Requestable') }}">
-                                            <x-icon type="checkmark" class="text-blue fa-fw" />
-                                            {{ trans('admin/hardware/general.requestable') }}
-                                        </a>
-                                    </li>
-
-                                    @can('audit', \App\Models\Asset::class)
-                                        <li id="audit-due-sidenav-option"{!! (request()->is('hardware/audit/due') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('assets.audit.due') }}">
-                                                <x-icon type="audit" class="text-yellow fa-fw"/>
-                                                {{ trans('general.audit_due') }}
-                                                <span class="badge">{{ (isset($total_due_and_overdue_for_audit)) ? $total_due_and_overdue_for_audit : '' }}</span>
-                                            </a>
+                                    @can('checkin', \App\Models\Asset::class)
+                                        <li @class(['active' => request()->is('hardware/quickscancheckin')])>
+                                            <a href="{{ route('hardware/quickscancheckin') }}">{{ trans('general.quickscan_checkin') }}</a>
                                         </li>
                                     @endcan
-
-                                    @can('checkin', \App\Models\Asset::class)
-                                    <li id="checkin-due-sidenav-option"{!! (request()->is('hardware/checkins/due') ? ' class="active" aria-current="page"' : '') !!}>
-                                        <a href="{{ route('assets.checkins.due') }}">
-                                            <x-icon type="due" class="text-orange fa-fw"/>
-                                            {{ trans('general.checkin_due') }}
-                                            <span class="badge">{{ (isset($total_due_and_overdue_for_checkin)) ? $total_due_and_overdue_for_checkin : '' }}</span>
-                                        </a>
-                                    </li>
-                                    @endcan
-
-                                    <li id="past-eol-sidenav-option"{!! (request()->is('hardware') && request()->boolean('past_eol') ? ' class="active" aria-current="page"' : '') !!}>
-                                        <a href="{{ route('hardware.index', ['past_eol' => 1]) }}">
-                                            <x-icon type="due" class="text-orange fa-fw"/>
-                                            {{ trans('general.past_eol') }}
-                                        </a>
-                                    </li>
-
-                                    <li class="divider">&nbsp;</li>
-                                    @can('checkin', \App\Models\Asset::class)
-                                        <li{!! (request()->is('hardware/quickscancheckin') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('hardware/quickscancheckin') }}">
-                                                {{ trans('general.quickscan_checkin') }}
-                                            </a>
-                                        </li>
-                                    @endcan
-
                                     @can('checkout', \App\Models\Asset::class)
-                                        <li{!! (request()->is('hardware/bulkcheckout') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('hardware.bulkcheckout.show') }}">
-                                                {{ trans('general.bulk_checkout') }}
-                                            </a>
-                                        </li>
-                                    @endcan
-
-                                    @can('create', \App\Models\Asset::class)
-                                        <li{!! (request()->query('status_type') == 'Deleted' ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ url('hardware?status_type=Deleted') }}">
-                                                {{ trans('general.deleted') }}
-                                            </a>
+                                        <li @class(['active' => request()->is('hardware/bulkcheckout')])>
+                                            <a href="{{ route('hardware.bulkcheckout.show') }}">{{ trans('general.bulk_checkout') }}</a>
                                         </li>
                                     @endcan
                                     @can('audit', \App\Models\Asset::class)
-                                        <li id="bulk-audit-sidenav-option" {!! (request()->is('hardware/bulkaudit') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('assets.bulkaudit') }}">
-                                                {{ trans('general.bulkaudit') }}
-                                            </a>
+                                        <li id="bulk-audit-sidenav-option" @class(['active' => request()->is('hardware/bulkaudit')])>
+                                            <a href="{{ route('assets.bulkaudit') }}">{{ trans('general.bulkaudit') }}</a>
                                         </li>
                                     @endcan
-
                                 </ul>
+                            </li>
+                        @endcanBrowse
+                        @canBrowse('index', \App\Models\Asset::class)
+                            @foreach (\App\Models\Setting::inventoryLocationModules() as $key => $locationModule)
+                                @continue(! ($locationModule['enabled'] ?? true))
+                                <li @class(['active' => request()->query('inventory_view') === $key])>
+                                    <a href="{{ route('hardware.index', ['inventory_view' => $key]) }}">
+                                        <x-icon type="location" class="fa-fw" />
+                                        <span>{{ \App\Models\Setting::inventoryLocationModuleLabel($locationModule) }}</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        @endcanBrowse
+                        @canBrowse('view', \App\Models\License::class)
+                            <li{!! (request()->is('licenses*') ? ' class="active" aria-current="page"' : '') !!}>
+                                <a href="{{ route('licenses.index') }}">
+                                    <x-icon type="licenses" class="fa-fw"/>
+                                    <span>{{ \App\Models\Setting::inventoryModuleLabel('licenses') }}</span>
+                                </a>
+                            </li>
+                        @endcanBrowse
+                        @canBrowse('index', \App\Models\Accessory::class)
+                            <li id="accessories-sidenav-option"{!! (request()->is('accessories*') ? ' class="active" aria-current="page"' : '') !!}>
+                                <a href="{{ route('accessories.index') }}">
+                                    <x-icon type="accessories" class="fa-fw" />
+                                    <span>{{ \App\Models\Setting::inventoryModuleLabel('accessories') }}</span>
+                                </a>
+                            </li>
+                        @endcanBrowse
+                        @canBrowse('view', \App\Models\Consumable::class)
+                            <li id="consumables-sidenav-option"{!! (request()->is('consumables*') ? ' class="active" aria-current="page"' : '') !!}>
+                                <a href="{{ url('consumables') }}">
+                                    <x-icon type="consumables" class="fa-fw" />
+                                    <span>{{ \App\Models\Setting::inventoryModuleLabel('consumables') }}</span>
+                                </a>
+                            </li>
+                        @endcanBrowse
+                        @canBrowse('view', \App\Models\Component::class)
+                            <li id="components-sidenav-option"{!! (request()->is('components*') ? ' class="active" aria-current="page"' : '') !!}>
+                                <a href="{{ route('components.index') }}">
+                                    <x-icon type="components" class="fa-fw" />
+                                    <span>{{ \App\Models\Setting::inventoryModuleLabel('components') }}</span>
+                                </a>
+                            </li>
+                        @endcanBrowse
+                        @can('view', \App\Models\PredefinedKit::class)
+                            <li id="kits-sidenav-option"{!! (request()->is('kits') ? ' class="active" aria-current="page"' : '') !!}>
+                                <a href="{{ route('kits.index') }}">
+                                    <x-icon type="kits" class="fa-fw" />
+                                    <span>{{ trans('general.kits') }}</span>
+                                </a>
+                            </li>
+                        @endcan
+                        @can('view', \App\Models\Location::class)
+                            <li @class(['active' => request()->routeIs('locations.*')])>
+                                <a href="{{ route('locations.index') }}" @if (request()->routeIs('locations.*')) aria-current="page" @endif>
+                                    <x-icon type="location" class="fa-fw" />
+                                    <span>{{ trans('general.locations') }}</span>
+                                </a>
+                            </li>
+                        @endcan
+                        @if ((\App\Models\Setting::inventoryModuleEnabled('assets') && auth()->user()->can('index', \App\Models\Asset::class))
+                            || (\App\Models\Setting::inventoryModuleEnabled('accessories') && auth()->user()->can('index', \App\Models\Accessory::class)))
+                            <li @class(['active' => request()->routeIs('warehouse-inventory.index')])>
+                                <a href="{{ route('warehouse-inventory.index') }}" @if (request()->routeIs('warehouse-inventory.index')) aria-current="page" @endif>
+                                    <x-icon type="warehouse" class="fa-fw" />
+                                    <span>{{ trans('warehouse-inventory.title') }}</span>
+                                </a>
+                            </li>
+                        @endif
+                        </x-nav.group>
+                        <x-nav.group :label="trans('navigation.tracking')">
+                        @canBrowse('index', \App\Models\Asset::class)
+                            <li @class(['active' => request()->routeIs('shipments.*')])>
+                                <a href="{{ route('shipments.index') }}" @if (request()->routeIs('shipments.*')) aria-current="page" @endif>
+                                    <x-icon type="shipment" class="fa-fw" />
+                                    <span>{{ trans('asset-shipments.title') }}</span>
+                                    <x-nav.count :value="($nav_open_shipments ?? 0) ?: null" :tone="($nav_due_shipments ?? 0) > 0 ? 'warn' : null" />
+                                </a>
+                            </li>
+                            <li @class(['active' => request()->routeIs('returns.*')])>
+                                <a href="{{ route('returns.index') }}" @if (request()->routeIs('returns.*')) aria-current="page" @endif>
+                                    <x-icon type="checkin" class="fa-fw" />
+                                    <span>{{ trans('asset-returns.title') }}</span>
+                                    <x-nav.count :value="($nav_open_returns ?? 0) ?: null" />
+                                </a>
+                            </li>
+                            <li @class(['active' => request()->routeIs('hardware.replacement-alerts')])>
+                                <a class="workspace-replacement-nav" href="{{ route('hardware.replacement-alerts') }}" @if (request()->routeIs('hardware.replacement-alerts')) aria-current="page" @endif>
+                                    <x-icon type="due" class="fa-fw" />
+                                    <span>{{ trans('asset-replacement.alerts') }}</span>
+                                    <x-nav.count :value="($nav_replacement_due ?? 0) ?: null" tone="warn" />
+                                </a>
+                            </li>
+                            @can('audit', \App\Models\Asset::class)
+                                <li id="audit-due-sidenav-option" @class(['active' => request()->is('hardware/audit/due')])>
+                                    <a href="{{ route('assets.audit.due') }}">
+                                        <x-icon type="audit" class="fa-fw"/>
+                                        <span>{{ trans('general.audit_due') }}</span>
+                                        <x-nav.count :value="($total_due_and_overdue_for_audit ?? 0) ?: null" />
+                                    </a>
                                 </li>
                             @endcan
+                            @can('checkin', \App\Models\Asset::class)
+                                <li id="checkin-due-sidenav-option" @class(['active' => request()->is('hardware/checkins/due')])>
+                                    <a href="{{ route('assets.checkins.due') }}">
+                                        <x-icon type="due" class="fa-fw"/>
+                                        <span>{{ trans('general.checkin_due') }}</span>
+                                        <x-nav.count :value="($total_due_and_overdue_for_checkin ?? 0) ?: null" />
+                                    </a>
+                                </li>
+                            @endcan
+                        @endcanBrowse
+                        @if (\App\Services\DuplicateAssignments::canViewAlerts())
+                            <li @class(['active' => request()->routeIs('duplicate-assignments.index')])>
+                                <a class="workspace-replacement-nav" href="{{ route('duplicate-assignments.index') }}" @if (request()->routeIs('duplicate-assignments.index')) aria-current="page" @endif>
+                                    <x-icon type="warning" class="fa-fw" />
+                                    <span>{{ trans('duplicate-assignments.title') }}</span>
+                                </a>
+                            </li>
+                        @endif
                             {{-- Dedicated Maintenances section. Treeview parent
                                  so "list all" and Maintenance Types share one
                                  visual home. The @if guard OR's the two
                                  governing permissions so a user with either
                                  can see the parent. --}}
-                            @if (Gate::allows('view', \App\Models\Asset::class) || Gate::allows('index', \App\Models\MaintenanceType::class))
+                            @if (\App\Models\Setting::inventoryModuleEnabled('assets') && (Gate::allows('view', \App\Models\Asset::class) || Gate::allows('index', \App\Models\MaintenanceType::class)))
                                 <li class="treeview{{ (request()->is('maintenances*') || request()->is('maintenance-types*')) ? ' active' : '' }}">
                                     <a href="#">
                                         <x-icon type="maintenances" class="fa-fw"/>
@@ -575,49 +587,30 @@
                                 </ul>
                                 </li>
                             @endif
-
-
-                        @can('view', \App\Models\License::class)
-                            <li{!! (request()->is('licenses*') ? ' class="active" aria-current="page"' : '') !!}>
-                                <a href="{{ route('licenses.index') }}">
-                                    <x-icon type="licenses" class="fa-fw"/>
-                                    <span>{{ trans('general.licenses') }}</span>
-                                </a>
-                            </li>
-                        @endcan
-                        @can('index', \App\Models\Accessory::class)
-                            <li id="accessories-sidenav-option"{!! (request()->is('accessories*') ? ' class="active" aria-current="page"' : '') !!}>
-                                <a href="{{ route('accessories.index') }}">
-                                    <x-icon type="accessories" class="fa-fw" />
-                                    <span>{{ trans('general.accessories') }}</span>
-                                </a>
-                            </li>
-                        @endcan
-                        @can('view', \App\Models\Consumable::class)
-                            <li id="consumables-sidenav-option"{!! (request()->is('consumables*') ? ' class="active" aria-current="page"' : '') !!}>
-                                <a href="{{ url('consumables') }}">
-                                    <x-icon type="consumables" class="fa-fw" />
-                                    <span>{{ trans('general.consumables') }}</span>
-                                </a>
-                            </li>
-                        @endcan
-                        @can('view', \App\Models\Component::class)
-                            <li id="components-sidenav-option"{!! (request()->is('components*') ? ' class="active" aria-current="page"' : '') !!}>
-                                <a href="{{ route('components.index') }}">
-                                    <x-icon type="components" class="fa-fw" />
-                                    <span>{{ trans('general.components') }}</span>
-                                </a>
-                            </li>
-                        @endcan
-                        @can('view', \App\Models\PredefinedKit::class)
-                            <li id="kits-sidenav-option"{!! (request()->is('kits') ? ' class="active" aria-current="page"' : '') !!}>
-                                <a href="{{ route('kits.index') }}">
-                                    <x-icon type="kits" class="fa-fw" />
-                                    <span>{{ trans('general.kits') }}</span>
-                                </a>
-                            </li>
-                        @endcan
-
+                            @can('canCheckoutAtLeastOneItemType')
+                                <li{!! (request()->is('requests.index') ? ' class="active" aria-current="page"' : '') !!}>
+                                    <a href="{{ route('requests.index') }}">
+                                        <x-icon type="pending-requests" class="fa-fw"/>
+                                        <span>{{ trans('general.pending_requests') }}</span>
+                                    </a>
+                                </li>
+                                <li{!! (request()->is('unaccepted-acceptances') ? ' class="active" aria-current="page"' : '') !!}>
+                                    <a href="{{ route('unaccepted-acceptances.index') }}">
+                                        <x-icon type="signature" class="fa-fw"/>
+                                        <span>{{ trans('general.unaccepted_asset_report') }}</span>
+                                    </a>
+                                </li>
+                            @endcan
+                            @can('canViewUsersAndCheckoutables')
+                                <li{!! (request()->routeIs('calendar.index') ? ' class="active" aria-current="page"' : '') !!}>
+                                    <a href="{{ route('calendar.index') }}">
+                                        <x-icon type="calendar" class="fa-fw"/>
+                                        <span>{{ trans('general.calendar') }}</span>
+                                    </a>
+                                </li>
+                            @endcan
+                        </x-nav.group>
+                        <x-nav.group :label="trans('navigation.people')">
                         @can('view', \App\Models\User::class)
                                 <li class="treeview{{ (request()->is('users*') ? ' active' : '') }}" id="users-sidenav-option">
                                     <a href="#" {{$snipeSettings->shortcuts_enabled == 1 ? "accesskey=6" : ''}}>
@@ -672,115 +665,8 @@
                                     </ul>
                                 </li>
                         @endcan
-                            @can('canViewUsersAndCheckoutables')
-                                <li{!! (request()->routeIs('calendar.index') ? ' class="active" aria-current="page"' : '') !!}>
-                                    <a href="{{ route('calendar.index') }}">
-                                        <x-icon type="calendar" class="fa-fw"/>
-                                        <span>{{ trans('general.calendar') }}</span>
-                                    </a>
-                                </li>
-                            @endcan
-                        @can('import')
-                            <li id="import-sidenav-option"{!! (request()->is('import*') ? ' class="active" aria-current="page"' : '') !!}>
-                                <a href="{{ route('imports.index') }}">
-                                    <x-icon type="import" class="fa-fw" />
-                                    <span>{{ trans('general.import') }}</span>
-                                </a>
-                            </li>
-                        @endcan
-
-                        @can('backend.interact')
-                            <li id="settings-sidenav-option" class="treeview {!! (request()->is(App\Helpers\Helper::SettingUrls()) ? ' active' : '') !!}">
-                                <a href="#" id="settings">
-                                    <x-icon type="settings" class="fa-fw" />
-                                    <span>{{ trans('general.settings') }}</span>
-                                    <x-icon type="angle-left" class="pull-right fa-fw"/>
-                                </a>
-
-                                <ul class="treeview-menu">
-                                    @if(Gate::allows('view', App\Models\CustomField::class) || Gate::allows('view', App\Models\CustomFieldset::class))
-                                        <li {!! (request()->is('fields*') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('fields.index') }}">
-                                                {{ trans('admin/custom_fields/general.custom_fields') }}
-                                            </a>
-                                        </li>
-                                    @endif
-
-                                    @can('view', \App\Models\Statuslabel::class)
-                                        <li {!! (request()->is('statuslabels*') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('statuslabels.index') }}">
-                                                {{ trans('general.status_labels') }}
-                                            </a>
-                                        </li>
-                                    @endcan
-
-                                    @can('view', \App\Models\AssetModel::class)
-                                        <li {!! (request()->is('models*') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('models.index') }}">
-                                                {{ trans('general.asset_models') }}
-                                            </a>
-                                        </li>
-                                    @endcan
-
-                                    @can('view', \App\Models\Category::class)
-                                        <li {!! (request()->is('categories*') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('categories.index') }}">
-                                                {{ trans('general.categories') }}
-                                            </a>
-                                        </li>
-                                    @endcan
-
-                                    @can('view', \App\Models\Manufacturer::class)
-                                        <li {!! (request()->is('manufacturers*') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('manufacturers.index') }}">
-                                                {{ trans('general.manufacturers') }}
-                                            </a>
-                                        </li>
-                                    @endcan
-
-                                    @can('view', \App\Models\Supplier::class)
-                                        <li {!! (request()->is('suppliers*') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('suppliers.index') }}">
-                                                {{ trans('general.suppliers') }}
-                                            </a>
-                                        </li>
-                                    @endcan
-
-                                    @can('view', \App\Models\Department::class)
-                                        <li {!! (request()->is('departments*') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('departments.index') }}">
-                                                {{ trans('general.departments') }}
-                                            </a>
-                                        </li>
-                                    @endcan
-
-                                    @can('view', \App\Models\Location::class)
-                                        <li {!! (request()->is('locations*') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('locations.index') }}">
-                                                {{ trans('general.locations') }}
-                                            </a>
-                                        </li>
-                                    @endcan
-
-                                    @can('view', \App\Models\Company::class)
-                                        <li {!! (request()->is('companies*') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('companies.index') }}">
-                                                {{ trans('general.companies') }}
-                                            </a>
-                                        </li>
-                                    @endcan
-
-                                    @can('view', \App\Models\Depreciation::class)
-                                        <li  {!! (request()->is('depreciations*') ? ' class="active" aria-current="page"' : '') !!}>
-                                            <a href="{{ route('depreciations.index') }}">
-                                                {{ trans('general.depreciation') }}
-                                            </a>
-                                        </li>
-                                    @endcan
-                                </ul>
-                            </li>
-                        @endcan
-
+                        </x-nav.group>
+                        <x-nav.group :label="trans('navigation.reports')">
                         @can('reports.view')
                             <li class="treeview{{ (request()->is('reports*') ? ' active' : '') }}">
 
@@ -843,21 +729,115 @@
                                 </ul>
                             </li>
                         @endcan
-                            @can('canCheckoutAtLeastOneItemType')
-                                <li{!! (request()->is('requests.index') ? ' class="active" aria-current="page"' : '') !!}>
-                                    <a href="{{ route('requests.index') }}">
-                                        <x-icon type="pending-requests" class="fa-fw"/>
-                                        <span>{{ trans('general.pending_requests') }}</span>
-                                    </a>
-                                </li>
-                                <li{!! (request()->is('unaccepted-acceptances') ? ' class="active" aria-current="page"' : '') !!}>
-                                    <a href="{{ route('unaccepted-acceptances.index') }}">
-                                        <x-icon type="signature" class="fa-fw"/>
-                                        <span>{{ trans('general.unaccepted_asset_report') }}</span>
-                                    </a>
-                                </li>
-                            @endcan
+                        </x-nav.group>
+                        <x-nav.group :label="trans('navigation.administration')">
+                        @can('import')
+                            <li id="import-sidenav-option"{!! (request()->is('import*') ? ' class="active" aria-current="page"' : '') !!}>
+                                <a href="{{ route('imports.index') }}">
+                                    <x-icon type="import" class="fa-fw" />
+                                    <span>{{ trans('general.import') }}</span>
+                                </a>
+                            </li>
+                        @endcan
+                        @can('backend.interact')
+                            <li id="settings-sidenav-option" class="treeview {!! (request()->is(App\Helpers\Helper::SettingUrls()) ? ' active' : '') !!}">
+                                <a href="#" id="settings">
+                                    <x-icon type="settings" class="fa-fw" />
+                                    <span>{{ trans('general.settings') }}</span>
+                                    <x-icon type="angle-left" class="pull-right fa-fw"/>
+                                </a>
 
+                                <ul class="treeview-menu">
+                                    @if(Gate::allows('view', App\Models\CustomField::class) || Gate::allows('view', App\Models\CustomFieldset::class))
+                                        <li {!! (request()->is('fields*') ? ' class="active" aria-current="page"' : '') !!}>
+                                            <a href="{{ route('fields.index') }}">
+                                                {{ trans('admin/custom_fields/general.custom_fields') }}
+                                            </a>
+                                        </li>
+                                    @endif
+
+                                    @canBrowse('view', \App\Models\Statuslabel::class)
+                                        <li {!! (request()->is('statuslabels*') ? ' class="active" aria-current="page"' : '') !!}>
+                                            <a href="{{ route('statuslabels.index') }}">
+                                                {{ trans('general.status_labels') }}
+                                            </a>
+                                        </li>
+                                    @endcanBrowse
+
+                                    @canBrowse('view', \App\Models\AssetModel::class)
+                                        <li {!! (request()->is('models*') ? ' class="active" aria-current="page"' : '') !!}>
+                                            <a href="{{ route('models.index') }}">
+                                                {{ trans('general.asset_models') }}
+                                            </a>
+                                        </li>
+                                    @endcanBrowse
+
+                                    @can('view', \App\Models\Category::class)
+                                        <li {!! (request()->is('categories*') ? ' class="active" aria-current="page"' : '') !!}>
+                                            <a href="{{ route('categories.index') }}">
+                                                {{ trans('general.categories') }}
+                                            </a>
+                                        </li>
+                                    @endcan
+
+                                    @can('view', \App\Models\Manufacturer::class)
+                                        <li {!! (request()->is('manufacturers*') ? ' class="active" aria-current="page"' : '') !!}>
+                                            <a href="{{ route('manufacturers.index') }}">
+                                                {{ trans('general.manufacturers') }}
+                                            </a>
+                                        </li>
+                                    @endcan
+
+                                    @can('view', \App\Models\Supplier::class)
+                                        <li {!! (request()->is('suppliers*') ? ' class="active" aria-current="page"' : '') !!}>
+                                            <a href="{{ route('suppliers.index') }}">
+                                                {{ trans('general.suppliers') }}
+                                            </a>
+                                        </li>
+                                    @endcan
+
+                                    @can('view', \App\Models\Department::class)
+                                        <li {!! (request()->is('departments*') ? ' class="active" aria-current="page"' : '') !!}>
+                                            <a href="{{ route('departments.index') }}">
+                                                {{ trans('general.departments') }}
+                                            </a>
+                                        </li>
+                                    @endcan
+
+                                    @can('view', \App\Models\Company::class)
+                                        <li {!! (request()->is('companies*') ? ' class="active" aria-current="page"' : '') !!}>
+                                            <a href="{{ route('companies.index') }}">
+                                                {{ trans('general.companies') }}
+                                            </a>
+                                        </li>
+                                    @endcan
+
+                                    @can('view', \App\Models\Depreciation::class)
+                                        <li  {!! (request()->is('depreciations*') ? ' class="active" aria-current="page"' : '') !!}>
+                                            <a href="{{ route('depreciations.index') }}">
+                                                {{ trans('general.depreciation') }}
+                                            </a>
+                                        </li>
+                                    @endcan
+                                </ul>
+                            </li>
+                        @endcan
+                        </x-nav.group>
+                        <x-nav.group :label="trans('navigation.help')">
+                        @auth
+                            <li @class(['active' => request()->routeIs('help.*')])>
+                                <a href="{{ route('help.index') }}" @if (request()->routeIs('help.*')) aria-current="page" @endif>
+                                    <x-icon type="help" class="fa-fw" />
+                                    <span>{{ trans('general.help_center') }}</span>
+                                </a>
+                            </li>
+                            <li @class(['active' => request()->routeIs('guide.asset-tags')])>
+                                <a href="{{ route('guide.asset-tags') }}" @if (request()->routeIs('guide.asset-tags')) aria-current="page" @endif>
+                                    <x-icon type="info" class="fa-fw" />
+                                    <span>{{ trans('asset-tags.title') }}</span>
+                                </a>
+                            </li>
+                        @endauth
                         @can('viewRequestable', \App\Models\Asset::class)
                             <li{!! (request()->is('account/requestable') ? ' class="active" aria-current="page"' : '') !!}>
                                 <a href="{{ route('account.requestable') }}">
@@ -866,7 +846,7 @@
                                 </a>
                             </li>
                         @endcan
-
+                        </x-nav.group>
 
                     </ul>
                 </section>
@@ -904,7 +884,7 @@
                             }
                         </style>
 
-                            <h1 class="pull-left pagetitle" style="font-size: 22px; margin-top: 5px;">
+                            <h1 class="pull-left pagetitle" style="margin-top: 5px;">
 
                                 @if (Breadcrumbs::has() && (Breadcrumbs::current()->count() > 1))
                                     <ul style="padding-left: 0;">
@@ -927,7 +907,7 @@
                                                 <x-icon type="angle-right" />
                                             </li>
                                        @else
-                                            <li class="breadcrumb-item active">
+                                            <li class="breadcrumb-item active" data-page-title>
                                                 {{ $crumbs->title() }}
                                             </li>
                                         @endif
@@ -1001,12 +981,13 @@
 
                     </div>
                     <div class="pull-right">
-                    @if ($snipeSettings->version_footer!='off')
+                    {{-- Our version is always shown; the Snipe-IT version it is based on follows the "version in footer" setting. --}}
+                    <span class="workspace-footer-version">
+                        <a href="{{ route('changelog') }}" data-tooltip="true" title="{{ trans('general.workspace_changelog') }}">Snipe-IT Workspace <strong>{{ config('workspace.version') }}</strong></a>
                         @if (($snipeSettings->version_footer=='on') || (($snipeSettings->version_footer=='admin') && (Auth::user()->isSuperUser()=='1')))
-                            &nbsp; {{ trans('general.version') }} {{ config('version.app_version') }} -
-                            {{ trans('general.build') }} {{ config('version.build_version') }} ({{ config('version.branch') }})
+                            · {{ trans('admin/settings/general.based_on_snipe_it') }} {{ config('version.app_version') }}
                         @endif
-                    @endif
+                    </span>
 
                     @if (isset($user) && ($user->isSuperUser()) && (app()->environment('local')))
                        <a href="{{ url('telescope') }}" class="label label-default" rel="noopener">Open Telescope</a>
@@ -1098,7 +1079,70 @@
 
         {{-- Javascript files --}}
         <script src="{{ url(mix('js/dist/all.js')) }}" nonce="{{ csrf_token() }}"></script>
-        <script src="{{ url('js/select2/i18n/'.Helper::mapBackToLegacyLocale(app()->getLocale()).'.js') }}"></script>
+        @if ($select2Language = Helper::select2Language(app()->getLocale()))
+            <script src="{{ url('js/select2/i18n/'.$select2Language.'.js') }}"></script>
+        @endif
+
+        <script nonce="{{ csrf_token() }}">
+            (() => {
+                const ordinaryFields = [
+                    'input:not([type])',
+                    'input[type="text"]',
+                    'input[type="search"]',
+                    'input[type="email"]',
+                    'input[type="tel"]',
+                    'input[type="url"]',
+                    'input[type="number"]',
+                    'textarea',
+                ].join(',');
+
+                function markOrdinaryField(field) {
+                    const autocomplete = field.getAttribute('autocomplete');
+                    // Keep explicit browser autofill semantics and skip credential
+                    // fields whose type can become text via a visibility toggle.
+                    if ((autocomplete && autocomplete !== 'off')
+                        || /password|passwd|passphrase|secret|credential|token|two_factor|otp/i.test(field.name)
+                        || field.closest('[data-credential-form]')) {
+                        return;
+                    }
+
+                    field.setAttribute('autocomplete', 'off');
+                    field.setAttribute('data-form-type', 'other');
+                    field.setAttribute('data-1p-ignore', 'true');
+                    field.setAttribute('data-lpignore', 'true');
+                    field.setAttribute('data-bwignore', 'true');
+                }
+
+                function markOrdinaryFields(root) {
+                    if (root.matches(ordinaryFields)) {
+                        markOrdinaryField(root);
+                    }
+                    root.querySelectorAll(ordinaryFields).forEach(markOrdinaryField);
+                }
+
+                // Select2 can focus a dropdown search field as soon as it opens.
+                $(document).on('select2:opening', 'select', function () {
+                    const picker = $(this).data('select2');
+                    for (const adapter of [picker?.dropdown, picker?.selection]) {
+                        const field = adapter?.$search?.[0];
+                        if (field) {
+                            markOrdinaryField(field);
+                        }
+                    }
+                });
+
+                markOrdinaryFields(document.body);
+                new MutationObserver(records => {
+                    for (const record of records) {
+                        for (const node of record.addedNodes) {
+                            if (node instanceof Element) {
+                                markOrdinaryFields(node);
+                            }
+                        }
+                    }
+                }).observe(document.body, {childList: true, subtree: true});
+            })();
+        </script>
 
         {{-- Page level javascript --}}
         @stack('js')
@@ -1491,7 +1535,7 @@
 
         </script>
 
-        @if ((session()->get('topsearch')=='true') || (request()->is('/')))
+        @if (session()->get('topsearch') == 'true')
             <script nonce="{{ csrf_token() }}">
                 $("#tagSearch").focus();
             </script>

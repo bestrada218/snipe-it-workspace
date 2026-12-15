@@ -21,8 +21,8 @@ return [
     ],
 
     'fields' => [
-        'width' => 'Label Width',
-        'height' => 'Label Height',
+        'width' => 'Ancho de la etiqueta',
+        'height' => 'Alto de la etiqueta',
         'label_gap' => 'Label Gap',
         'margin_top' => 'Top Margin',
         'margin_right' => 'Right Margin',
@@ -63,7 +63,7 @@ return [
         'logo_max_width' => 'Maximum Width',
         'logo_margin' => 'Margin',
         'logo_h_align' => 'Horizontal Alignment',
-        'logo_position' => 'Logo Position',
+        'logo_position' => 'Posición del logo',
         'asset_tag' => 'Placa del activo',
         'barcode_1d' => '1D Barcode',
         'barcode_2d' => '2D Barcode',
