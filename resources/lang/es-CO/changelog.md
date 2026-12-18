@@ -1,5 +1,12 @@
 # Cambios por versión
 
+## 0.3.3
+
+Basada en **Snipe-IT v8.8.6**.
+
+- Actualizamos nueve componentes de Symfony a 7.4.27 para corregir problemas de seguridad en el manejo de solicitudes, la caché y el procesamiento de correos.
+- Actualizamos Guzzle a 7.19.1 y PSR-7 a 2.13.8 para impedir que una solicitud entrante desvíe conexiones HTTP a través de un servidor ajeno en las configuraciones de PHP afectadas.
+
 ## 0.3.2
 
 Basada en **Snipe-IT v8.8.6**. Esto es todo lo que Snipe-IT Workspace le agrega:

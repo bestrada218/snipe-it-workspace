@@ -31,6 +31,15 @@ publication status come from this file.
 
 ---
 
+## 0.3.3 — 2026-12-17
+
+Based on **Snipe-IT v8.8.6**.
+
+- Updated nine Symfony components to 7.4.27 to address security issues in request handling, caching and email processing.
+- Updated Guzzle to 7.19.1 and PSR-7 to 2.13.8 to prevent incoming requests from redirecting outgoing HTTP traffic through an untrusted proxy on affected PHP servers.
+
+---
+
 ## 0.3.2 — 2026-12-15
 
 Based on **Snipe-IT v8.8.6**. Everything Snipe-IT Workspace adds to it:
