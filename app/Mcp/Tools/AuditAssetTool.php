@@ -86,7 +86,7 @@ class AuditAssetTool extends Tool
     private function resolveAsset(Request $request): ?Asset
     {
         if ($request->filled('asset_tag')) {
-            return Asset::where('asset_tag', $request->get('asset_tag'))->with('location')->first();
+            return Asset::whereTag($request->get('asset_tag'))->with('location')->first();
         }
         if ($request->filled('serial')) {
             return Asset::where('serial', $request->get('serial'))->with('location')->first();

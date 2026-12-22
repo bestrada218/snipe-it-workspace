@@ -5,6 +5,8 @@ use App\Http\Controllers\Account;
 use App\Http\Controllers\ActionlogController;
 use App\Http\Controllers\Assets\AssetReturnController;
 use App\Http\Controllers\Assets\AssetShipmentController;
+use App\Http\Controllers\AssetTagCodesController;
+use App\Http\Controllers\AssetTagMigrationController;
 use App\Http\Controllers\AssetTagTypesController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\LoginController;
@@ -434,6 +436,27 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'can:superuser']], f
 
     Route::post('asset_tags/types', [AssetTagTypesController::class, 'update'])
         ->name('settings.asset_tag_types.save');
+
+    Route::get('asset_tags/locations', [AssetTagCodesController::class, 'index'])
+        ->name('settings.asset_tag_codes.index')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.asset_tags.index')
+            ->push(trans('asset-tag-codes.title'), route('settings.asset_tag_codes.index')));
+
+    Route::post('asset_tags/locations', [AssetTagCodesController::class, 'update'])
+        ->name('settings.asset_tag_codes.save');
+
+    Route::get('asset_tags/migrate', [AssetTagMigrationController::class, 'index'])
+        ->name('settings.asset_tag_migration.index')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.asset_tags.index')
+            ->push(trans('asset-tag-migration.title'), route('settings.asset_tag_migration.index')));
+
+    Route::post('asset_tags/migrate/preview', [AssetTagMigrationController::class, 'preview'])
+        ->name('settings.asset_tag_migration.preview')
+        ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.asset_tag_migration.index')
+            ->push(trans('asset-tag-migration.preview')));
+
+    Route::post('asset_tags/migrate', [AssetTagMigrationController::class, 'store'])
+        ->name('settings.asset_tag_migration.store');
 
     Route::get('labels', [SettingsController::class, 'getLabels'])
         ->name('settings.labels.index')

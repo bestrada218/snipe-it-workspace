@@ -1712,6 +1712,36 @@
 }
 
 
+.workspace-ui .tag-codes-heading {
+    margin: 22px 0 8px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.workspace-ui .tag-migration-option {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    margin: 0 0 8px;
+    font-weight: 400;
+}
+
+.workspace-ui .tag-migration-option small {
+    display: block;
+    color: var(--workspace-muted);
+}
+
+.workspace-ui .tag-migration-preview {
+    max-height: 60vh;
+    margin-top: 14px;
+    overflow: auto;
+}
+
+.workspace-ui .tag-label-batch {
+    display: inline-block;
+    margin: 0 6px 6px 0;
+}
+
 /* ------------------------------------------------------------------
  * Shipment progress line.
  * ------------------------------------------------------------------ */

@@ -76,7 +76,7 @@ class License extends Depreciable implements Checkoutable, Importable
      */
     protected function serial(): Attribute
     {
-        return Attribute::get(fn($value) => $value !== null && !Gate::allows('viewKeys', $this)
+        return Attribute::get(fn ($value) => $value !== null && ! Gate::allows('viewKeys', $this)
             ? self::PRODUCT_KEY_MASK
             : $value
         );
@@ -165,6 +165,7 @@ class License extends Depreciable implements Checkoutable, Importable
      * @var array
      */
     protected $searchableRelations = [
+        'previousTags' => ['tag'],
         'manufacturer' => ['name'],
         'company' => ['name'],
         'category' => ['name'],

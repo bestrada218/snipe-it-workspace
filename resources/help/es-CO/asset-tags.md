@@ -1,8 +1,28 @@
 # Placas
 
-Cómo se forma cada placa, cómo se arma al crear un elemento y cómo se administran los tipos.
+Cómo se forma cada placa, cómo se arma al crear un elemento y cómo se administran sus códigos.
 
-## El formato XX-KKK-PP-TTT
+## Placas por ubicación: XX-LL-KKK-PP
+
+Cada ubicación tiene su propio consecutivo, así que varias personas pueden registrar elementos al mismo tiempo:
+
+| Parte | Qué es | Ejemplo |
+| --- | --- | --- |
+| **XX** | Estado, con dos letras. | CA |
+| **LL** | Ubicación dentro de ese estado, solo con letras. | NC |
+| **KKK** | Número del elemento en esa ubicación. | 001 |
+| **PP** | Tipo de elemento. | LP (portátil), AP (access point) |
+
+`CA-NC-001-LP` y `CA-SJ-001-AP` pueden existir a la vez porque la ubicación es distinta. Dentro de una misma ubicación un número nunca se repite, sin importar el módulo o el tipo.
+
+- Al crear un elemento, elige el **estado**, la **ubicación** y el **tipo**. El número se llena solo.
+- Si dos personas guardan el mismo número a la vez, quien guarda segundo recibe el siguiente y ve un aviso.
+- **Un elemento conserva su placa al cambiar de ubicación.** LL dice dónde se registró; la ficha dice dónde está ahora.
+- En los computadores, el sistema operativo tiene su propio campo en la ficha.
+
+Es posible que tu instalación todavía use el formato anterior, descrito abajo. La [guía de placas](route:guide.asset-tags) muestra el que está en uso.
+
+## Formato anterior: XX-KKK-PP-TTT
 
 Cada elemento del inventario lleva una placa única con cuatro partes:
 
@@ -41,12 +61,35 @@ Al crear activos puedes agregar filas para registrar varias unidades del mismo m
 
 <!-- admin-only -->
 
+## Estados y ubicaciones (XX y LL)
+
+Se administran en **Configuraciones → Placas de activos → Estados y ubicaciones** ([abrir](route:settings.asset_tag_codes.index)).
+
+- **Estado**: un nombre y dos letras.
+- **Ubicación**: su estado, su nombre y sus letras. Se sugieren dos, pero puedes usar las que necesites. Un nombre existente enlaza esa ubicación; uno nuevo la crea.
+- **Cambiar un código**: se actualizan todas las placas que lo usan. Vuelve a imprimir esas etiquetas.
+- **Desactivar** un código hace que deje de ofrecerse. Un código que usan algunas placas no se puede quitar.
+
+Después elige **XX-LL-KKK-PP** como formato para los elementos nuevos en **Configuraciones → Placas de activos** ([abrir](route:settings.asset_tags.index)). Las placas existentes no cambian.
+
+## Actualizar las placas existentes
+
+**Configuraciones → Placas de activos → Pasar a placas por ubicación** ([abrir](route:settings.asset_tag_migration.index)) actualiza todas las placas a la vez:
+
+1. Revisa el código sugerido para cada grupo de elementos.
+2. Conserva los números actuales o empieza de nuevo en 001 en cada ubicación.
+3. Revisa la lista de placas actuales y nuevas.
+4. Confirma. Antes se hace una copia de seguridad, y si falla no cambia nada.
+5. Imprime las etiquetas nuevas desde la misma página.
+
+Las asignaciones, el historial, las notas y los archivos no cambian. La placa anterior de cada elemento se puede seguir buscando y escaneando.
+
 ## Tipos de placa (PP)
 
 Los tipos se administran en **Configuraciones → Placas de activos → Tipos de placa (PP)** ([abrir](route:settings.asset_tag_types.index)). También hay un enlace **Administrar tipos** junto al constructor de la placa.
 
 - **Agregar** un tipo nuevo: código de dos letras y nombre. Las filas que dejes vacías se ignoran al guardar.
-- **Elegir qué tipos llevan sufijo** (normalmente portátiles y escritorios).
+- **Marcar qué tipos son computadores** (normalmente portátiles y escritorios). Son los que piden el sistema operativo.
 - **Renombrar un código**, por ejemplo LP → LT: todas las placas que lo usan se actualizan en todos los módulos y cada elemento guarda el cambio en su historial.
 
 > Un tipo que ya usan algunas placas no se puede quitar. En su lugar, cámbiale el código o el nombre.

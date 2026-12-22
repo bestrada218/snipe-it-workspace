@@ -217,6 +217,13 @@ class AssetPresenter extends Presenter
                 'footerFormatter' => 'sumFormatter',
                 'class' => 'text-right',
             ], [
+                'field' => 'operating_system',
+                'scope' => 'col',
+                'searchable' => true,
+                'sortable' => true,
+                'visible' => false,
+                'title' => trans('asset-tag-migration.operating_system'),
+            ], [
                 'field' => 'order_number',
                 'scope' => 'col',
                 'searchable' => true,

@@ -23,7 +23,7 @@ class ReportAssetTagDuplicates extends Command
         $rows = [];
         foreach ($duplicates as $sequence => $records) {
             foreach ($records as $record) {
-                $rows[] = [sprintf('%03d', $sequence), $record['tag'], $record['type'], $record['id'], $record['deleted'] ? trans('general.yes') : ''];
+                $rows[] = [(string) $sequence, $record['tag'], $record['type'], $record['id'], $record['deleted'] ? trans('general.yes') : ''];
             }
         }
 

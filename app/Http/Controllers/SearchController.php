@@ -58,7 +58,7 @@ class SearchController extends Controller
             $like = '%'.addcslashes($term, '%_\\').'%';
 
             if (self::canSearchAssets()) {
-                $exact = Asset::where('asset_tag', $term)->first();
+                $exact = Asset::whereTag($term)->first();
                 if ($exact && ! $request->boolean('all')) {
                     return redirect()->route('hardware.show', $exact);
                 }
@@ -67,6 +67,7 @@ class SearchController extends Controller
                 // name is searched too.
                 $assets = $this->limited(Asset::with(['model', 'status', 'assignedTo'])
                     ->where(fn (Builder $query) => $query->where('assets.asset_tag', 'like', $like)
+                        ->orWhereHas('previousTags', fn (Builder $tags) => $tags->where('tag', 'like', $like))
                         ->orWhere('assets.serial', 'like', $like)
                         ->orWhere('assets.name', 'like', $like)
                         ->orWhereIn('assets.model_id', AssetModel::where('name', 'like', $like)->select('id')))
@@ -81,6 +82,7 @@ class SearchController extends Controller
                 $table = (new $class)->getTable();
                 $found = $this->limited($class::query()
                     ->where(fn (Builder $query) => $query->where($table.'.asset_tag', 'like', $like)
+                        ->orWhereHas('previousTags', fn (Builder $tags) => $tags->where('tag', 'like', $like))
                         ->orWhere($table.'.name', 'like', $like))
                     ->orderBy($table.'.asset_tag'), $more === $module ? self::EXPANDED_LIMIT : self::LIMITS['items']);
                 if ($found['rows']->isNotEmpty()) {

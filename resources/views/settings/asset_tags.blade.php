@@ -22,6 +22,20 @@
                     <x-icon type="asset-tags"/> {{ trans('general.asset_tags') }}
                 </x-slot:header>
 
+                <x-form.row
+                    :label="trans('asset-tag-codes.format')"
+                    name="asset_tag_format"
+                    :help_text="trans('asset-tag-codes.format_help')"
+                >
+                    <x-slot:input>
+                        <select class="form-control" name="asset_tag_format" id="asset_tag_format">
+                            @foreach (['global', 'location'] as $format)
+                                <option value="{{ $format }}" @selected(old('asset_tag_format', $setting->asset_tag_format) === $format)>{{ trans('asset-tag-codes.format_'.$format) }}</option>
+                            @endforeach
+                        </select>
+                    </x-slot:input>
+                </x-form.row>
+
                 <x-form.checkbox-row
                     name="auto_increment_assets"
                     :label="trans('admin/settings/general.auto_increment_assets')"
@@ -66,7 +80,9 @@
                 />
                 <div class="form-group">
                     <div class="col-md-9 col-md-offset-3">
-                        <a href="{{ route('settings.asset_tag_types.index') }}">{{ trans('asset-tag-types.title') }} →</a>
+                        <p><a href="{{ route('settings.asset_tag_codes.index') }}">{{ trans('asset-tag-codes.title') }} →</a></p>
+                        <p><a href="{{ route('settings.asset_tag_types.index') }}">{{ trans('asset-tag-types.title') }} →</a></p>
+                        <p><a href="{{ route('settings.asset_tag_migration.index') }}">{{ trans('asset-tag-migration.title') }} →</a></p>
                     </div>
                 </div>
             </x-box>

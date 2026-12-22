@@ -106,6 +106,7 @@ class AssetsTransformer
             ] : null,
             'notes' => ($asset->notes) ? Helper::parseEscapedMarkedownInline($asset->notes) : null,
             'order_number' => ($asset->order_number) ? e($asset->order_number) : null,
+            'operating_system' => ($asset->operating_system) ? e($asset->operating_system) : null,
             'company' => ($asset->company) ? [
                 'id' => (int) $asset->company->id,
                 'name' => e($asset->company->name),

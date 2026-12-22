@@ -47,7 +47,7 @@ class ShowAssetTool extends Tool
             ->withSum('maintenances as maintenance_cost_total', 'cost');
 
         if ($request->filled('asset_tag')) {
-            $asset = (clone $baseQuery)->where('asset_tag', $request->get('asset_tag'))->first();
+            $asset = (clone $baseQuery)->whereTag($request->get('asset_tag'))->first();
         } elseif ($request->filled('serial')) {
             $asset = (clone $baseQuery)->where('serial', $request->get('serial'))->first();
         } elseif ($request->filled('id')) {

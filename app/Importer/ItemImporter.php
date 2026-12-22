@@ -216,7 +216,7 @@ class ItemImporter extends Importer
             return null;
         }
 
-        $asset = \App\Models\Asset::where('asset_tag', (string) $assetTag)->first();
+        $asset = \App\Models\Asset::whereTag((string) $assetTag)->first();
 
         if (! $asset) {
             $this->log('WARNING: checkout_asset "'.$assetTag.'" does not match any existing asset tag. The checkout will be skipped.');

@@ -95,6 +95,25 @@
     @include ('partials.forms.edit.model-select', ['translated_name' => trans('admin/hardware/form.model'), 'fieldname' => 'model_id', 'field_req' => true])
 
 
+    {{-- Only computers have one: it follows the type chosen in the tag builder. --}}
+    @php($tagType = \App\Services\AssetTagSequence::parse(old('asset_tags.1', $item->asset_tag))['type'] ?? null)
+    <div id="operating-system-field" @if (blank(old('operating_system', $item->operating_system)) && ! in_array($tagType, \App\Services\AssetTagTypes::suffixCodes(), true)) hidden @endif>
+        <x-form.row
+            :label="trans('asset-tag-migration.operating_system')"
+            name="operating_system"
+            input_div_class="col-md-7 col-sm-12"
+        >
+            <x-slot:input>
+                <x-input.text name="operating_system" id="operating_system" :value="old('operating_system', $item->operating_system)" maxlength="60" list="operating-systems" />
+                <datalist id="operating-systems">
+                    @foreach (['Windows 11', 'macOS', 'Linux', 'ChromeOS'] as $system)
+                        <option value="{{ $system }}"></option>
+                    @endforeach
+                </datalist>
+            </x-slot:input>
+        </x-form.row>
+    </div>
+
     @include ('partials.forms.edit.status', [ 'required' => 'true'])
     <x-form.damage-report :current="$item->status_id" />
 
@@ -535,6 +554,28 @@
         @endif
     });
 
+
+    // The tag builder says which type and location the item has.
+    document.addEventListener('tag-type', function (event) {
+        const field = document.getElementById('operating-system-field');
+        field.hidden = !event.detail.computer;
+        field.querySelector('input').disabled = field.hidden;
+    });
+
+    let taggedLocation = null;
+    document.addEventListener('tag-site', function (event) {
+        const site = event.detail;
+        const select = document.querySelector('[name="rtd_location_id"]');
+        // Suggested as the default location, unless someone chose another one.
+        if (!site || !select || (select.value && select.value !== String(taggedLocation))) {
+            return;
+        }
+        if (!Array.from(select.options).some(option => option.value === String(site.location_id))) {
+            select.add(new Option(site.name, site.location_id));
+        }
+        select.value = taggedLocation = String(site.location_id);
+        $(select).trigger('change');
+    });
 
     // Extra rows follow the first tag as the builder changes it.
     document.addEventListener('livewire:initialized', function () {

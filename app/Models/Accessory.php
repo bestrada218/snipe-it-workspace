@@ -364,6 +364,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
      * @var array
      */
     protected $searchableRelations = [
+        'previousTags' => ['tag'],
         'category' => ['name'],
         'company' => ['name'],
         'location' => ['name'],

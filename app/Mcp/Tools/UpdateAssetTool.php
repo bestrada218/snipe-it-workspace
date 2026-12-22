@@ -113,7 +113,7 @@ class UpdateAssetTool extends Tool
     private function resolveAsset(Request $request): ?Asset
     {
         if ($request->filled('asset_tag')) {
-            return Asset::where('asset_tag', $request->get('asset_tag'))->first();
+            return Asset::whereTag($request->get('asset_tag'))->first();
         }
         if ($request->filled('serial')) {
             return Asset::where('serial', $request->get('serial'))->first();

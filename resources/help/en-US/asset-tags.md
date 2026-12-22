@@ -1,8 +1,28 @@
 # Asset tags
 
-How each tag is made, how it is built when creating an item and how tag types are managed.
+How each tag is made, how it is built when creating an item and how its codes are managed.
 
-## The XX-KKK-PP-TTT format
+## Tags per location: XX-LL-KKK-PP
+
+Each location has its own numbering, so several people can register items at the same time:
+
+| Part | What it is | Example |
+| --- | --- | --- |
+| **XX** | State, two letters. | CA |
+| **LL** | Location inside that state, letters only. | NC |
+| **KKK** | Number of the item at that location. | 001 |
+| **PP** | Item type. | LP (laptop), AP (access point) |
+
+`CA-NC-001-LP` and `CA-SJ-001-AP` can exist at the same time because the location is different. Within one location a number is never repeated, whatever the module or type.
+
+- When creating an item, choose the **state**, the **location** and the **type**. The number fills itself in.
+- If two people save the same number at once, whoever saves second gets the next one and sees a notice.
+- **An item keeps its tag when it moves.** LL says where it was registered; the item page says where it is now.
+- For computers, the operating system has its own field on the item page.
+
+Your installation may still use the previous format, described below. The [asset tag guide](route:guide.asset-tags) shows the one in use.
+
+## Previous format: XX-KKK-PP-TTT
 
 Every inventory item carries a unique tag with four parts:
 
@@ -41,12 +61,35 @@ When creating assets you can add rows to register several units of the same mode
 
 <!-- admin-only -->
 
+## States and locations (XX and LL)
+
+They are managed in **Settings → Asset Tags → States and locations** ([open](route:settings.asset_tag_codes.index)).
+
+- **State**: a name and two letters.
+- **Location**: its state, its name and its letters. Two letters are suggested, but you can use as many as you need. An existing name links that location; a new one creates it.
+- **Change a code**: every tag that uses it is updated. Print those labels again.
+- **Deactivate** a code to stop offering it. A code that tags use cannot be removed.
+
+Then choose **XX-LL-KKK-PP** as the format for new items in **Settings → Asset Tags** ([open](route:settings.asset_tags.index)). Existing tags do not change.
+
+## Moving existing tags
+
+**Settings → Asset Tags → Move to tags per location** ([open](route:settings.asset_tag_migration.index)) updates all tags at once:
+
+1. Check the code suggested for each group of items.
+2. Keep the current numbers, or start again at 001 in each location.
+3. Review the list of current and new tags.
+4. Confirm. A backup is made first, and nothing changes if it fails.
+5. Print the new labels from the same page.
+
+Assignments, history, notes and files do not change. The previous tag of each item can still be searched and scanned.
+
 ## Tag types (PP)
 
 Types are managed in **Settings → Asset Tags → Tag types (PP)** ([open](route:settings.asset_tag_types.index)). There is also a **Manage types** link next to the tag builder.
 
 - **Add** a type: a two-letter code and a name. Rows left blank are ignored when saving.
-- **Choose which types take a suffix** (usually laptops and desktops).
+- **Mark which types are computers** (usually laptops and desktops). They ask for the operating system.
 - **Rename a code**, for example LP → LT: every tag that uses it is updated in every module, and each item keeps the change in its history.
 
 > A type that tags already use cannot be removed. Change its code or name instead.

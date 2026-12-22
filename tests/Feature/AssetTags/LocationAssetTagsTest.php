@@ -1,0 +1,321 @@
+<?php
+
+namespace Tests\Feature\AssetTags;
+
+use App\Models\Accessory;
+use App\Models\Actionlog;
+use App\Models\Asset;
+use App\Models\AssetTagSite;
+use App\Models\AssetTagState;
+use App\Models\Location;
+use App\Models\User;
+use App\Services\AssetTagMigration;
+use App\Services\AssetTagSequence;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Testing\TestResponse;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class LocationAssetTagsTest extends TestCase
+{
+    private function site(string $state, string $code, ?Location $location = null): AssetTagSite
+    {
+        $state = AssetTagState::firstOrCreate(['code' => $state], ['name' => 'State '.$state, 'active' => true]);
+
+        return AssetTagSite::create([
+            'state_id' => $state->id,
+            'code' => $code,
+            'location_id' => ($location ?? Location::factory()->create())->id,
+            'active' => true,
+        ]);
+    }
+
+    private function useLocationTags(): void
+    {
+        $this->settings->set(['asset_tag_format' => AssetTagSequence::FORMAT_LOCATION]);
+    }
+
+    private function createFromForm(array $tags): TestResponse
+    {
+        $template = Asset::factory()->make();
+
+        return $this->post(route('hardware.store'), [
+            'asset_tags' => $tags,
+            'asset_tag_from_builder' => 1,
+            'model_id' => $template->model_id,
+            'status_id' => $template->status_id,
+        ]);
+    }
+
+    private function saveCodes(array $states, array $sites): TestResponse
+    {
+        return $this->actingAs(User::factory()->superuser()->create())
+            ->post(route('settings.asset_tag_codes.save'), ['states' => $states, 'sites' => $sites]);
+    }
+
+    public function test_only_superusers_manage_codes_and_the_migration(): void
+    {
+        $this->actingAs(User::factory()->create());
+        foreach (['settings.asset_tag_codes.index', 'settings.asset_tag_migration.index'] as $route) {
+            $this->get(route($route))->assertForbidden();
+        }
+
+        $this->site('CA', 'NC');
+        $this->actingAs(User::factory()->superuser()->create());
+        foreach (['settings.asset_tag_codes.index', 'settings.asset_tag_migration.index', 'settings.asset_tags.index', 'guide.asset-tags'] as $route) {
+            $this->get(route($route))->assertOk();
+        }
+    }
+
+    public function test_states_and_locations_are_added_in_settings(): void
+    {
+        $existing = Location::factory()->create(['name' => 'Main office']);
+
+        $this->saveCodes(
+            [['code' => 'ca', 'name' => 'California', 'active' => 1]],
+            [
+                ['state' => 'CA', 'code' => 'nc', 'name' => 'Main office', 'active' => 1],
+                ['state' => 'CA', 'code' => 'NORTE', 'name' => 'North branch', 'active' => 1],
+                ['state' => '', 'code' => '', 'name' => '', 'active' => 1],
+            ],
+        )->assertSessionHasNoErrors()->assertRedirect(route('settings.asset_tag_codes.index'));
+
+        $this->assertSame(['CA-NC', 'CA-NORTE'], AssetTagSite::with('state')->orderBy('code')->get()->map->scope()->all());
+        $this->assertSame($existing->id, AssetTagSite::where('code', 'NC')->value('location_id'));
+        $this->assertSame(1, Location::where('name', 'North branch')->count());
+    }
+
+    public function test_codes_only_take_letters(): void
+    {
+        foreach (['N1', 'N-C', 'Ñ', 'N C'] as $code) {
+            $this->saveCodes(
+                [['code' => 'CA', 'name' => 'California', 'active' => 1]],
+                [['state' => 'CA', 'code' => $code, 'name' => 'Main office', 'active' => 1]],
+            )->assertSessionHasErrors('sites.0.code');
+        }
+        foreach (['C1', 'C', 'CAL'] as $code) {
+            $this->saveCodes([['code' => $code, 'name' => 'California', 'active' => 1]], [])->assertSessionHasErrors('states.0.code');
+        }
+
+        $this->assertSame(0, AssetTagState::count());
+    }
+
+    public function test_the_same_location_code_can_only_repeat_in_another_state(): void
+    {
+        $states = [['code' => 'CA', 'name' => 'California', 'active' => 1], ['code' => 'TX', 'name' => 'Texas', 'active' => 1]];
+
+        $this->saveCodes($states, [
+            ['state' => 'CA', 'code' => 'NC', 'name' => 'One', 'active' => 1],
+            ['state' => 'CA', 'code' => 'NC', 'name' => 'Two', 'active' => 1],
+        ])->assertSessionHasErrors('sites.1.code');
+
+        $this->saveCodes($states, [
+            ['state' => 'CA', 'code' => 'NC', 'name' => 'One', 'active' => 1],
+            ['state' => 'TX', 'code' => 'NC', 'name' => 'Two', 'active' => 1],
+        ])->assertSessionHasNoErrors();
+    }
+
+    public function test_changing_codes_updates_the_tags_even_when_two_codes_swap(): void
+    {
+        $nc = $this->site('CA', 'NC');
+        $sj = $this->site('CA', 'SJ');
+        $first = Asset::factory()->create(['asset_tag' => 'CA-NC-001-LP']);
+        $second = Accessory::factory()->create(['asset_tag' => 'CA-SJ-001-HS']);
+        $state = $nc->state;
+
+        $this->saveCodes([['id' => $state->id, 'code' => 'CA', 'name' => 'California', 'active' => 1]], [
+            ['id' => $nc->id, 'state' => 'CA', 'code' => 'SJ', 'name' => $nc->name(), 'active' => 1],
+            ['id' => $sj->id, 'state' => 'CA', 'code' => 'NC', 'name' => $sj->name(), 'active' => 1],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('CA-SJ-001-LP', $first->fresh()->asset_tag);
+        $this->assertSame('CA-NC-001-HS', $second->fresh()->asset_tag);
+        $this->assertSame(['CA-NC-001-LP'], $first->previousTags()->pluck('tag')->all());
+        $this->assertSame('002', AssetTagSequence::next('CA-SJ'));
+        $this->assertSame(1, Actionlog::where('item_type', Asset::class)->where('item_id', $first->id)->where('note', trans('asset-tag-codes.history_note', ['old' => 'CA-NC', 'new' => 'CA-SJ']))->count());
+    }
+
+    public function test_a_code_in_use_cannot_be_removed(): void
+    {
+        $site = $this->site('CA', 'NC');
+        Asset::factory()->create(['asset_tag' => 'CA-NC-001-LP']);
+
+        $this->saveCodes([['id' => $site->state_id, 'code' => 'CA', 'name' => 'California', 'active' => 1]], [
+            ['id' => $site->id, 'state' => 'CA', 'code' => 'NC', 'name' => $site->name(), 'active' => 1, 'remove' => 1],
+        ])->assertSessionHasErrors('sites.0.remove');
+
+        $this->assertModelExists($site);
+        $this->assertSame('NC', $site->fresh()->code);
+    }
+
+    public function test_every_location_has_its_own_numbers(): void
+    {
+        $this->useLocationTags();
+        $this->site('CA', 'NC');
+        $this->site('CA', 'SJ');
+        Asset::factory()->create(['asset_tag' => 'HQ-001-LP-W11']);
+        $this->actingAs(User::factory()->superuser()->create());
+
+        foreach (['CA-NC-001-LP', 'CA-SJ-001-LP'] as $tag) {
+            $this->createFromForm([1 => $tag])->assertSessionHasNoErrors();
+            $this->assertTrue(Asset::where('asset_tag', $tag)->exists());
+        }
+
+        // Two people with the same preview, and a batch of two.
+        $this->createFromForm([1 => 'CA-NC-001-AP', 2 => ''])->assertSessionHasNoErrors()->assertSessionHas('warning');
+        $this->assertSame(['CA-NC-001-LP', 'CA-NC-002-AP', 'CA-NC-003-AP'], Asset::where('asset_tag', 'like', 'CA-NC-%')->orderBy('asset_tag')->pluck('asset_tag')->all());
+    }
+
+    public function test_modules_share_the_numbers_of_a_location(): void
+    {
+        Asset::factory()->create(['asset_tag' => 'CA-NC-001-LP']);
+        Accessory::factory()->create(['asset_tag' => 'CA-SJ-001-HS']);
+
+        try {
+            Accessory::factory()->create(['asset_tag' => 'CA-NC-001-HS']);
+            $this->fail('The repeated number was accepted.');
+        } catch (ValidationException $error) {
+            $this->assertStringContainsString('CA-NC-001-LP', $error->errors()['asset_tag'][0]);
+        }
+    }
+
+    public function test_the_form_offers_the_active_locations(): void
+    {
+        $this->useLocationTags();
+        $superuser = User::factory()->superuser()->create();
+
+        $this->actingAs($superuser)->get(route('hardware.create'))
+            ->assertOk()->assertSee(trans('asset-tags.no_locations'))->assertDontSee('data-tag-builder data-target', false);
+
+        $this->site('CA', 'NC', Location::factory()->create(['name' => 'Main office']));
+        $this->site('CA', 'OLD', Location::factory()->create(['name' => 'Closed office']))->update(['active' => false]);
+        Asset::factory()->create(['asset_tag' => 'CA-NC-007-LP']);
+
+        foreach (['hardware.create', 'accessories.create', 'licenses.create'] as $route) {
+            $this->get(route($route))->assertOk()
+                ->assertSee('Main office')->assertDontSee('Closed office')
+                ->assertSee(e('"next":"008"'), false);
+        }
+
+        $this->createFromForm([1 => 'CA-OLD-001-LP'])->assertSessionHasErrors('asset_tag');
+        $this->createFromForm([1 => 'CA-ZZ-001-LP'])->assertSessionHasErrors('asset_tag');
+    }
+
+    public function test_the_format_needs_a_location_first(): void
+    {
+        $this->actingAs(User::factory()->superuser()->create());
+        $this->post(route('settings.asset_tags.save'), ['asset_tag_format' => 'location'])->assertSessionHasErrors('asset_tag_format');
+
+        $this->site('CA', 'NC');
+        $this->post(route('settings.asset_tags.save'), ['asset_tag_format' => 'location'])->assertSessionHasNoErrors();
+        $this->assertTrue(AssetTagSequence::usesLocations());
+    }
+
+    /**
+     * @return array{0: array<string, int>, 1: array<string, Asset|Accessory>}
+     */
+    private function oldInventory(): array
+    {
+        $north = Location::factory()->create(['name' => 'North']);
+        $south = Location::factory()->create(['name' => 'South']);
+        $items = [
+            'laptop' => Asset::factory()->create(['asset_tag' => 'CA-014-LP-W11', 'rtd_location_id' => $north->id, 'notes' => 'Keep this note', 'serial' => 'SN-14']),
+            'headset' => Accessory::factory()->create(['asset_tag' => 'CA-009-HS', 'location_id' => $north->id]),
+            'camera' => Asset::factory()->create(['asset_tag' => 'CA-020-VC', 'rtd_location_id' => $south->id]),
+            'lost' => Asset::factory()->create(['asset_tag' => 'ZZ-030-LP', 'rtd_location_id' => null, 'location_id' => null]),
+            'deleted' => Asset::factory()->create(['asset_tag' => 'CA-031-LP', 'rtd_location_id' => $north->id]),
+        ];
+        $items['deleted']->delete();
+        $this->site('CA', 'NO', $north);
+        $this->site('CA', 'SO', $south);
+
+        $groups = collect(AssetTagMigration::groups());
+        $this->assertSame(4, $groups->sum('count'));
+        $this->assertNull($groups->firstWhere('prefix', 'ZZ')['suggested']);
+
+        return [$groups->whereNotNull('suggested')->pluck('suggested', 'key')->all(), $items];
+    }
+
+    public function test_the_migration_can_keep_the_numbers(): void
+    {
+        [$assignments, $items] = $this->oldInventory();
+        $plan = AssetTagMigration::plan($assignments, AssetTagMigration::KEEP);
+        $this->assertSame(1, $plan['skipped']);
+
+        $this->assertSame(3, AssetTagMigration::run($assignments, AssetTagMigration::KEEP, $plan['fingerprint'], null));
+
+        $laptop = $items['laptop']->fresh();
+        $this->assertSame('CA-NO-014-LP', $laptop->asset_tag);
+        $this->assertSame('Windows 11', $laptop->operating_system);
+        $this->assertSame('Keep this note', $laptop->notes);
+        $this->assertSame('SN-14', $laptop->serial);
+        $this->assertSame('CA-NO-009-HS', $items['headset']->fresh()->asset_tag);
+        $this->assertSame('CA-SO-020-VC', $items['camera']->fresh()->asset_tag);
+        $this->assertSame('ZZ-030-LP', $items['lost']->fresh()->asset_tag);
+        $this->assertSame('CA-031-LP', Asset::withTrashed()->find($items['deleted']->id)->asset_tag);
+        $this->assertTrue(AssetTagSequence::usesLocations());
+        $this->assertSame('015', AssetTagSequence::next('CA-NO'));
+    }
+
+    public function test_the_migration_can_restart_the_numbers_in_order(): void
+    {
+        [$assignments, $items] = $this->oldInventory();
+        Asset::factory()->create(['asset_tag' => 'CA-SO-001-AP']);
+        $plan = AssetTagMigration::plan($assignments, AssetTagMigration::RESTART);
+
+        AssetTagMigration::run($assignments, AssetTagMigration::RESTART, $plan['fingerprint'], null);
+
+        $this->assertSame('CA-NO-001-HS', $items['headset']->fresh()->asset_tag);
+        $this->assertSame('CA-NO-002-LP', $items['laptop']->fresh()->asset_tag);
+        $this->assertSame('CA-SO-002-VC', $items['camera']->fresh()->asset_tag);
+    }
+
+    public function test_the_migration_stops_when_the_inventory_changed_or_the_backup_fails(): void
+    {
+        [$assignments, $items] = $this->oldInventory();
+        $groups = [];
+        foreach ($assignments as $key => $site) {
+            $groups[] = ['key' => $key, 'site' => $site];
+        }
+        $this->actingAs(User::factory()->superuser()->create());
+        $this->post(route('settings.asset_tag_migration.preview'), ['groups' => $groups, 'numbering' => 'keep'])
+            ->assertOk()->assertSee('CA-014-LP-W11')->assertSee('CA-NO-014-LP');
+        $fingerprint = AssetTagMigration::plan($assignments, 'keep')['fingerprint'];
+
+        Artisan::shouldReceive('call')->twice()->andReturn(1, 0);
+        Artisan::shouldReceive('output')->andReturn('');
+
+        $this->post(route('settings.asset_tag_migration.store'), ['groups' => $groups, 'numbering' => 'keep', 'fingerprint' => $fingerprint])
+            ->assertSessionHas('error', trans('asset-tag-migration.backup_failed'));
+
+        Asset::factory()->create(['asset_tag' => 'CA-040-LP', 'rtd_location_id' => $items['laptop']->rtd_location_id]);
+        $this->post(route('settings.asset_tag_migration.store'), ['groups' => $groups, 'numbering' => 'keep', 'fingerprint' => $fingerprint])
+            ->assertSessionHas('error', trans('asset-tag-migration.changed_meanwhile'));
+
+        $this->assertSame('CA-014-LP-W11', $items['laptop']->fresh()->asset_tag);
+    }
+
+    public function test_an_old_label_still_finds_the_item(): void
+    {
+        [$assignments, $items] = $this->oldInventory();
+        AssetTagMigration::run($assignments, 'keep', AssetTagMigration::plan($assignments, 'keep')['fingerprint'], null);
+        $user = User::factory()->superuser()->create();
+
+        $this->actingAs($user)->get(route('findbytag/hardware', ['any' => 'CA-014-LP-W11']))
+            ->assertRedirect(route('hardware.show', $items['laptop']->id));
+        $this->actingAsForApi($user)->getJson(route('api.assets.index', ['search' => 'CA-014-LP']))
+            ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('rows.0.asset_tag', 'CA-NO-014-LP');
+        $this->actingAsForApi($user)->getJson(route('assets.show.bytag', ['tag' => 'CA-014-LP-W11']))
+            ->assertOk()->assertJsonPath('id', $items['laptop']->id);
+    }
+
+    public function test_the_item_page_shows_the_previous_tag_and_the_operating_system(): void
+    {
+        $asset = Asset::factory()->create(['asset_tag' => 'CA-NC-001-LP', 'operating_system' => 'Windows 11']);
+        $asset->previousTags()->create(['item_type' => Asset::class, 'tag' => 'CA-014-LP-W11']);
+
+        $this->actingAs(User::factory()->superuser()->create())
+            ->get(route('hardware.show', $asset))
+            ->assertOk()->assertSee('CA-014-LP-W11')->assertSee('Windows 11');
+    }
+}

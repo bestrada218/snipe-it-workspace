@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Actionlog;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -74,7 +73,7 @@ final class AssetTagTypes
     {
         $usage = array_fill_keys(self::codes(), 0);
         foreach (AssetTagSequence::MODULE_TABLES as $table) {
-            DB::table($table)->where('asset_tag', 'like', '__-___-__%')->pluck('asset_tag')
+            DB::table($table)->where('asset_tag', 'like', '__-%-%')->pluck('asset_tag')
                 ->each(function (?string $tag) use (&$usage) {
                     $code = self::codeOf($tag);
                     if ($code !== null && array_key_exists($code, $usage)) {
@@ -88,11 +87,7 @@ final class AssetTagTypes
 
     public static function codeOf(?string $tag): ?string
     {
-        if (AssetTagSequence::extract($tag) === null) {
-            return null;
-        }
-
-        return explode('-', strtoupper(trim($tag)))[2];
+        return AssetTagSequence::parse($tag)['type'] ?? null;
     }
 
     /**
@@ -150,34 +145,28 @@ final class AssetTagTypes
      */
     private static function renameInTags(array $renames, ?User $actor): int
     {
-        $changed = 0;
+        $changes = [];
         foreach (AssetTagSequence::MODULE_TABLES as $class => $table) {
-            $rows = DB::table($table)->where('asset_tag', 'like', '__-___-__%')->lockForUpdate()->get(['id', 'asset_tag']);
+            $rows = DB::table($table)->where('asset_tag', 'like', '__-%-%')->lockForUpdate()->get(['id', 'asset_tag']);
             foreach ($rows as $row) {
-                $code = self::codeOf($row->asset_tag);
-                if ($code === null || ! isset($renames[$code])) {
+                $parts = AssetTagSequence::parse($row->asset_tag);
+                if ($parts === null || ! isset($renames[$parts['type']])) {
                     continue;
                 }
 
-                $parts = explode('-', strtoupper(trim($row->asset_tag)));
-                $parts[2] = $renames[$code];
-                $newTag = implode('-', $parts);
-
-                DB::table($table)->where('id', $row->id)->update(['asset_tag' => $newTag, 'updated_at' => now()]);
-
-                $log = new Actionlog;
-                $log->item_type = $class;
-                $log->item_id = $row->id;
-                $log->created_by = $actor?->id;
-                $log->action_date = now();
-                $log->note = trans('asset-tag-types.history_note', ['old' => $code, 'new' => $renames[$code]]);
-                $log->log_meta = json_encode(['asset_tag' => ['old' => $row->asset_tag, 'new' => $newTag]]);
-                $log->logaction('update');
-
-                $changed++;
+                $new = $renames[$parts['type']];
+                $changes[] = [
+                    'class' => $class,
+                    'id' => (int) $row->id,
+                    'old' => $row->asset_tag,
+                    'new' => AssetTagSequence::format(['type' => $new] + $parts),
+                    'note' => trans('asset-tag-types.history_note', ['old' => $parts['type'], 'new' => $new]),
+                ];
             }
         }
 
-        return $changed;
+        AssetTagSequence::retag($changes, $actor);
+
+        return count($changes);
     }
 }

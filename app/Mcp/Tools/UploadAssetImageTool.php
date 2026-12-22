@@ -71,7 +71,7 @@ class UploadAssetImageTool extends Tool
         }
 
         $asset = $request->filled('asset_tag')
-            ? Asset::where('asset_tag', $request->get('asset_tag'))->first()
+            ? Asset::whereTag($request->get('asset_tag'))->first()
             : Asset::find($request->get('id'));
 
         if (! $asset || ! Gate::allows('update', $asset)) {

@@ -222,7 +222,7 @@ class LicenseImporter extends ItemImporter
         }
 
         $checkout_target = $this->item['checkout_target'] ?? null;
-        $asset = $asset_tag !== '' ? Asset::where('asset_tag', $asset_tag)->first() : null;
+        $asset = $asset_tag !== '' ? Asset::whereTag($asset_tag)->first() : null;
 
         if (! $checkout_target && ! $asset) {
             return;

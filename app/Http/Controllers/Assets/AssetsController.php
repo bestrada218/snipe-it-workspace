@@ -312,6 +312,8 @@ class AssetsController extends Controller
                 $asset->company_id = $companyId;
                 $asset->model_id = $request->input('model_id');
                 $asset->order_number = $request->input('order_number');
+                $asset->operating_system = $request->input('operating_system', $asset->operating_system);
+                $asset->operating_system = $request->input('operating_system');
                 $asset->notes = $request->input('notes');
                 $asset->created_by = auth()->id();
                 $asset->status_id = request('status_id');
@@ -773,7 +775,7 @@ class AssetsController extends Controller
         $topsearch = ($request->input('topsearch') == 'true');
 
         // Search for an exact and unique asset tag match
-        $assets = Asset::where('asset_tag', '=', $tag);
+        $assets = Asset::whereTag($tag);
 
         // If not a unique result, redirect to the index view
         if ($assets->count() != 1) {

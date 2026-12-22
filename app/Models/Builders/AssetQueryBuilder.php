@@ -5,6 +5,7 @@ namespace App\Models\Builders;
 use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\AssetShipment;
+use App\Models\AssetTagAlias;
 use App\Models\Company;
 use App\Models\Location;
 use App\Models\Setting;
@@ -21,6 +22,20 @@ use Illuminate\Support\Facades\DB;
  */
 class AssetQueryBuilder extends Builder
 {
+    /**
+     * The asset with this exact tag or, when no asset has it now, the one
+     * that had it before a bulk change: old printed labels keep working.
+     */
+    public function whereTag(?string $tag): self
+    {
+        if (blank($tag) || Asset::withoutGlobalScopes()->where('asset_tag', $tag)->whereNull('deleted_at')->exists()) {
+            return $this->where('assets.asset_tag', $tag);
+        }
+
+        return $this->where(fn (self $query) => $query->where('assets.asset_tag', $tag)
+            ->orWhereIn('assets.id', AssetTagAlias::where('item_type', Asset::class)->where('tag', $tag)->select('item_id')));
+    }
+
     public function hardware(): self
     {
         return $this->where('assets.physical', '=', '1');

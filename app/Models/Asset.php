@@ -239,6 +239,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
         'eol_explicit' => ['nullable', 'boolean'],
         'byod' => ['nullable', 'boolean'],
         'order_number' => ['nullable', 'string', 'max:191'],
+        'operating_system' => ['nullable', 'string', 'max:60'],
         'notes' => ['nullable', 'string', 'max:65535'],
         'assigned_to' => ['nullable', 'integer', 'required_with:assigned_type'],
         // in: list is injected dynamically in getRules() from
@@ -264,6 +265,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
         'model_id',
         'name',
         'notes',
+        'operating_system',
         'order_number',
         'purchase_cost',
         'purchase_date',
@@ -295,6 +297,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
         'name',
         'asset_tag',
         'serial',
+        'operating_system',
         'order_number',
         'purchase_cost',
         'notes',
@@ -315,6 +318,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
      * @var array
      */
     protected $searchableRelations = [
+        'previousTags' => ['tag'],
         'status' => ['name'],
         'supplier' => ['name'],
         'company' => ['name'],

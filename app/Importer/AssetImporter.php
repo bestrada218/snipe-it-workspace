@@ -93,6 +93,7 @@ class AssetImporter extends ItemImporter
         // don't call recordOrderForImportedRow here (that would
         // duplicate).
         $this->setItemFromCsvIfPresent($row, 'order_number');
+        $this->setItemFromCsvIfPresent($row, 'operating_system');
         $this->setItemFromCsvIfPresent($row, 'purchase_cost');
         $this->setItemFromCsvIfPresent($row, 'serial');
 

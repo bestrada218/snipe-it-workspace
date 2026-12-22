@@ -102,6 +102,7 @@ class AssetsController extends Controller
             'last_checkin',
             'notes',
             'expected_checkin',
+            'operating_system',
             'order_number',
             'image',
             'assigned_to',
@@ -602,7 +603,7 @@ class AssetsController extends Controller
     public function showByTag(Request $request, $tag): JsonResponse|array
     {
         $this->authorize('index', Asset::class);
-        $assets = Asset::where('asset_tag', $tag)->with('status')->with('assignedTo');
+        $assets = Asset::whereTag($tag)->with('status')->with('assignedTo');
 
         // Check if they've passed ?deleted=true
         if ($request->input('deleted', 'false') == 'true') {
@@ -1337,7 +1338,7 @@ class AssetsController extends Controller
     public function checkoutByTag(AssetCheckoutRequest $request, $tag): JsonResponse
     {
         // Use the same hardened checkout path as ID-based checkout.
-        if ($asset = Asset::where('asset_tag', $tag)->first()) {
+        if ($asset = Asset::whereTag($tag)->first()) {
             return $this->checkout($request, $asset->id);
         }
 
@@ -1658,7 +1659,7 @@ class AssetsController extends Controller
     private function resolveCheckinAssetFromBody(Request $request, ?string $tag): ?Asset
     {
         if ($tag !== null) {
-            return Asset::where('asset_tag', $tag)->first();
+            return Asset::whereTag($tag)->first();
         }
 
         $settings = Setting::getSettings();
@@ -1670,7 +1671,7 @@ class AssetsController extends Controller
         }
 
         if ($checkin_by_field === 'asset_tag' && $checkin_key) {
-            return Asset::where('asset_tag', '=', trim($checkin_key))->first();
+            return Asset::whereTag(trim($checkin_key))->first();
         }
 
         // Legacy body-based lookup: kept so callers that still send
@@ -1678,7 +1679,7 @@ class AssetsController extends Controller
         // party integrations built against the older API shape) continue
         // to work without change.
         if ($request->filled('asset_tag')) {
-            return Asset::where('asset_tag', '=', $request->input('asset_tag'))->first();
+            return Asset::whereTag($request->input('asset_tag'))->first();
         }
 
         return null;
@@ -1921,7 +1922,7 @@ class AssetsController extends Controller
         }
 
         if ($audit_by_field === 'asset_tag' && $audit_key) {
-            return Asset::where('asset_tag', '=', trim($audit_key))->first();
+            return Asset::whereTag(trim($audit_key))->first();
         }
 
         if ($audit_by_field === '2d_barcode' && $audit_key) {
@@ -1929,7 +1930,7 @@ class AssetsController extends Controller
         }
 
         if ($request->filled('asset_tag')) {
-            return Asset::where('asset_tag', '=', $request->input('asset_tag'))->first();
+            return Asset::whereTag($request->input('asset_tag'))->first();
         }
 
         return null;
@@ -1950,7 +1951,7 @@ class AssetsController extends Controller
 
         // legacy 2D barcode format is /ht/{asset_tag} (non-numeric, URL-encoded)
         if (preg_match('~/ht/([^/?#]+)~', $scanned, $m)) {
-            return Asset::where('asset_tag', '=', urldecode($m[1]))->first();
+            return Asset::whereTag(urldecode($m[1]))->first();
         }
 
         // If the user has configured a custom 2D barcode prefix, strip it off
@@ -1961,7 +1962,7 @@ class AssetsController extends Controller
 
         return match ($settings->label2_2d_target) {
             'plain_asset_id' => ctype_digit($value) ? Asset::find((int) $value) : null,
-            'plain_asset_tag' => Asset::where('asset_tag', '=', $value)->first(),
+            'plain_asset_tag' => Asset::whereTag($value)->first(),
             'plain_serial_number' => Asset::where('serial', '=', $value)->first(),
             default => null,
         };

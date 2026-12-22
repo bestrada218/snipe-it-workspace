@@ -26,6 +26,8 @@ use App\Models\Statuslabel;
 use App\Models\User;
 use App\Notifications\MailTest;
 use App\Rules\CssColor;
+use App\Services\AssetTagCodes;
+use App\Services\AssetTagSequence;
 use App\Services\Backups\CloudBackupSettings;
 use App\Traits\LocksLongRunningOperation;
 use Illuminate\Contracts\View\View;
@@ -738,6 +740,14 @@ class SettingsController extends Controller
         $setting->zerofill_count = $request->input('zerofill_count');
         $setting->next_auto_tag_base = $request->input('next_auto_tag_base');
 
+        if ($request->has('asset_tag_format')) {
+            $request->validate(['asset_tag_format' => [Rule::in([AssetTagSequence::FORMAT_GLOBAL, AssetTagSequence::FORMAT_LOCATION])]]);
+            if ($request->input('asset_tag_format') === AssetTagSequence::FORMAT_LOCATION && AssetTagCodes::offered()->isEmpty()) {
+                return redirect()->back()->withInput()->withErrors(['asset_tag_format' => trans('asset-tag-codes.add_one_first')]);
+            }
+            $setting->asset_tag_format = $request->input('asset_tag_format');
+        }
+
         if ($setting->save()) {
             return redirect()->route('settings.index')
                 ->with('success', trans('admin/settings/message.update.success'));
@@ -887,7 +897,7 @@ class SettingsController extends Controller
 
             $redirect = redirect()->route('settings.labels.index')
                 ->with('success', trans('admin/settings/message.update.success'));
-           
+
             if ($request->orphanedTemplate) {
                 $redirect->with('warning-unescaped', trans(
                     'admin/settings/general.label_template_orphaned'

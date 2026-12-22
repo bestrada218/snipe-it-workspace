@@ -3,10 +3,14 @@
 namespace App\Services;
 
 use App\Models\Accessory;
+use App\Models\Actionlog;
 use App\Models\Asset;
+use App\Models\AssetTagSite;
 use App\Models\Component;
 use App\Models\Consumable;
 use App\Models\License;
+use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
@@ -14,9 +18,15 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The KKK part of an asset tag (XX-KKK-PP[-TTT]) identifies one piece across
- * the whole inventory. Each number in use is reserved in asset_tag_sequences,
- * whose unique index rejects a second record with the same number.
+ * The KKK part of an asset tag. There are two formats, chosen in Settings >
+ * Asset Tags, and tags of both can live together:
+ *
+ * - XX-KKK-PP[-TTT] ("global"): one numbering for the whole inventory.
+ * - XX-LL-KKK-PP ("location"): one numbering per state and location (XX-LL).
+ *
+ * Each number in use is reserved in asset_tag_sequences together with its
+ * scope: '' for the global numbering, 'XX-LL' for a location. The unique index
+ * on both rejects a second record with the same number, in any module.
  */
 final class AssetTagSequence
 {
@@ -34,19 +44,73 @@ final class AssetTagSequence
     /** Common TTT suffixes from the tag guide. */
     public const SUFFIXES = ['W11', 'MAC', 'LNX'];
 
-    private const PATTERN = '/^[A-Z0-9]{2}-(\d{3})-[A-Z0-9]{2}(?:-[A-Z0-9]{3})?$/iD';
+    public const FORMAT_GLOBAL = 'global';
+
+    public const FORMAT_LOCATION = 'location';
+
+    private const GLOBAL_PATTERN = '/^([A-Z0-9]{2})-(\d{3})-([A-Z0-9]{2})(?:-([A-Z0-9]{3}))?$/D';
+
+    /** LL is always letters, so it can never be read as a KKK number. */
+    private const LOCATION_PATTERN = '/^([A-Z]{2})-([A-Z]+)-(\d{3,4})-([A-Z0-9]{2})$/D';
+
+    /**
+     * @return array{scope: string, prefix: string, site: ?string, sequence: int, type: string, suffix: ?string}|null
+     */
+    public static function parse(?string $tag): ?array
+    {
+        $tag = strtoupper(trim((string) $tag));
+
+        if (preg_match(self::GLOBAL_PATTERN, $tag, $parts)) {
+            return ['scope' => '', 'prefix' => $parts[1], 'site' => null, 'sequence' => (int) $parts[2], 'type' => $parts[3], 'suffix' => $parts[4] ?? null];
+        }
+
+        if (preg_match(self::LOCATION_PATTERN, $tag, $parts)) {
+            return ['scope' => $parts[1].'-'.$parts[2], 'prefix' => $parts[1], 'site' => $parts[2], 'sequence' => (int) $parts[3], 'type' => $parts[4], 'suffix' => null];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array{prefix: string, site: ?string, sequence: int, type: string, suffix: ?string, scope?: string}  $parts
+     */
+    public static function format(array $parts): string
+    {
+        return implode('-', array_filter([
+            $parts['prefix'], $parts['site'], sprintf('%03d', $parts['sequence']), $parts['type'], $parts['suffix'],
+        ], fn (?string $part) => $part !== null));
+    }
 
     public static function extract(?string $tag): ?int
     {
-        return $tag !== null && preg_match(self::PATTERN, trim($tag), $parts) ? (int) $parts[1] : null;
+        return self::parse($tag)['sequence'] ?? null;
     }
 
-    public static function next(): ?string
+    public static function usesLocations(): bool
+    {
+        return Setting::getSettings()?->asset_tag_format === self::FORMAT_LOCATION;
+    }
+
+    /**
+     * Whether the create forms can offer the tag builder: a free global
+     * number, or at least one location with a code.
+     */
+    public static function builderAvailable(): bool
+    {
+        return self::usesLocations() ? AssetTagCodes::offered()->isNotEmpty() : self::next() !== null;
+    }
+
+    public static function next(string $scope = ''): ?string
     {
         // Deleted and archived records keep their number, so it is never reused.
-        $highest = (int) DB::table('asset_tag_sequences')->max('sequence');
+        $highest = (int) DB::table('asset_tag_sequences')->where('scope', $scope)->max('sequence');
 
-        return $highest < 999 ? sprintf('%03d', $highest + 1) : null;
+        return $highest < self::limit($scope) ? sprintf('%03d', $highest + 1) : null;
+    }
+
+    private static function limit(string $scope): int
+    {
+        return $scope === '' ? 999 : 9999;
     }
 
     /**
@@ -79,36 +143,46 @@ final class AssetTagSequence
      */
     public static function assertAvailable(Model $model): void
     {
-        $sequence = self::extract($model->asset_tag);
-        if ($sequence === null) {
+        $parts = self::parse($model->asset_tag);
+        if ($parts === null) {
             return;
         }
 
         // Tags from the builder: a known type (Settings > Asset Tags > Tag
-        // types), with a suffix only on the types that allow one.
+        // types), with a suffix only on the types that allow one, and a
+        // location that is still offered.
         if (self::assignsFreeNumber() && $model->isDirty('asset_tag')) {
-            $parts = explode('-', strtoupper(trim($model->asset_tag)));
-            if (! in_array($parts[2], AssetTagTypes::codes(), true)) {
+            if (! in_array($parts['type'], AssetTagTypes::codes(), true)) {
                 throw ValidationException::withMessages([
-                    'asset_tag' => trans('asset-tag-types.unknown_code', ['code' => $parts[2]]),
+                    'asset_tag' => trans('asset-tag-types.unknown_code', ['code' => $parts['type']]),
                 ]);
             }
-            if (isset($parts[3]) && ! in_array($parts[2], AssetTagTypes::suffixCodes(), true)) {
+            if ($parts['site'] !== null && ! AssetTagCodes::offered()->contains(fn (AssetTagSite $site) => $site->scope() === $parts['scope'])) {
+                throw ValidationException::withMessages([
+                    'asset_tag' => trans('asset-tag-codes.unknown_site', ['code' => $parts['scope']]),
+                ]);
+            }
+            if ($parts['suffix'] !== null && ! in_array($parts['type'], AssetTagTypes::suffixCodes(), true)) {
                 throw ValidationException::withMessages([
                     'asset_tag' => trans('asset-tags.suffix_only_computers', ['codes' => implode(', ', AssetTagTypes::suffixCodes())]),
                 ]);
             }
         }
 
-        $holder = DB::table('asset_tag_sequences')->where('sequence', $sequence)->first();
+        $holder = self::holder($parts['scope'], $parts['sequence']);
         if ($holder && ! self::isHeldBy($holder, $model)) {
             // A tag built with the tag builder only previews the next number;
             // if someone saved first, the new record takes the next free one.
             if (! $model->exists && self::takeNextFree($model)) {
                 return;
             }
-            self::taken($sequence, $holder);
+            self::taken($parts['sequence'], $holder);
         }
+    }
+
+    private static function holder(string $scope, int $sequence): ?object
+    {
+        return DB::table('asset_tag_sequences')->where('scope', $scope)->where('sequence', $sequence)->first();
     }
 
     /**
@@ -127,15 +201,15 @@ final class AssetTagSequence
      */
     public static function takeNextFree(Model $model): bool
     {
-        $previous = self::extract($model->asset_tag);
-        $next = self::next();
+        $previous = self::parse($model->asset_tag);
+        $next = $previous === null ? null : self::next($previous['scope']);
         if ($previous === null || $next === null || ! self::assignsFreeNumber()) {
             return false;
         }
 
         $model->asset_tag = self::withSequence($model->asset_tag, (int) $next);
         session()->flash('warning', trans('asset-tags.sequence_reassigned', [
-            'previous' => sprintf('%03d', $previous),
+            'previous' => sprintf('%03d', $previous['sequence']),
             'tag' => $model->asset_tag,
         ]));
 
@@ -153,17 +227,18 @@ final class AssetTagSequence
     public static function numberBatch(array $tags): array
     {
         $first = (string) reset($tags);
-        $start = self::extract($first);
-        if ($start === null) {
+        $parts = self::parse($first);
+        if ($parts === null) {
             return $tags;
         }
 
+        ['scope' => $scope, 'sequence' => $start] = $parts;
         $last = $start + count($tags) - 1;
-        if (DB::table('asset_tag_sequences')->whereBetween('sequence', [$start, $last])->exists()) {
-            $start = (int) (self::next() ?? 1000);
+        if (DB::table('asset_tag_sequences')->where('scope', $scope)->whereBetween('sequence', [$start, $last])->exists()) {
+            $start = (int) (self::next($scope) ?? self::limit($scope) + 1);
             $last = $start + count($tags) - 1;
         }
-        if ($last > 999) {
+        if ($last > self::limit($scope)) {
             throw ValidationException::withMessages(['asset_tags.1' => trans('asset-tags.sequence_exhausted')]);
         }
 
@@ -176,10 +251,9 @@ final class AssetTagSequence
 
     public static function withSequence(string $tag, int $sequence): string
     {
-        $parts = explode('-', strtoupper(trim($tag)));
-        $parts[1] = sprintf('%03d', $sequence);
+        $parts = self::parse($tag);
 
-        return implode('-', $parts);
+        return $parts === null ? $tag : self::format(['sequence' => $sequence] + $parts);
     }
 
     /**
@@ -187,28 +261,75 @@ final class AssetTagSequence
      */
     public static function reserve(Model $model): void
     {
-        $sequence = self::extract($model->asset_tag);
+        $parts = self::parse($model->asset_tag);
         $key = ['item_type' => $model::class, 'item_id' => $model->getKey()];
 
-        if ($sequence === null) {
+        if ($parts === null) {
             DB::table('asset_tag_sequences')->where($key)->delete();
 
             return;
         }
 
         try {
-            DB::table('asset_tag_sequences')->updateOrInsert($key, ['sequence' => $sequence, 'updated_at' => now(), 'created_at' => now()]);
+            DB::table('asset_tag_sequences')->updateOrInsert($key, ['scope' => $parts['scope'], 'sequence' => $parts['sequence'], 'updated_at' => now(), 'created_at' => now()]);
         } catch (UniqueConstraintViolationException) {
             // Someone else claimed the number between the check and the write.
-            self::taken($sequence, DB::table('asset_tag_sequences')->where('sequence', $sequence)->first());
+            self::taken($parts['sequence'], self::holder($parts['scope'], $parts['sequence']));
+        }
+    }
+
+    /**
+     * Changes many tags at once (a renamed code, or the move to per-location
+     * tags) without loading the models. Every change keeps the old tag as an
+     * alias and is written to the item's history. Works when tags swap
+     * numbers or codes among themselves. Call it inside a transaction.
+     *
+     * @param  list<array{class: class-string<Model>, id: int, old: string, new: string, note: string, values?: array<string, mixed>}>  $changes
+     */
+    public static function retag(array $changes, ?User $actor): void
+    {
+        $now = now();
+
+        foreach (array_chunk($changes, 500) as $chunk) {
+            foreach (collect($chunk)->groupBy('class') as $class => $rows) {
+                DB::table('asset_tag_sequences')->where('item_type', $class)->whereIn('item_id', $rows->pluck('id'))->delete();
+            }
+        }
+
+        foreach (array_chunk($changes, 500) as $chunk) {
+            $sequences = [];
+            $aliases = [];
+            foreach ($chunk as $change) {
+                DB::table(self::MODULE_TABLES[$change['class']])->where('id', $change['id'])
+                    ->update(['asset_tag' => $change['new'], 'updated_at' => $now] + ($change['values'] ?? []));
+
+                $parts = self::parse($change['new']);
+                if ($parts !== null) {
+                    $sequences[] = ['scope' => $parts['scope'], 'sequence' => $parts['sequence'], 'item_type' => $change['class'], 'item_id' => $change['id'], 'created_at' => $now, 'updated_at' => $now];
+                }
+                $aliases[] = ['item_type' => $change['class'], 'item_id' => $change['id'], 'tag' => $change['old'], 'created_at' => $now];
+
+                $log = new Actionlog;
+                $log->item_type = $change['class'];
+                $log->item_id = $change['id'];
+                $log->created_by = $actor?->id;
+                $log->action_date = $now;
+                $log->note = $change['note'];
+                $log->log_meta = json_encode(['asset_tag' => ['old' => $change['old'], 'new' => $change['new']]]);
+                $log->logaction('update');
+            }
+
+            // Repeated numbers from old data were never reserved twice.
+            DB::table('asset_tag_sequences')->insertOrIgnore($sequences);
+            DB::table('asset_tag_aliases')->insert($aliases);
         }
     }
 
     /**
      * Numbers used by more than one record, read from the module tables
-     * themselves (deleted records included).
+     * themselves (deleted records included). Keyed by '017' or 'XX-LL-017'.
      *
-     * @return Collection<int, Collection<int, array{type: string, id: int, tag: string, deleted: bool}>>
+     * @return Collection<string, Collection<int, array{type: string, id: int, tag: string, deleted: bool}>>
      */
     public static function duplicates(): Collection
     {
@@ -216,9 +337,10 @@ final class AssetTagSequence
         foreach (self::MODULE_TABLES as $class => $table) {
             DB::table($table)->whereNotNull('asset_tag')->orderBy('id')->get(['id', 'asset_tag', 'deleted_at'])
                 ->each(function ($row) use ($all, $class) {
-                    $sequence = self::extract($row->asset_tag);
-                    if ($sequence !== null) {
-                        $all->push(['sequence' => $sequence, 'type' => class_basename($class), 'id' => (int) $row->id, 'tag' => $row->asset_tag, 'deleted' => $row->deleted_at !== null]);
+                    $parts = self::parse($row->asset_tag);
+                    if ($parts !== null) {
+                        $number = ltrim($parts['scope'].'-'.sprintf('%03d', $parts['sequence']), '-');
+                        $all->push(['sequence' => $number, 'type' => class_basename($class), 'id' => (int) $row->id, 'tag' => $row->asset_tag, 'deleted' => $row->deleted_at !== null]);
                     }
                 });
         }

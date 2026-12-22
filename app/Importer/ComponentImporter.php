@@ -143,7 +143,7 @@ class ComponentImporter extends ItemImporter
             }
 
             // If we have an asset tag, checkout to that asset.
-            if (! empty($this->item['asset_tag']) && ($asset = Asset::where('asset_tag', $this->item['asset_tag'])->first())) {
+            if (! empty($this->item['asset_tag']) && ($asset = Asset::whereTag($this->item['asset_tag'])->first())) {
                 if (! $component->canCheckoutTo($asset)) {
                     $this->log(trans('general.error_checkout_company_mismatch', [
                         'item' => trans('general.component').' "'.$component->name.'"',

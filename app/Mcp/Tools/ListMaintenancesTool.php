@@ -82,7 +82,7 @@ class ListMaintenancesTool extends Tool
         }
 
         if ($request->filled('asset_tag')) {
-            $asset = Asset::where('asset_tag', $request->get('asset_tag'))->first();
+            $asset = Asset::whereTag($request->get('asset_tag'))->first();
             if (! $asset) {
                 return Response::make(Response::error(trans('mcp.asset_not_found')));
             }

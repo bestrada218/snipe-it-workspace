@@ -167,6 +167,18 @@
                                     {{ Helper::formatCurrencyOutput($asset->getDepreciatedValue() )}}
                                 </x-data-row>
 
+                                @if ($asset->previousTags->isNotEmpty())
+                                    <x-data-row :label="trans('asset-tags.previous_tag')">
+                                        {{ $asset->previousTags->pluck('tag')->reverse()->unique()->implode(', ') }}
+                                    </x-data-row>
+                                @endif
+
+                                @if ($asset->operating_system)
+                                    <x-data-row :label="trans('asset-tag-migration.operating_system')" copy_what="operating_system">
+                                        {{ $asset->operating_system }}
+                                    </x-data-row>
+                                @endif
+
                                 <x-data-row :label="trans('general.last_audit')" copy_what="audit_date">
                                     @if ((isset($audit_log)) && ($audit_log->created_at))
                                         {!! $asset->checkInvalidNextAuditDate() ? '<i class="fas fa-exclamation-triangle text-orange" aria-hidden="true"></i>' : '' !!}

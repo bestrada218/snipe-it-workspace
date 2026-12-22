@@ -2,8 +2,10 @@
 
 namespace App\Models\Traits;
 
+use App\Models\AssetTagAlias;
 use App\Services\AssetTagSequence;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -22,6 +24,16 @@ trait ReservesAssetTagSequence
     public static function bootReservesAssetTagSequence(): void
     {
         static::saving(fn ($model) => AssetTagSequence::assertAvailable($model));
+    }
+
+    /**
+     * Tags this record had before a bulk change.
+     *
+     * @return HasMany<AssetTagAlias, $this>
+     */
+    public function previousTags(): HasMany
+    {
+        return $this->hasMany(AssetTagAlias::class, 'item_id')->where('asset_tag_aliases.item_type', static::class);
     }
 
     /**

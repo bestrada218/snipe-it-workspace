@@ -132,7 +132,7 @@ class AssetAdditionalTags extends Component
     {
         // The tag builder is in use: followFirstTag() numbers the rows, now or
         // once the first tag is built. The final numbers are settled on save.
-        if (AssetTagSequence::next() !== null) {
+        if (AssetTagSequence::builderAvailable()) {
             return '';
         }
 
@@ -157,7 +157,7 @@ class AssetAdditionalTags extends Component
     public function render(): View
     {
         return view('livewire.asset-additional-tags', [
-            'usesBuilder' => AssetTagSequence::next() !== null,
+            'usesBuilder' => AssetTagSequence::builderAvailable(),
         ]);
     }
 }
