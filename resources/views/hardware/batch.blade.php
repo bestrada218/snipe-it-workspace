@@ -14,7 +14,7 @@
             @if ($sites === [])
                 <p class="text-warning">{{ trans('asset-batch.no_sites') }}
                     @can('superuser')
-                        <a href="{{ route('settings.asset_tag_codes.index') }}">{{ trans('asset-tags.manage_locations') }}</a>
+                        <a href="{{ route('locations.index') }}">{{ trans('asset-tags.manage_locations') }}</a>
                     @endcan
                 </p>
             @else

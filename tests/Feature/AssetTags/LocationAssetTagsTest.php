@@ -5,12 +5,12 @@ namespace Tests\Feature\AssetTags;
 use App\Models\Accessory;
 use App\Models\Actionlog;
 use App\Models\Asset;
-use App\Models\AssetTagSite;
-use App\Models\AssetTagState;
 use App\Models\Location;
 use App\Models\User;
+use App\Services\AssetTagCodes;
 use App\Services\AssetTagMigration;
 use App\Services\AssetTagSequence;
+use App\Services\AssetTagSite;
 use App\Services\AssetTagTypes;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -22,14 +22,11 @@ class LocationAssetTagsTest extends TestCase
 {
     private function site(string $state, string $code, ?Location $location = null): AssetTagSite
     {
-        $state = AssetTagState::firstOrCreate(['code' => $state], ['name' => 'State '.$state, 'active' => true]);
+        $around = Location::where('tag_code', $state)->first() ?? Location::factory()->create(['name' => 'State '.$state, 'tag_code' => $state]);
+        $location ??= Location::factory()->create();
+        $location->forceFill(['parent_id' => $around->id, 'tag_code' => $code])->save();
 
-        return AssetTagSite::create([
-            'state_id' => $state->id,
-            'code' => $code,
-            'location_id' => ($location ?? Location::factory()->create())->id,
-            'active' => true,
-        ]);
+        return AssetTagCodes::sites()->get($location->id);
     }
 
     private function useLocationTags(): void
@@ -49,92 +46,99 @@ class LocationAssetTagsTest extends TestCase
         ]);
     }
 
-    private function saveCodes(array $states, array $sites): TestResponse
+    /**
+     * @param  array<string, mixed>  $changes
+     */
+    private function saveInForm(?Location $location, array $changes): TestResponse
     {
-        return $this->actingAs(User::factory()->superuser()->create())
-            ->post(route('settings.asset_tag_codes.save'), ['states' => $states, 'sites' => $sites]);
+        $location = $location?->fresh();
+        $form = $changes + ['name' => $location?->name, 'parent_id' => $location?->parent_id, 'tag_code' => $location?->tag_code, 'tag_code_active' => 1];
+        $this->actingAs(User::factory()->superuser()->create());
+
+        return $location
+            ? $this->put(route('locations.update', $location), $form)
+            : $this->post(route('locations.store'), $form);
     }
 
-    public function test_only_superusers_manage_codes_and_the_migration(): void
+    public function test_only_superusers_change_codes_and_migrate(): void
     {
-        $this->actingAs(User::factory()->create());
-        foreach (['settings.asset_tag_codes.index', 'settings.asset_tag_migration.index'] as $route) {
-            $this->get(route($route))->assertForbidden();
-        }
+        $site = $this->site('CA', 'NC');
+        $editor = User::factory()->viewLocations()->editLocations()->create();
+        $this->actingAs($editor);
+        $this->get(route('settings.asset_tag_migration.index'))->assertForbidden();
+        $this->get(route('locations.edit', $site->id))->assertOk()->assertSee('CA-NC')->assertDontSee('name="tag_code"', false);
+        $this->put(route('locations.update', $site->id), ['name' => 'New name', 'parent_id' => $site->location->parent_id, 'tag_code' => 'XX'])->assertSessionHasNoErrors();
+        $this->assertSame(['New name', 'NC'], [Location::find($site->id)->name, Location::find($site->id)->tag_code]);
 
-        $this->site('CA', 'NC');
         $this->actingAs(User::factory()->superuser()->create());
-        foreach (['settings.asset_tag_codes.index', 'settings.asset_tag_migration.index', 'settings.asset_tags.index', 'guide.asset-tags'] as $route) {
+        foreach (['settings.asset_tag_migration.index', 'settings.asset_tags.index', 'guide.asset-tags', 'locations.index', 'locations.create'] as $route) {
             $this->get(route($route))->assertOk();
         }
+        $this->get(route('locations.edit', $site->id))->assertOk()->assertSee('name="tag_code"', false);
+        $this->get(route('clone/location', $site->id))->assertOk()->assertSee('name="tag_code" value=""', false);
     }
 
-    public function test_states_and_locations_are_added_in_settings(): void
+    public function test_codes_belong_to_the_locations_of_the_system(): void
     {
-        $existing = Location::factory()->create(['name' => 'Main office']);
+        $country = Location::factory()->create(['name' => 'USA']);
+        $state = Location::factory()->create(['name' => 'California', 'parent_id' => $country->id]);
 
-        $this->saveCodes(
-            [['code' => 'ca', 'name' => 'California', 'active' => 1]],
-            [
-                ['state' => 'CA', 'code' => 'nc', 'name' => 'Main office', 'active' => 1],
-                ['state' => 'CA', 'code' => 'NORTE', 'name' => 'North branch', 'active' => 1],
-                ['state' => '', 'code' => '', 'name' => '', 'active' => 1],
-            ],
-        )->assertSessionHasNoErrors()->assertRedirect(route('settings.asset_tag_codes.index'));
+        $this->saveInForm($state, ['tag_code' => 'ca'])->assertSessionHasNoErrors();
+        $this->saveInForm(null, ['name' => 'Main office', 'parent_id' => $state->id, 'tag_code' => 'NORTE'])->assertSessionHasNoErrors();
+        $this->saveInForm(null, ['name' => 'Floor 2', 'parent_id' => $state->id])->assertSessionHasNoErrors();
 
-        $this->assertSame(['CA-NC', 'CA-NORTE'], AssetTagSite::with('state')->orderBy('code')->get()->map->prefix()->all());
-        $this->assertSame($existing->id, AssetTagSite::where('code', 'NC')->value('location_id'));
-        $this->assertSame(1, Location::where('name', 'North branch')->count());
+        $office = Location::firstWhere('name', 'Main office');
+        $this->assertEquals([$state->id => 'CA', $office->id => 'CA-NORTE'], AssetTagCodes::prefixes());
+        // The name and the code are two different things.
+        $this->saveInForm($state, ['name' => 'West region'])->assertSessionHasNoErrors();
+        $this->assertSame(['West region', 'CA'], [$state->fresh()->name, $state->fresh()->tag_code]);
+
+        $rows = collect($this->actingAsForApi(User::factory()->superuser()->create())->getJson(route('api.locations.index'))->json('rows'));
+        $this->assertSame('CA-NORTE', $rows->firstWhere('id', $office->id)['tag_code']);
+        $this->assertNull($rows->firstWhere('id', $country->id)['tag_code']);
     }
 
-    public function test_codes_only_take_letters(): void
+    public function test_codes_only_take_letters_and_a_state_two(): void
     {
+        $state = Location::factory()->create(['tag_code' => 'CA']);
+        $office = Location::factory()->create(['parent_id' => $state->id]);
+
         foreach (['N1', 'N-C', 'Ñ', 'N C'] as $code) {
-            $this->saveCodes(
-                [['code' => 'CA', 'name' => 'California', 'active' => 1]],
-                [['state' => 'CA', 'code' => $code, 'name' => 'Main office', 'active' => 1]],
-            )->assertSessionHasErrors('sites.0.code');
+            $this->saveInForm($office, ['tag_code' => $code])->assertSessionHasErrors('tag_code');
         }
-        foreach (['C1', 'C', 'CAL'] as $code) {
-            $this->saveCodes([['code' => $code, 'name' => 'California', 'active' => 1]], [])->assertSessionHasErrors('states.0.code');
+        foreach (['C', 'CAL'] as $code) {
+            $this->saveInForm($state, ['tag_code' => $code])->assertSessionHasErrors('tag_code');
         }
 
-        $this->assertSame(0, AssetTagState::count());
+        $this->assertSame([$state->id => 'CA'], AssetTagCodes::prefixes());
     }
 
     public function test_the_same_location_code_can_only_repeat_in_another_state(): void
     {
-        $states = [['code' => 'CA', 'name' => 'California', 'active' => 1], ['code' => 'TX', 'name' => 'Texas', 'active' => 1]];
+        $california = $this->site('CA', 'NC')->location;
+        $texas = Location::factory()->create(['name' => 'Texas', 'tag_code' => 'TX']);
 
-        $this->saveCodes($states, [
-            ['state' => 'CA', 'code' => 'NC', 'name' => 'One', 'active' => 1],
-            ['state' => 'CA', 'code' => 'NC', 'name' => 'Two', 'active' => 1],
-        ])->assertSessionHasErrors('sites.1.code');
-
-        $this->saveCodes($states, [
-            ['state' => 'CA', 'code' => 'NC', 'name' => 'One', 'active' => 1],
-            ['state' => 'TX', 'code' => 'NC', 'name' => 'Two', 'active' => 1],
-        ])->assertSessionHasNoErrors();
+        $this->saveInForm(null, ['name' => 'Two', 'parent_id' => $california->parent_id, 'tag_code' => 'NC'])->assertSessionHasErrors('tag_code');
+        $this->assertFalse(Location::where('name', 'Two')->exists());
+        $this->saveInForm(null, ['name' => 'Two', 'parent_id' => $texas->id, 'tag_code' => 'NC'])->assertSessionHasNoErrors();
     }
 
-    public function test_changing_codes_updates_the_tags_even_when_two_codes_swap(): void
+    public function test_changing_a_code_updates_its_tags(): void
     {
         $nc = $this->site('CA', 'NC');
         $sj = $this->site('CA', 'SJ');
         $first = Asset::factory()->create(['asset_tag' => 'CA-NC-LP-001']);
         $second = Accessory::factory()->create(['asset_tag' => 'CA-SJ-HS-001']);
-        $state = $nc->state;
 
-        $this->saveCodes([['id' => $state->id, 'code' => 'CA', 'name' => 'California', 'active' => 1]], [
-            ['id' => $nc->id, 'state' => 'CA', 'code' => 'SJ', 'name' => $nc->name(), 'active' => 1],
-            ['id' => $sj->id, 'state' => 'CA', 'code' => 'NC', 'name' => $sj->name(), 'active' => 1],
-        ])->assertSessionHasNoErrors();
+        $this->saveInForm($nc->location, ['tag_code' => 'NO'])->assertSessionHasNoErrors();
+        $this->assertSame(['CA-NO-LP-001', 'CA-SJ-HS-001'], [$first->fresh()->asset_tag, $second->fresh()->asset_tag]);
+        $this->assertSame(1, Actionlog::where('item_type', Asset::class)->where('item_id', $first->id)->where('note', trans('asset-tag-codes.history_note', ['old' => 'CA-NC', 'new' => 'CA-NO']))->count());
 
-        $this->assertSame('CA-SJ-LP-001', $first->fresh()->asset_tag);
-        $this->assertSame('CA-NC-HS-001', $second->fresh()->asset_tag);
-        $this->assertSame(['CA-NC-LP-001'], $first->previousTags()->pluck('tag')->all());
-        $this->assertSame('002', AssetTagSequence::next('CA-SJ-LP'));
-        $this->assertSame(1, Actionlog::where('item_type', Asset::class)->where('item_id', $first->id)->where('note', trans('asset-tag-codes.history_note', ['old' => 'CA-NC', 'new' => 'CA-SJ']))->count());
+        // The code of a state starts the tags of everything inside it.
+        $this->saveInForm(Location::find($sj->location->parent_id), ['tag_code' => 'CF'])->assertSessionHasNoErrors();
+        $this->assertSame(['CF-NO-LP-001', 'CF-SJ-HS-001'], [$first->fresh()->asset_tag, $second->fresh()->asset_tag]);
+        $this->assertSame(['CA-NC-LP-001', 'CA-NO-LP-001'], $first->previousTags()->orderBy('id')->pluck('tag')->all());
+        $this->assertSame('002', AssetTagSequence::next('CF-NO-LP'));
     }
 
     public function test_a_code_in_use_cannot_be_removed(): void
@@ -142,12 +146,57 @@ class LocationAssetTagsTest extends TestCase
         $site = $this->site('CA', 'NC');
         Asset::factory()->create(['asset_tag' => 'CA-NC-LP-001']);
 
-        $this->saveCodes([['id' => $site->state_id, 'code' => 'CA', 'name' => 'California', 'active' => 1]], [
-            ['id' => $site->id, 'state' => 'CA', 'code' => 'NC', 'name' => $site->name(), 'active' => 1, 'remove' => 1],
-        ])->assertSessionHasErrors('sites.0.remove');
+        $this->saveInForm($site->location, ['tag_code' => ''])->assertSessionHasErrors('tag_code');
+        // Without its state it would become one.
+        $this->saveInForm(Location::find($site->location->parent_id), ['tag_code' => ''])->assertSessionHasErrors('tag_code');
+        $this->assertSame('CA-NC', AssetTagCodes::prefixes()[$site->id]);
 
-        $this->assertModelExists($site);
-        $this->assertSame('NC', $site->fresh()->code);
+        $this->saveInForm($site->location, ['tag_code_active' => 0])->assertSessionHasNoErrors();
+        $this->assertTrue(AssetTagCodes::offered()->isEmpty());
+    }
+
+    public function test_moving_a_location_to_another_state_updates_its_tags(): void
+    {
+        $site = $this->site('CA', 'NC');
+        $texas = Location::factory()->create(['name' => 'Texas', 'tag_code' => 'TX']);
+        $floor = Location::factory()->create(['parent_id' => $site->id]);
+        $asset = Asset::factory()->create(['asset_tag' => 'CA-NC-LP-001']);
+
+        // Only a superadministrator, and only through the form.
+        $this->actingAs(User::factory()->viewLocations()->editLocations()->create())
+            ->put(route('locations.update', $site->id), ['name' => $site->name(), 'parent_id' => $texas->id])->assertSessionHasErrors('parent_id');
+        $this->assertSame('CA-NC-LP-001', $asset->fresh()->asset_tag);
+        // A place without a code moves freely.
+        $this->put(route('locations.update', $floor->id), ['name' => 'Floor', 'parent_id' => $texas->id])->assertSessionHasNoErrors();
+
+        $this->saveInForm($site->location, ['parent_id' => $texas->id])->assertSessionHasNoErrors();
+        $this->assertSame('TX-NC-LP-001', $asset->fresh()->asset_tag);
+    }
+
+    public function test_the_update_keeps_every_location_and_moves_the_codes_to_them(): void
+    {
+        $migration = require database_path('migrations/2026_12_21_150000_add_tag_codes_to_locations.php');
+        $country = Location::factory()->create(['name' => 'USA']);
+        $california = Location::factory()->create(['name' => 'CA', 'parent_id' => $country->id]);
+        $office = Location::factory()->create(['name' => 'Main office', 'parent_id' => $california->id]);
+        $loose = Location::factory()->create(['name' => 'San Jose']);
+        $asset = Asset::factory()->create(['location_id' => $office->id, 'rtd_location_id' => $office->id]);
+        $before = DB::table('locations')->orderBy('id')->get(['id', 'name', 'deleted_at'])->all();
+        $states = [(object) ['id' => 1, 'code' => 'CA', 'name' => 'California', 'active' => 1], (object) ['id' => 2, 'code' => 'TX', 'name' => 'Texas', 'active' => 1]];
+        $sites = [
+            (object) ['state_id' => 1, 'code' => 'MO', 'location_id' => $office->id, 'active' => 1],
+            (object) ['state_id' => 1, 'code' => 'SJ', 'location_id' => $loose->id, 'active' => 0],
+        ];
+
+        (fn () => $this->moveLists(collect($states), collect($sites)))->call($migration);
+
+        $this->assertEquals($before, DB::table('locations')->whereIn('id', array_column($before, 'id'))->orderBy('id')->get(['id', 'name', 'deleted_at'])->all());
+        $this->assertSame([$country->id, $california->id, $california->id], [$california->fresh()->parent_id, $office->fresh()->parent_id, $loose->fresh()->parent_id]);
+        $this->assertSame($office->id, (int) $asset->fresh()->location_id);
+        $texas = Location::firstWhere('name', 'Texas');
+        $this->assertSame($country->id, $texas->parent_id);
+        $this->assertEqualsCanonicalizing(['CA', 'CA-MO', 'CA-SJ', 'TX'], array_values(AssetTagCodes::prefixes()));
+        $this->assertSame(['CA-MO'], AssetTagCodes::offered()->map->prefix()->all());
     }
 
     public function test_every_type_has_its_own_numbers_at_each_location(): void
@@ -190,7 +239,8 @@ class LocationAssetTagsTest extends TestCase
             ->assertOk()->assertSee(trans('asset-tags.no_locations'))->assertDontSee('data-tag-builder data-target', false);
 
         $this->site('CA', 'NC', Location::factory()->create(['name' => 'Main office']));
-        $this->site('CA', 'OLD', Location::factory()->create(['name' => 'Closed office']))->update(['active' => false]);
+        $this->site('CA', 'OLD', Location::factory()->create(['name' => 'Closed office']));
+        Location::where('tag_code', 'OLD')->update(['tag_code_active' => false]);
         Asset::factory()->create(['asset_tag' => 'CA-NC-LP-007']);
 
         foreach (['hardware.create', 'accessories.create', 'licenses.create'] as $route) {
@@ -338,7 +388,7 @@ class LocationAssetTagsTest extends TestCase
         // The new format is explained even before the installation uses it.
         $this->actingAs($superuser)->get(route('guide.asset-tags'))->assertOk()
             ->assertSeeInOrder(['XX-LL-PP-KKK', trans('asset-tags.steps_title'), 'XX-KKK-PP[-TTT]'])
-            ->assertSee(route('settings.asset_tag_codes.index'))
+            ->assertSee(trans('asset-tags.step_codes_action'))
             ->assertDontSee('href="'.route('settings.asset_tag_migration.index').'"', false);
 
         $this->site('CA', 'NC');

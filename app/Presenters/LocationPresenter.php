@@ -52,6 +52,14 @@ class LocationPresenter extends Presenter
                 'visible' => true,
                 'formatter' => $hierarchy ? 'locationHierarchyNameFormatter' : 'locationsLinkFormatter',
             ], [
+                'field' => 'tag_code',
+                'scope' => 'col',
+                'searchable' => false,
+                'sortable' => false,
+                'switchable' => true,
+                'title' => trans('asset-tag-codes.column'),
+                'visible' => true,
+            ], [
                 'field' => 'image',
                 'scope' => 'col',
                 'searchable' => false,

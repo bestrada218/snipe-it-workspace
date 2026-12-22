@@ -13,7 +13,7 @@
             @if ($sites->isEmpty())
                 <p class="text-warning">{{ trans('asset-csv.no_sites') }}
                     @can('superuser')
-                        <a href="{{ route('settings.asset_tag_codes.index') }}">{{ trans('asset-tags.manage_locations') }}</a>
+                        <a href="{{ route('locations.index') }}">{{ trans('asset-tags.manage_locations') }}</a>
                     @endcan
                 </p>
             @else
@@ -58,7 +58,7 @@
                 <h2 class="tag-codes-heading">{{ trans('asset-csv.codes_title') }}</h2>
                 <p>
                     @foreach ($sites as $site)
-                        <span class="csv-code"><code>{{ $site->state->code }}</code> <code>{{ $site->code }}</code> {{ $site->name() }}</span>
+                        <span class="csv-code"><code>{{ $site->stateCode }}</code> <code>{{ $site->code }}</code> {{ $site->name() }}</span>
                     @endforeach
                 </p>
                 <p>

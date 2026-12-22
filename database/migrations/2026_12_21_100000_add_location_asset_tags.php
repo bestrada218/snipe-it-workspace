@@ -15,24 +15,6 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('asset_tag_states', function (Blueprint $table): void {
-            $table->id();
-            $table->char('code', 2)->unique();
-            $table->string('name', 60);
-            $table->boolean('active')->default(true);
-            $table->timestamps();
-        });
-
-        Schema::create('asset_tag_sites', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('state_id');
-            $table->string('code', 100);
-            $table->unsignedInteger('location_id')->index();
-            $table->boolean('active')->default(true);
-            $table->timestamps();
-            $table->unique(['state_id', 'code']);
-        });
-
         // Tags an item had before, so an old printed label still finds it.
         Schema::create('asset_tag_aliases', function (Blueprint $table): void {
             $table->id();
@@ -92,7 +74,5 @@ return new class extends Migration
         });
 
         Schema::dropIfExists('asset_tag_aliases');
-        Schema::dropIfExists('asset_tag_sites');
-        Schema::dropIfExists('asset_tag_states');
     }
 };

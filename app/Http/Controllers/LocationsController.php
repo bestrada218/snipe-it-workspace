@@ -16,6 +16,7 @@ use App\Models\Consumable;
 use App\Models\Location;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\AssetTagCodes;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -142,7 +143,8 @@ class LocationsController extends Controller
             $location = $request->handleImages($location);
         }
 
-        if ($location->save()) {
+        $this->fillTagCode($request, $location);
+        if (AssetTagCodes::saveLocation($location, $request->user()) !== null) {
             return redirect()->route('locations.index')->with('success', trans('admin/locations/message.create.success'));
         }
 
@@ -225,11 +227,32 @@ class LocationsController extends Controller
 
         $location = $request->handleImages($location);
 
-        if ($location->save()) {
-            return redirect()->route('locations.index')->with('success', trans('admin/locations/message.update.success'));
+        // Only superadministrators change what asset tags start with.
+        $this->fillTagCode($request, $location);
+        $changedTags = $request->user()->isSuperUser()
+            ? AssetTagCodes::saveLocation($location, $request->user())
+            : ($location->save() ? 0 : null);
+        if ($changedTags !== null) {
+            return redirect()->route('locations.index')->with('success', trans('admin/locations/message.update.success')
+                .($changedTags > 0 ? ' '.trans_choice('asset-tag-codes.tags_changed', $changedTags, ['count' => $changedTags]) : ''));
         }
 
         return redirect()->back()->withInput()->withInput()->withErrors($location->getErrors());
+    }
+
+    private function fillTagCode(Request $request, Location $location): void
+    {
+        if (! $request->has('tag_code') || ! $request->user()->isSuperUser()) {
+            return;
+        }
+
+        $request->merge(['tag_code' => strtoupper(trim((string) $request->input('tag_code')))]);
+        $request->validate(
+            ['tag_code' => ['nullable', 'max:100', 'regex:'.AssetTagCodes::SITE_PATTERN]],
+            ['tag_code.regex' => trans('asset-tag-codes.site_code_rule')],
+        );
+        $location->tag_code = $request->input('tag_code') ?: null;
+        $location->tag_code_active = $location->tag_code === null || $request->boolean('tag_code_active', true);
     }
 
     /**
@@ -385,6 +408,8 @@ class LocationsController extends Controller
         $this->authorize('clone', $location_to_clone);
 
         $location = clone $location_to_clone;
+        // Each location starts its tags with its own code.
+        $location->tag_code = null;
 
         // unset these values
         $location->id = null;

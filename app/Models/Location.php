@@ -12,6 +12,7 @@ use App\Models\Traits\Loggable;
 use App\Models\Traits\Searchable;
 use App\Presenters\LocationPresenter;
 use App\Presenters\Presentable;
+use App\Services\AssetTagCodes;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -62,6 +63,7 @@ class Location extends SnipeModel implements Importable
         'company_id' => 'integer',
         'is_storage' => 'boolean',
         'is_external' => 'boolean',
+        'tag_code_active' => 'boolean',
     ];
 
     /**
@@ -189,6 +191,8 @@ class Location extends SnipeModel implements Importable
      */
     protected static function booted(): void
     {
+        static::saving(fn (self $location) => AssetTagCodes::guardMove($location));
+
         static::forceDeleted(function (self $location) {
             if ($location->image) {
                 try {

@@ -63,12 +63,13 @@ Al crear activos puedes agregar filas para registrar varias unidades del mismo m
 
 ## Estados y ubicaciones (XX y LL)
 
-Se administran en **Configuraciones → Placas de activos → Estados y ubicaciones** ([abrir](route:settings.asset_tag_codes.index)).
+Son las ubicaciones del sistema: hay un solo árbol, en [Ubicaciones](route:locations.index). El nombre de una ubicación y su código para placas son dos campos distintos, y cambiar uno no afecta al otro. Los superadministradores ponen el código en el formulario de cada ubicación:
 
-- **Estado**: un nombre y dos letras.
-- **Ubicación**: su estado, su nombre y sus letras. Se sugieren dos, pero puedes usar las que necesites. Un nombre existente enlaza esa ubicación; uno nuevo la crea.
-- **Cambiar un código**: se actualizan todas las placas que lo usan. Vuelve a imprimir esas etiquetas.
-- **Desactivar** un código hace que deje de ofrecerse. Un código que usan algunas placas no se puede quitar.
+- **Estado (XX)**: la ubicación más externa que tiene código. Dos letras, por ejemplo CA.
+- **Ubicación (LL)**: una ubicación con código dentro de ese estado. Sugerimos dos letras, pero puedes usar las que necesites.
+- **Sin código**, una ubicación es solo un lugar, como un país, un piso o una sala.
+- **Cambiar un código**, o pasar la ubicación a otro estado: se actualizan todas las placas que lo usan. Vuelve a imprimir esas etiquetas.
+- **Dejar de ofrecer** un código lo deja fuera de los elementos nuevos. Un código que usan algunas placas no se puede quitar.
 
 Después elige **XX-LL-PP-KKK** como formato para los elementos nuevos en **Configuraciones → Placas de activos** ([abrir](route:settings.asset_tags.index)). Las placas existentes no cambian, pero la elección es definitiva: después ningún elemento puede recibir una placa en el formato anterior.
 

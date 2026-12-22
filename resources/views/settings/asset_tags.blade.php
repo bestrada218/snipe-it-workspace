@@ -114,7 +114,7 @@
                 />
                 <div class="form-group">
                     <div class="col-md-9 col-md-offset-3">
-                        <p><a href="{{ route('settings.asset_tag_codes.index') }}">{{ trans('asset-tag-codes.title') }} →</a></p>
+                        <p><a href="{{ route('locations.index') }}">{{ trans('asset-tag-codes.title') }} →</a></p>
                         <p><a href="{{ route('settings.asset_tag_types.index') }}">{{ trans('asset-tag-types.title') }} →</a></p>
                         @if (! $perLocation || \App\Services\AssetTagMigration::pendingCount() > 0)
                             <p><a href="{{ route('settings.asset_tag_migration.index') }}">{{ trans('asset-tag-migration.title') }} →</a></p>

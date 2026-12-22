@@ -4,13 +4,13 @@ namespace Tests\Feature\Assets\Ui;
 
 use App\Models\Asset;
 use App\Models\AssetModel;
-use App\Models\AssetTagSite;
-use App\Models\AssetTagState;
 use App\Models\CustomField;
 use App\Models\CustomFieldset;
 use App\Models\Location;
 use App\Models\Statuslabel;
 use App\Models\User;
+use App\Services\AssetTagCodes;
+use App\Services\AssetTagSite;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -19,9 +19,11 @@ class FixedAssetBatchTest extends TestCase
 {
     private function site(string $code, array $location = []): AssetTagSite
     {
-        $state = AssetTagState::firstOrCreate(['code' => 'CA'], ['name' => 'California', 'active' => true]);
+        $state = Location::where('tag_code', 'CA')->first() ?? Location::factory()->create(['name' => 'California', 'tag_code' => 'CA']);
 
-        return AssetTagSite::create(['state_id' => $state->id, 'code' => $code, 'location_id' => Location::factory()->create($location)->id, 'active' => true]);
+        $created = Location::factory()->create($location + ['parent_id' => $state->id, 'tag_code' => $code]);
+
+        return AssetTagCodes::sites()->get($created->id);
     }
 
     private function add(AssetTagSite $site, array $rows): TestResponse

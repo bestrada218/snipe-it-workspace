@@ -91,6 +91,8 @@
                     id="parent_id_location_select"
                 />
 
+                @include('locations.tag-code')
+
                 <x-input.user-select
                     :label="trans('admin/users/table.manager')"
                     name="manager_id"

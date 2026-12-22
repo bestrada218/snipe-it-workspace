@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Asset;
 use App\Models\AssetModel;
-use App\Models\AssetTagSite;
 use App\Models\Category;
 use App\Models\Location;
 use App\Models\Statuslabel;
@@ -80,7 +79,7 @@ final class FixedAssetBatch
                 $asset->forceFill([
                     'name' => $types[$type],
                     'asset_tag' => AssetTagSequence::format([
-                        'prefix' => $site->state->code,
+                        'prefix' => $site->stateCode,
                         'site' => $perLocation ? $site->code : null,
                         'sequence' => $next[$scope]++,
                         'type' => $type,

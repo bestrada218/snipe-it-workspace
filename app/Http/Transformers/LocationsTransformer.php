@@ -7,6 +7,7 @@ use App\Helpers\Helper;
 use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
 use App\Models\Location;
+use App\Services\AssetTagCodes;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
@@ -16,8 +17,10 @@ class LocationsTransformer
     public function transformLocations(Collection $locations, $total, array $hierarchyDepths = [])
     {
         $array = [];
+        $tagCodes = AssetTagCodes::prefixes();
         foreach ($locations as $location) {
             $row = self::transformLocation($location);
+            $row['tag_code'] = isset($tagCodes[$location->id]) ? e($tagCodes[$location->id]) : null;
             if (isset($hierarchyDepths[$location->id])) {
                 $row['hierarchy_depth'] = $hierarchyDepths[$location->id];
             }

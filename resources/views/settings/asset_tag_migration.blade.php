@@ -18,7 +18,7 @@
             @if ($groups === [])
                 <p>{{ trans('asset-tag-migration.nothing_left') }}</p>
             @elseif ($sites->isEmpty())
-                <p><a class="btn btn-theme" href="{{ route('settings.asset_tag_codes.index') }}">{{ trans('asset-tag-migration.no_sites') }}</a></p>
+                <p><a class="btn btn-theme" href="{{ route('locations.index') }}">{{ trans('asset-tag-migration.no_sites') }}</a></p>
             @else
                 <form method="POST" action="{{ route('settings.asset_tag_migration.preview') }}">
                     @csrf

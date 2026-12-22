@@ -4,13 +4,13 @@ namespace Tests\Feature\Assets\Ui;
 
 use App\Models\Asset;
 use App\Models\AssetModel;
-use App\Models\AssetTagSite;
-use App\Models\AssetTagState;
 use App\Models\Location;
 use App\Models\Manufacturer;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\AssetCsvImport;
+use App\Services\AssetTagCodes;
+use App\Services\AssetTagSite;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -27,8 +27,9 @@ class AssetCsvImportTest extends TestCase
         parent::setUp();
         Storage::fake();
         $this->settings->set(['asset_tag_format' => 'location']);
-        $state = AssetTagState::create(['code' => 'CA', 'name' => 'California', 'active' => true]);
-        $this->site = AssetTagSite::create(['state_id' => $state->id, 'code' => 'NC', 'location_id' => Location::factory()->create(['name' => 'North office'])->id, 'active' => true]);
+        $state = Location::factory()->create(['name' => 'California', 'tag_code' => 'CA']);
+        $office = Location::factory()->create(['name' => 'North office', 'parent_id' => $state->id, 'tag_code' => 'NC']);
+        $this->site = AssetTagCodes::sites()->get($office->id);
         $this->actingAs(User::factory()->superuser()->create());
     }
 

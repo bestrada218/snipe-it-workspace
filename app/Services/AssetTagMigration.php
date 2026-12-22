@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Accessory;
 use App\Models\Asset;
-use App\Models\AssetTagSite;
 use App\Models\Component;
 use App\Models\Consumable;
 use App\Models\License;
@@ -136,12 +135,12 @@ final class AssetTagMigration
             $visited[$locationId] = true;
             $here = $sites->where('location_id', $locationId);
             if ($here->isNotEmpty()) {
-                return $here->first(fn (AssetTagSite $site) => $site->state->code === $prefix) ?? $here->first();
+                return $here->first(fn (AssetTagSite $site) => $site->stateCode === $prefix) ?? $here->first();
             }
             $locationId = $locations->get($locationId)?->parent_id;
         }
 
-        $inState = $sites->filter(fn (AssetTagSite $site) => $site->state->code === $prefix);
+        $inState = $sites->filter(fn (AssetTagSite $site) => $site->stateCode === $prefix);
 
         return $inState->count() === 1 ? $inState->first() : null;
     }
@@ -190,7 +189,7 @@ final class AssetTagMigration
                     'id' => $item['id'],
                     'old' => $item['tag'],
                     'new' => AssetTagSequence::format([
-                        'prefix' => $site->state->code,
+                        'prefix' => $site->stateCode,
                         'site' => $site->code,
                         'sequence' => $sequence,
                         'type' => $item['parts']['type'],

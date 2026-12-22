@@ -2,8 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\AssetTagSite;
-use App\Models\AssetTagState;
 use App\Models\Location;
 use App\Models\LocationGroupScope;
 use App\Models\User;
@@ -13,8 +11,10 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The XX (state) and LL (location) codes of XX-LL-PP-KKK tags, managed in
- * Settings > Asset Tags > States and locations.
+ * The XX (state) and LL (location) codes of XX-LL-PP-KKK tags. They are the
+ * tag_code of the locations: the outermost location with a code is the state,
+ * and the ones with a code inside it are its locations. They are set in the form
+ * of each location.
  */
 final class AssetTagCodes
 {
@@ -23,6 +23,66 @@ final class AssetTagCodes
 
     /** Any number of letters. Two are suggested, not required. */
     public const SITE_PATTERN = '/^[A-Z]+$/D';
+
+    private static bool $saving = false;
+
+    /**
+     * @return Collection<int, Location>
+     */
+    public static function locations(): Collection
+    {
+        return Location::withoutGlobalScopes()->whereNull('deleted_at')->orderBy('name')
+            ->get(['id', 'name', 'parent_id', 'company_id', 'currency', 'is_storage', 'tag_code', 'tag_code_active', 'deleted_at'])->keyBy('id');
+    }
+
+    /**
+     * The state a location is in, or null when no location around it has a code.
+     *
+     * @param  Collection<int, Location>  $locations
+     */
+    private static function stateOf(Location $location, Collection $locations): ?Location
+    {
+        $state = null;
+        $visited = [$location->id => true];
+        $around = $locations->get($location->parent_id);
+        while ($around !== null && ! isset($visited[$around->id])) {
+            $visited[$around->id] = true;
+            $state = $around->tag_code !== null ? $around : $state;
+            $around = $locations->get($around->parent_id);
+        }
+
+        return $state;
+    }
+
+    /**
+     * Locations that number their own tags, inactive ones included.
+     *
+     * @param  Collection<int, Location>|null  $locations
+     * @return Collection<int, AssetTagSite>
+     */
+    public static function sites(?Collection $locations = null): Collection
+    {
+        $locations ??= self::locations();
+
+        return $locations->filter(fn (Location $location) => $location->tag_code !== null)
+            ->map(fn (Location $location) => ($state = self::stateOf($location, $locations)) ? new AssetTagSite($location, $state) : null)
+            ->filter();
+    }
+
+    /**
+     * XX or XX-LL of each location with a code.
+     *
+     * @return array<int, string>
+     */
+    public static function prefixes(): array
+    {
+        $locations = self::locations();
+
+        return array_replace(
+            $locations->whereNotNull('tag_code')->map(fn (Location $location) => $location->tag_code)->all(),
+            self::sites($locations)->map(fn (AssetTagSite $site) => $site->prefix())->all(),
+        );
+    }
 
     /**
      * Sites the current person can create items for: active, in an active
@@ -34,13 +94,9 @@ final class AssetTagCodes
     {
         $allowed = LocationGroupScope::allowedIds(LocationGroupScope::currentUser());
 
-        return AssetTagSite::with(['state', 'location'])
-            ->where('active', true)
-            ->whereHas('state', fn ($state) => $state->where('active', true))
-            ->when($allowed !== null, fn ($sites) => $sites->whereIn('location_id', $allowed))
-            ->get()
-            ->filter(fn (AssetTagSite $site) => $site->location !== null && $site->location->deleted_at === null)
-            ->sortBy(fn (AssetTagSite $site) => $site->state->name.' '.$site->name(), SORT_NATURAL | SORT_FLAG_CASE)
+        return self::sites()
+            ->filter(fn (AssetTagSite $site) => $site->active && ($allowed === null || in_array($site->id, $allowed, true)))
+            ->sortBy(fn (AssetTagSite $site) => $site->stateName.' '.$site->name(), SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
     }
 
@@ -61,8 +117,8 @@ final class AssetTagCodes
 
         return self::offered()->map(fn (AssetTagSite $site) => [
             'id' => $site->id,
-            'state' => $site->state->code,
-            'state_name' => $site->state->name,
+            'state' => $site->stateCode,
+            'state_name' => $site->stateName,
             'code' => $site->code,
             'name' => $site->name(),
             'location_id' => $site->location_id,
@@ -79,117 +135,117 @@ final class AssetTagCodes
     {
         return DB::table('asset_tag_sequences')->where('scope', '!=', '')
             ->groupBy('scope')->selectRaw('scope, COUNT(*) AS total')->pluck('total', 'scope')
-            ->groupBy(fn ($total, string $scope) => Str::beforeLast($scope, '-'))
+            ->groupBy(fn ($total, string $scope) => Str::beforeLast($scope, '-'), true)
             ->map(fn (Collection $totals) => (int) $totals->sum())->all();
     }
 
     /**
-     * Saves both lists. A changed code is applied to every tag that uses it.
-     * Codes in use cannot be removed, only deactivated.
-     *
-     * @param  list<array{id: ?int, code: string, name: string, active: bool, remove: bool}>  $states
-     * @param  list<array{id: ?int, state: string, code: string, name: string, active: bool, remove: bool}>  $sites  "state" is the code the state has in $states
-     * @return int Number of tags that changed
+     * Saving hook of locations. Moving one to another state changes the start
+     * of its tags, so when tags use it that is only done with saveLocation(),
+     * which updates them. A restored location cannot bring back a code that is
+     * taken.
      */
-    public static function save(array $states, array $sites, ?User $actor): int
+    public static function guardMove(Location $location): void
     {
-        return DB::transaction(function () use ($states, $sites, $actor): int {
-            $usage = self::usage();
-            $savedStates = AssetTagState::lockForUpdate()->get()->keyBy('id');
-            $savedSites = AssetTagSite::with('state')->lockForUpdate()->get()->keyBy('id');
-            $prefixes = $savedSites->map(fn (AssetTagSite $site) => $site->prefix());
+        if (self::$saving || ! $location->exists || ! $location->isDirty(['parent_id', 'deleted_at'])) {
+            return;
+        }
 
-            foreach ($sites as $index => $row) {
-                $site = $savedSites->get($row['id']);
-                if ($row['remove'] && $site) {
-                    $count = $usage[$prefixes[$site->id]] ?? 0;
-                    if ($count > 0) {
-                        throw ValidationException::withMessages(["sites.$index.remove" => trans('asset-tag-codes.in_use', ['code' => $prefixes[$site->id], 'count' => $count])]);
-                    }
-                    $site->delete();
-                }
+        $locations = self::locations();
+        $before = self::sites($locations)->map(fn (AssetTagSite $site) => $site->prefix());
+        $moved = $location->replicate()->forceFill(['id' => $location->id]);
+        $moved->tag_code = $locations->get($location->id)->tag_code ?? $location->getRawOriginal('tag_code');
+        $locations = $locations->put($location->id, $moved);
+        $after = self::sites($locations);
+
+        $usage = self::usage();
+        foreach ($before as $id => $prefix) {
+            if (($usage[$prefix] ?? 0) > 0 && $after->get($id)?->prefix() !== $prefix) {
+                throw ValidationException::withMessages(['parent_id' => trans('asset-tag-codes.superuser_moves', [
+                    'name' => $locations->get($id)->name, 'code' => $prefix, 'count' => $usage[$prefix],
+                ])]);
             }
-
-            // Codes can trade places in one save, so they are parked first.
-            foreach ($savedStates->only(array_filter(array_column($states, 'id'))) as $state) {
-                DB::table('asset_tag_states')->where('id', $state->id)->update(['code' => sprintf('%02d', $state->id % 100)]);
-            }
-            foreach ($savedSites->only(array_filter(array_column($sites, 'id'))) as $site) {
-                DB::table('asset_tag_sites')->where('id', $site->id)->update(['code' => '#'.$site->id]);
-            }
-
-            $stateIds = [];
-            foreach ($states as $index => $row) {
-                $state = $savedStates->get($row['id']);
-                if ($row['remove']) {
-                    if ($state && AssetTagSite::where('state_id', $state->id)->exists()) {
-                        throw ValidationException::withMessages(["states.$index.remove" => trans('asset-tag-codes.state_has_sites', ['code' => $state->code])]);
-                    }
-                    $state?->delete();
-
-                    continue;
-                }
-
-                $state ??= new AssetTagState;
-                $state->fill(['name' => $row['name'], 'active' => $row['active']]);
-                $state->code = $row['code'];
-                $state->save();
-                // Not dirty when unchanged, but the row was parked above.
-                DB::table('asset_tag_states')->where('id', $state->id)->update(['code' => $row['code']]);
-                $stateIds[$row['code']] = $state->id;
-            }
-
-            $renames = [];
-            foreach ($sites as $index => $row) {
-                if ($row['remove']) {
-                    continue;
-                }
-                $stateId = $stateIds[$row['state']] ?? throw ValidationException::withMessages(["sites.$index.state" => trans('asset-tag-codes.choose_state')]);
-
-                $site = $savedSites->get($row['id']) ?? new AssetTagSite;
-                $site->fill([
-                    'state_id' => $stateId,
-                    'location_id' => self::locationFor($row['name'], $site, $index),
-                    'active' => $row['active'],
-                ]);
-                $site->code = $row['code'];
-                $site->save();
-                DB::table('asset_tag_sites')->where('id', $site->id)->update(['code' => $row['code']]);
-
-                $prefix = $row['state'].'-'.$row['code'];
-                if (isset($prefixes[$site->id]) && $prefixes[$site->id] !== $prefix) {
-                    $renames[$prefixes[$site->id]] = $prefix;
-                }
-            }
-
-            return $renames === [] ? 0 : self::renameInTags($renames, $actor);
-        });
+        }
+        self::rejectRepeated($locations, 'parent_id');
     }
 
     /**
-     * The name is the location's own name: an existing location is linked, a
-     * new name on a saved row renames its location, and otherwise the
-     * location is created.
+     * Saves a location whose code or place may have changed. The tags that
+     * start with its old code are updated, in every module. A code in use
+     * cannot be removed, only deactivated.
+     *
+     * @return int|null Number of tags that changed, or null when the location is not valid
      */
-    private static function locationFor(string $name, AssetTagSite $site, int $index): int
+    public static function saveLocation(Location $location, ?User $actor): ?int
     {
-        $current = $site->exists ? Location::find($site->location_id) : null;
-        if ($current && mb_strtolower($current->name) === mb_strtolower($name)) {
-            return $current->id;
-        }
+        self::$saving = true;
 
-        $match = Location::where('name', $name)->orderBy('id')->first();
-        if ($match) {
-            return $match->id;
-        }
+        try {
+            return DB::transaction(function () use ($location, $actor): ?int {
+                Location::withoutGlobalScopes()->lockForUpdate()->pluck('id');
+                $before = self::sites();
+                if (! $location->save()) {
+                    return null;
+                }
 
-        $location = $current ?? new Location;
-        $location->name = $name;
-        if (! $location->save()) {
-            throw ValidationException::withMessages(["sites.$index.name" => $location->getErrors()->all()]);
-        }
+                $locations = self::locations();
+                $after = self::sites($locations);
+                foreach ($locations->whereNotNull('tag_code') as $id => $coded) {
+                    if (! $after->has($id) && ! preg_match(self::STATE_PATTERN, $coded->tag_code)) {
+                        throw ValidationException::withMessages(['tag_code' => trans('asset-tag-codes.state_code_rule', ['name' => $coded->name])]);
+                    }
+                }
+                self::rejectRepeated($locations, 'tag_code');
 
-        return $location->id;
+                $usage = self::usage();
+                $renames = [];
+                foreach ($before as $id => $site) {
+                    $old = $site->prefix();
+                    $new = $after->get($id)?->prefix();
+                    if ($new === $old || ($usage[$old] ?? 0) === 0) {
+                        continue;
+                    }
+                    if ($new === null) {
+                        throw ValidationException::withMessages(['tag_code' => trans('asset-tag-codes.in_use', ['code' => $old, 'count' => $usage[$old]])]);
+                    }
+                    $renames[$old] = $new;
+                }
+
+                return $renames === [] ? 0 : self::renameInTags($renames, $actor);
+            });
+        } finally {
+            self::$saving = false;
+        }
+    }
+
+    /**
+     * Tags that start with the code of this location or of the ones inside it.
+     */
+    public static function tagsUnder(Location $location): int
+    {
+        $prefix = self::prefixes()[$location->id] ?? null;
+
+        return $prefix === null ? 0 : array_sum(array_filter(
+            self::usage(),
+            fn (string $used) => $used === $prefix || str_starts_with($used, $prefix.'-'),
+            ARRAY_FILTER_USE_KEY,
+        ));
+    }
+
+    /**
+     * @param  Collection<int, Location>  $locations
+     */
+    private static function rejectRepeated(Collection $locations, string $field): void
+    {
+        $sites = self::sites($locations);
+        $seen = [];
+        foreach ($locations->whereNotNull('tag_code') as $id => $location) {
+            $prefix = $sites->get($id)?->prefix() ?? $location->tag_code;
+            if (isset($seen[$prefix])) {
+                throw ValidationException::withMessages([$field => trans('asset-tag-codes.repeated_code', ['code' => $prefix, 'names' => $seen[$prefix].', '.$location->name])]);
+            }
+            $seen[$prefix] = $location->name;
+        }
     }
 
     /**

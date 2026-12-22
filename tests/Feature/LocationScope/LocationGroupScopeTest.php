@@ -4,13 +4,13 @@ namespace Tests\Feature\LocationScope;
 
 use App\Models\Asset;
 use App\Models\AssetModel;
-use App\Models\AssetTagSite;
-use App\Models\AssetTagState;
 use App\Models\Group;
 use App\Models\License;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\AssetCsvImport;
+use App\Services\AssetTagCodes;
+use App\Services\AssetTagSite;
 use Database\Factories\UserFactory;
 use Tests\TestCase;
 
@@ -209,7 +209,7 @@ class LocationGroupScopeTest extends TestCase
 
         $this->actingAs($user)->get(route('hardware.create'))->assertOk()->assertSee($this->northFloor->name)->assertDontSee($this->south->name);
         $this->get(route('guide.asset-tags'))->assertOk()->assertSee('CA-NO')->assertDontSee('CA-SO');
-        foreach (['settings.asset_tag_codes.index', 'settings.asset_tag_migration.index', 'settings.asset_tags.index'] as $page) {
+        foreach (['settings.asset_tag_migration.index', 'settings.asset_tags.index'] as $page) {
             $this->get(route($page))->assertForbidden();
         }
     }
@@ -217,9 +217,11 @@ class LocationGroupScopeTest extends TestCase
     private function tagSite(string $code, Location $location): AssetTagSite
     {
         $this->settings->set(['asset_tag_format' => 'location']);
-        $state = AssetTagState::firstOrCreate(['code' => 'CA'], ['name' => 'California', 'active' => true]);
+        $state = Location::where('tag_code', 'CA')->first() ?? Location::factory()->create(['name' => 'California', 'tag_code' => 'CA']);
+        Location::whereKey($location->parent_id ?? $location->id)->update(['parent_id' => $state->id]);
+        $location->forceFill(['tag_code' => $code])->saveQuietly();
 
-        return AssetTagSite::create(['state_id' => $state->id, 'code' => $code, 'location_id' => $location->id, 'active' => true]);
+        return AssetTagCodes::sites()->get($location->id);
     }
 
     private function scopedUser(UserFactory $factory, Location $root, bool $livesAtRoot = true): User

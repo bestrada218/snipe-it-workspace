@@ -8,7 +8,7 @@ Locations can be organized in a hierarchy, such as **region → site → warehou
 
 The tree is used in several places:
 
-- The **XX** part of the [asset tag](help:asset-tags) is the parent location, usually the state.
+- [Asset tags](help:asset-tags) start with the codes of a state and of a location inside it. Each location has a field for its code, apart from its name.
 - For internal storage in [returns](help:returns), choose an eligible location at the deepest level.
 - A group limited to a location also sees the locations under it.
 

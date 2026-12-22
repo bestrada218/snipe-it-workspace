@@ -4296,3 +4296,9 @@ body.workspace-ui,
 .workspace-ui .is-completing select:required + .select2-container .select2-selection {
     border-inline-end: 1px solid var(--workspace-border) !important;
 }
+
+/* The code a location gives to its asset tags. */
+.workspace-ui .tag-code-input {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-weight: 700;
+}

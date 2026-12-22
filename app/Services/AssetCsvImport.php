@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Asset;
 use App\Models\AssetModel;
-use App\Models\AssetTagSite;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\Manufacturer;
@@ -321,7 +320,7 @@ final class AssetCsvImport
                 continue;
             }
             $item['tag'] = AssetTagSequence::format([
-                'prefix' => $site->state->code,
+                'prefix' => $site->stateCode,
                 'site' => $perLocation ? $site->code : null,
                 'sequence' => $next[$scope]++,
                 'type' => $item['data']['type']['code'],
@@ -528,7 +527,7 @@ final class AssetCsvImport
         $state = self::normalize($state);
         $location = self::normalize($location);
 
-        return $sites->first(fn (AssetTagSite $site) => in_array($state, [self::normalize($site->state->code), self::normalize($site->state->name)], true)
+        return $sites->first(fn (AssetTagSite $site) => in_array($state, [self::normalize($site->stateCode), self::normalize($site->stateName)], true)
             && in_array($location, [self::normalize($site->code), self::normalize($site->name())], true));
     }
 

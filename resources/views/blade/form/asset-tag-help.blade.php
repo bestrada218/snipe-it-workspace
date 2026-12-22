@@ -22,7 +22,7 @@
         <p class="text-warning">
             {{ trans('asset-tags.no_locations') }}
             @can('superuser')
-                <a href="{{ route('settings.asset_tag_codes.index') }}">{{ trans('asset-tags.manage_locations') }}</a>
+                <a href="{{ route('locations.index') }}">{{ trans('asset-tags.manage_locations') }}</a>
             @endcan
         </p>
     @elseif ($perLocation || $nextSequence !== null)
@@ -52,7 +52,7 @@
                             <option value="">{{ trans('asset-tags.builder_choose_site') }}</option>
                         </select>
                         @can('superuser')
-                            <a class="tag-builder-note" href="{{ route('settings.asset_tag_codes.index') }}" target="_blank" rel="noopener">{{ trans('asset-tags.manage_locations') }}</a>
+                            <a class="tag-builder-note" href="{{ route('locations.index') }}" target="_blank" rel="noopener">{{ trans('asset-tags.manage_locations') }}</a>
                         @endcan
                     </label>
                 @else

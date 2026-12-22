@@ -38,7 +38,7 @@ Based on **Snipe-IT v8.8.6**.
 ### Asset tags per location
 
 - New tags can be `XX-LL-PP-KKK`, for example `CA-NC-LP-001`: state, location, type and number. Each type has its own numbers at each location, so several people can register items at the same time.
-- States and locations are managed in Settings, each with its name and letters.
+- The codes are part of the locations you already have: each one can have a code for its tags, apart from its name. Updating does not change any location.
 - Existing tags do not change when updating. *Move to tags per location* updates them all at once, keeping the numbers or starting again at 001, after a preview and a backup.
 - Every item keeps its previous tag, which can still be searched and scanned.
 - The asset tag guide explains the new format, lists the codes in use and shows administrators the steps to move to it. The suggestion ends once the new format is in use, and can be hidden before that.

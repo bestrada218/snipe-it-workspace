@@ -8,7 +8,7 @@
             'name' => 'step_codes',
             'state' => $siteCount > 0 ? 'done' : 'next',
             'status' => $siteCount > 0 ? trans_choice('asset-tags.step_codes_done', $siteCount, ['count' => $siteCount]) : null,
-            'route' => route('settings.asset_tag_codes.index'),
+            'route' => route('locations.index'),
             'action' => $siteCount > 0 ? 'step_codes_edit' : 'step_codes_action',
         ],
         [

@@ -8,7 +8,7 @@ Las ubicaciones se pueden organizar en una jerarquía, por ejemplo **región →
 
 Esta jerarquía se usa en varios lugares:
 
-- La parte **XX** de la [placa](help:asset-tags) es la ubicación padre, normalmente el estado.
+- Las [placas](help:asset-tags) empiezan por el código de un estado y el de una ubicación dentro de él. Cada ubicación tiene un campo para su código, aparte de su nombre.
 - Si guardas una [devolución](help:returns) en una bodega propia, elige una ubicación habilitada del nivel más bajo.
 - Un grupo limitado a una ubicación también ve las ubicaciones que dependen de ella.
 

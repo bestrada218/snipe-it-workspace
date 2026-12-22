@@ -63,12 +63,13 @@ When creating assets you can add rows to register several units of the same mode
 
 ## States and locations (XX and LL)
 
-They are managed in **Settings → Asset Tags → States and locations** ([open](route:settings.asset_tag_codes.index)).
+They are the locations of the system: there is a single tree, in [Locations](route:locations.index). The name of a location and its code for asset tags are two different fields, and changing one does not affect the other. Superadministrators set the code in the form of each location:
 
-- **State**: a name and two letters.
-- **Location**: its state, its name and its letters. Two letters are suggested, but you can use as many as you need. An existing name links that location; a new one creates it.
-- **Change a code**: every tag that uses it is updated. Print those labels again.
-- **Deactivate** a code to stop offering it. A code that tags use cannot be removed.
+- **State (XX)**: the outermost location with a code. Two letters, for example CA.
+- **Location (LL)**: a location with a code inside that state. Two letters are suggested, but you can use as many as you need.
+- **Without a code**, a location is only a place, such as a country, a floor or a room.
+- **Change a code**, or move the location to another state: every tag that uses it is updated. Print those labels again.
+- **Stop offering** a code to keep it out of new items. A code that tags use cannot be removed.
 
 Then choose **XX-LL-PP-KKK** as the format for new items in **Settings → Asset Tags** ([open](route:settings.asset_tags.index)). Existing tags do not change, but the choice is permanent: no item can get a tag in the previous format afterwards.
 

@@ -102,7 +102,7 @@ Everything in Snipe-IT is still there. On top of it:
 
 - **Tags per location**, for example `CA-NC-LP-001`: state (`XX`), location (`LL`), type (`PP`) and number (`KKK`). Each type has its own numbers at each location. The record and its number are saved together, so two people saving at the same time never get the same tag; whoever saves second gets the next free one automatically.
 - **Tag builder** in every create form (assets, accessories, consumables, components, licenses): pick the state, the location and the type.
-- **States and locations managed in Settings**, where codes can be added, renamed or turned off.
+- **Codes on the locations themselves**: one location tree for the whole system, where each location can have a code for its tags, apart from its name.
 - **Moving from the previous format** (`XX-KKK-PP[-TTT]`, one global sequence), which still works: updates every tag at once after a preview and a backup. The move is permanent. Previous tags can still be searched and scanned.
 - **Tag types managed in Settings** (Settings → Asset Tags → Tag types): add types, rename them, mark which ones are computers. Changing a code (for example `LP` → `LT`) updates every tag that uses it, in every module, with an entry in each item's history.
 - The **asset tag always comes first**: in titles, lists, checkouts and search results.

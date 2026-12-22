@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Assets;
 
 use App\Http\Controllers\Controller;
 use App\Models\Asset;
-use App\Models\AssetTagSite;
 use App\Services\AssetTagCodes;
 use App\Services\AssetTagSequence;
+use App\Services\AssetTagSite;
 use App\Services\AssetTagTypes;
 use App\Services\FixedAssetBatch;
 use Illuminate\Contracts\View\View;

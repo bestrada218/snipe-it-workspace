@@ -47,7 +47,7 @@
                 @empty
                     <p class="cell-empty">{{ trans('asset-tags.codes_none') }}
                         @can('superuser')
-                            <a href="{{ route('settings.asset_tag_codes.index') }}">{{ trans('asset-tags.step_codes_action') }}</a>
+                            <a href="{{ route('locations.index') }}">{{ trans('asset-tags.step_codes_action') }}</a>
                         @endcan
                     </p>
                 @endforelse
