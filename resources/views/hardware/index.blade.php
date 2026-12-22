@@ -54,6 +54,7 @@
 @section('header_right')
     @can('create', \App\Models\Asset::class)
         <div class="page-actions">
+            <a class="btn btn-default" href="{{ route('hardware.csv.create') }}">{{ trans('asset-csv.title') }}</a>
             @can('checkout', \App\Models\Asset::class)
                 <a class="btn btn-default" href="{{ route('hardware.batch.create') }}">{{ trans('asset-batch.title') }}</a>
             @endcan

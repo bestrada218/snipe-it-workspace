@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Assets\AssetCheckinController;
 use App\Http\Controllers\Assets\AssetCheckoutController;
+use App\Http\Controllers\Assets\AssetCsvController;
 use App\Http\Controllers\Assets\AssetReplacementController;
 use App\Http\Controllers\Assets\AssetsController;
 use App\Http\Controllers\Assets\BulkAssetsController;
@@ -34,6 +35,31 @@ Route::group(
             ->name('hardware.replacement-alerts')
             ->breadcrumbs(fn (Trail $trail) => $trail->parent('home', route('home'))
                 ->push(trans('asset-replacement.alerts'), route('hardware.replacement-alerts')));
+
+        Route::get('csv', [AssetCsvController::class, 'create'])
+            ->name('hardware.csv.create')
+            ->breadcrumbs(fn (Trail $trail) => $trail->parent('hardware.index')
+                ->push(trans('asset-csv.title'), route('hardware.csv.create')));
+
+        Route::get('csv/template', [AssetCsvController::class, 'template'])
+            ->name('hardware.csv.template');
+
+        Route::post('csv', [AssetCsvController::class, 'upload'])
+            ->name('hardware.csv.upload');
+
+        Route::get('csv/{token}', [AssetCsvController::class, 'preview'])
+            ->whereUuid('token')
+            ->name('hardware.csv.preview')
+            ->breadcrumbs(fn (Trail $trail) => $trail->parent('hardware.csv.create')
+                ->push(trans('asset-csv.preview_title')));
+
+        Route::get('csv/{token}/left-out', [AssetCsvController::class, 'leftOut'])
+            ->whereUuid('token')
+            ->name('hardware.csv.left_out');
+
+        Route::post('csv/{token}', [AssetCsvController::class, 'store'])
+            ->whereUuid('token')
+            ->name('hardware.csv.store');
 
         Route::get('batch', [FixedAssetBatchController::class, 'create'])
             ->name('hardware.batch.create')

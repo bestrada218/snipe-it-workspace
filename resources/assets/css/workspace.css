@@ -3957,3 +3957,28 @@ body.workspace-ui,
 .workspace-ui .batch-summary .help-block {
     margin: 4px 0 0;
 }
+
+/* Import from CSV. */
+.workspace-ui .csv-box {
+    max-width: 960px;
+}
+
+.workspace-ui .csv-upload,
+.workspace-ui .csv-actions,
+.workspace-ui .csv-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+    padding: 0;
+    list-style: none;
+}
+
+.workspace-ui .csv-upload input {
+    width: min(420px, 100%);
+}
+
+.workspace-ui .csv-code {
+    display: inline-block;
+    margin: 0 14px 8px 0;
+}
