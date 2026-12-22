@@ -37,4 +37,5 @@ return [
     'saved_pending' => ':tag se guardó y sigue por completar. Falta: :missing.',
     'completed' => ':tag quedó completo.',
     'status_later' => 'Pasará a :status cuando el elemento esté completo.',
+    'missing_list' => 'Falta: :fields',
 ];

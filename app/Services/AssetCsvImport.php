@@ -253,7 +253,10 @@ final class AssetCsvImport
             $serial = Str::lower($row['serial']);
             if ($serial !== '') {
                 if ($holder = $lookup['serials']->get($serial)) {
-                    $duplicates[] = trans('asset-csv.duplicate_serial', ['serial' => $row['serial'], 'tag' => $holder]);
+                    // Its tag is only for those who can see that asset.
+                    $duplicates[] = Asset::where('asset_tag', $holder)->exists()
+                        ? trans('asset-csv.duplicate_serial', ['serial' => $row['serial'], 'tag' => $holder])
+                        : trans('asset-csv.duplicate_serial_elsewhere', ['serial' => $row['serial']]);
                 } elseif (isset($seen['serial'][$serial])) {
                     $duplicates[] = trans('asset-csv.repeated_serial', ['serial' => $row['serial'], 'line' => $seen['serial'][$serial]]);
                 }

@@ -11,6 +11,7 @@ use App\Models\Component;
 use App\Models\License;
 use App\Models\LicenseSeat;
 use App\Models\Setting;
+use App\Services\FixedAssetBatch;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -66,6 +67,7 @@ class AssetsTransformer
             'byod' => ($asset->byod ? true : false),
             'requestable' => ($asset->requestable ? true : false),
             'details_pending' => (bool) $asset->details_pending,
+            'missing_details' => $asset->details_pending ? array_map(fn (array $detail) => e($detail['label']), FixedAssetBatch::missing($asset)) : [],
             'model_number' => (($asset->model) && ($asset->model->model_number)) ? e($asset->model->model_number) : null,
             'eol' => (($asset->asset_eol_date != '') && ($asset->purchase_date != '')) ? (int) Carbon::parse($asset->asset_eol_date)->diffInMonths($asset->purchase_date, true).' months' : null,
             'asset_eol_date' => ($asset->asset_eol_date != '') ? Helper::getFormattedDateObject($asset->asset_eol_date, 'date') : null,

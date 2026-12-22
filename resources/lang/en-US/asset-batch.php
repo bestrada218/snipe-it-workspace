@@ -37,4 +37,5 @@ return [
     'saved_pending' => ':tag was saved and is still to be completed. Missing: :missing.',
     'completed' => ':tag is complete.',
     'status_later' => 'It will change to :status when the item is complete.',
+    'missing_list' => 'Missing: :fields',
 ];

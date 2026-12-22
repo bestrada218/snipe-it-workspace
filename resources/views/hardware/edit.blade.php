@@ -317,7 +317,7 @@
          (user's location, target-location, or parent asset's location).
          See the note under general.location_edit_help. --}}
     <x-input.location-select
-        :label="trans('general.location')"
+        :label="trans('asset-form.current_location')"
         name="location_id"
         :selected="old('location_id', $item?->location_id)"
         :helpText="trans('general.location_edit_help')"

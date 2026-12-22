@@ -56,7 +56,7 @@
         const model = row.model ? row.model.name : '';
         const name = value || model || row.asset_tag;
         // Added in bulk: its model and category are only placeholders.
-        const details = row.details_pending ? '' : [model && model !== name ? model : '', row.category ? row.category.name : ''].filter(Boolean).join(' · ');
+        const details = row.details_pending ? @json(trans('asset-batch.missing_list')).replace(':fields', (row.missing_details || []).join(', ')) : [model && model !== name ? model : '', row.category ? row.category.name : ''].filter(Boolean).join(' · ');
 
         return '<div class="cell-item" data-export="' + String(name).replaceAll('"', '&quot;') + '"><a class="cell-name" href="' + assetUrl(row) + '">' + name + '</a>'
             + (details ? '<div class="cell-sub">' + details + '</div>' : '') + '</div>';

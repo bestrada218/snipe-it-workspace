@@ -156,4 +156,25 @@ class EditAssetTest extends TestCase
             'status_id' => $newStatus->id,
         ]);
     }
+
+    public function test_nothing_typed_is_lost_when_the_model_needs_a_serial_number(): void
+    {
+        $asset = Asset::factory()->create(['serial' => 'SN-1', 'notes' => 'Before']);
+        $model = AssetModel::factory()->create(['require_serial' => 1]);
+
+        $this->actingAs(User::factory()->editAssets()->viewAssets()->create())
+            ->from(route('hardware.edit', $asset))
+            ->put(route('hardware.update', $asset), [
+                'asset_tags' => [1 => $asset->asset_tag],
+                'serials' => [1 => ''],
+                'model_id' => $model->id,
+                'status_id' => $asset->status_id,
+                'notes' => 'After',
+            ])
+            ->assertRedirect(route('hardware.edit', $asset))
+            ->assertSessionHasErrors('serials.1')
+            ->assertSessionHasInput('notes', 'After');
+
+        $this->assertSame('Before', $asset->fresh()->notes);
+    }
 }

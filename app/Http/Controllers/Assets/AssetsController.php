@@ -771,10 +771,7 @@ class AssetsController extends Controller
 
         // Validate required serial based on model setting
         if ($model && $model->require_serial === 1 && empty($serial[1]) && ! $asset->details_pending) {
-            return Helper::getRedirectOption($request, $asset->id, 'Assets')
-                ->with('warning', trans('admin/hardware/form.serial_required_post_model_update', [
-                    'asset_model' => $model->name,
-                ]));
+            return redirect()->back()->withInput()->withErrors(['serials.1' => trans('asset-csv.errors.serial_required', ['model' => $model->name])]);
         }
         $wasPending = $asset->details_pending;
         if ($asset->save()) {

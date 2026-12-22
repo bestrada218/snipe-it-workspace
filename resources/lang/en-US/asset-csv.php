@@ -106,4 +106,5 @@ return [
         'warranty' => 'The warranty must be a number of months, up to 240.',
         'too_long' => ':column can have up to :max characters.',
     ],
+    'duplicate_serial_elsewhere' => 'Serial number :serial already belongs to another asset.',
 ];

@@ -18,4 +18,5 @@ return [
     'notes_placeholder' => 'Escríbelas en inglés, p. ej. «Charger replaced in May»',
     'requests' => 'Permitir que las personas soliciten elementos',
     'requests_help' => 'Muestra la opción «Puede solicitarse» en los formularios y las páginas de solicitudes. Desactívala si las solicitudes se hacen en otra plataforma.',
+    'current_location' => 'Ubicación actual',
 ];

@@ -106,4 +106,5 @@ return [
         'warranty' => 'La garantía debe ser un número de meses, hasta 240.',
         'too_long' => ':column puede tener hasta :max caracteres.',
     ],
+    'duplicate_serial_elsewhere' => 'El número de serie :serial ya pertenece a otro activo.',
 ];

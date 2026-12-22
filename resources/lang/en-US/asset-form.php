@@ -18,4 +18,5 @@ return [
     'notes_placeholder' => 'Write in English, for example: "Charger replaced in May"',
     'requests' => 'Let people request items',
     'requests_help' => 'Shows the "Requestable" option in the forms and the pages for requests. Turn it off if requests are handled on another platform.',
+    'current_location' => 'Current location',
 ];

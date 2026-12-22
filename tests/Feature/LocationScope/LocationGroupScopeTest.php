@@ -3,10 +3,14 @@
 namespace Tests\Feature\LocationScope;
 
 use App\Models\Asset;
+use App\Models\AssetModel;
+use App\Models\AssetTagSite;
+use App\Models\AssetTagState;
 use App\Models\Group;
 use App\Models\License;
 use App\Models\Location;
 use App\Models\User;
+use App\Services\AssetCsvImport;
 use Database\Factories\UserFactory;
 use Tests\TestCase;
 
@@ -140,6 +144,82 @@ class LocationGroupScopeTest extends TestCase
             ->pluck('id');
 
         $this->assertTrue($ids->contains($outside->id));
+    }
+
+    public function test_scoped_user_adds_in_bulk_only_inside_their_tree(): void
+    {
+        $inside = $this->tagSite('NO', $this->northFloor);
+        $outside = $this->tagSite('SO', $this->south);
+        $user = $this->scopedUser(User::factory()->viewAssets()->createAssets()->editAssets()->checkoutAssets(), $this->north);
+        $rows = [['quantity' => 2, 'type' => 'TV']];
+        $model = AssetModel::factory()->create(['require_serial' => 0]);
+
+        $this->actingAs($user)->get(route('hardware.batch.create'))->assertOk()
+            ->assertSee($this->northFloor->name)->assertDontSee($this->south->name);
+        $this->post(route('hardware.batch.store'), ['site_id' => $outside->id, 'rows' => $rows])->assertSessionHasErrors('site_id');
+        $this->assertSame(0, Asset::count());
+
+        $this->post(route('hardware.batch.store'), ['site_id' => $inside->id, 'rows' => $rows])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $asset = Asset::firstWhere('asset_tag', 'CA-NO-TV-001');
+        $this->assertSame($this->northFloor->id, (int) $asset->location_id);
+
+        // They can also complete it.
+        $this->get(route('hardware.edit', $asset))->assertOk();
+        $this->put(route('hardware.update', $asset), [
+            'asset_tags' => [1 => $asset->asset_tag],
+            'status_id' => $asset->status_id,
+            'rtd_location_id' => $asset->rtd_location_id,
+            'model_id' => $model->id,
+        ])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->assertFalse($asset->refresh()->details_pending);
+
+        // The list says what the other one is missing.
+        $this->actingAsForApi($user)->getJson(route('api.assets.index', ['pending_details' => 1]))
+            ->assertJsonPath('total', 1)->assertJsonPath('rows.0.missing_details', [trans('admin/hardware/form.model')]);
+    }
+
+    public function test_scoped_user_imports_only_inside_their_tree(): void
+    {
+        $this->tagSite('NO', $this->northFloor);
+        $this->tagSite('SO', $this->south);
+        AssetModel::factory()->create(['name' => 'Latitude', 'require_serial' => 0]);
+        Asset::factory()->create(['asset_tag' => 'CA-SO-LP-001', 'serial' => 'SN-SOUTH', 'location_id' => $this->south->id]);
+
+        $this->actingAs($this->scopedUser(User::factory()->viewAssets()->createAssets(), $this->north));
+        $rows = AssetCsvImport::parse(implode("\n", [
+            'State,Location,Type,Model,Asset tag,Serial number',
+            'CA,NO,LP,Latitude,,SN-1',
+            'CA,SO,LP,Latitude,,SN-2',
+            'CA,NO,LP,Latitude,,SN-SOUTH',
+        ]));
+        $results = AssetCsvImport::analyze($rows);
+
+        $this->assertSame([AssetCsvImport::ADD, AssetCsvImport::ERROR, AssetCsvImport::DUPLICATE], array_column($results, 'result'));
+        $this->assertStringNotContainsString('CA-SO-LP-001', implode(' ', $results[2]['reasons']));
+        $this->assertSame(1, AssetCsvImport::run($rows, auth()->user())['added']);
+        $this->assertSame(1, Asset::count());
+        $this->assertSame(2, Asset::withoutGlobalScopes()->count());
+    }
+
+    public function test_scoped_user_only_gets_the_tag_codes_of_their_tree(): void
+    {
+        $this->tagSite('NO', $this->northFloor);
+        $this->tagSite('SO', $this->south);
+        $user = $this->scopedUser(User::factory()->viewAssets()->createAssets(), $this->north);
+
+        $this->actingAs($user)->get(route('hardware.create'))->assertOk()->assertSee($this->northFloor->name)->assertDontSee($this->south->name);
+        $this->get(route('guide.asset-tags'))->assertOk()->assertSee('CA-NO')->assertDontSee('CA-SO');
+        foreach (['settings.asset_tag_codes.index', 'settings.asset_tag_migration.index', 'settings.asset_tags.index'] as $page) {
+            $this->get(route($page))->assertForbidden();
+        }
+    }
+
+    private function tagSite(string $code, Location $location): AssetTagSite
+    {
+        $this->settings->set(['asset_tag_format' => 'location']);
+        $state = AssetTagState::firstOrCreate(['code' => 'CA'], ['name' => 'California', 'active' => true]);
+
+        return AssetTagSite::create(['state_id' => $state->id, 'code' => $code, 'location_id' => $location->id, 'active' => true]);
     }
 
     private function scopedUser(UserFactory $factory, Location $root, bool $livesAtRoot = true): User
