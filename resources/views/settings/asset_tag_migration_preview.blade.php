@@ -13,6 +13,7 @@
             <p><strong>{{ trans_choice('asset-tag-migration.preview_intro', count($plan['changes']), ['count' => count($plan['changes'])]) }}</strong>
                 {{ trans_choice('asset-tag-migration.skipped', $plan['skipped'], ['count' => $plan['skipped']]) }}</p>
             <p class="callout callout-info">{{ trans('asset-tag-migration.safe') }}</p>
+            <p class="callout callout-warning">{{ trans('asset-tag-migration.permanent') }}</p>
 
             <form method="POST" action="{{ route('settings.asset_tag_migration.store') }}" data-tag-migration data-running="{{ trans('asset-tag-migration.running') }}">
                 @csrf
@@ -22,6 +23,10 @@
                     <input type="hidden" name="groups[{{ $loop->index }}][key]" value="{{ $key }}">
                     <input type="hidden" name="groups[{{ $loop->index }}][site]" value="{{ $site }}">
                 @endforeach
+                <label class="tag-migration-option">
+                    <input type="checkbox" name="confirm_permanent" value="1" required>
+                    <span>{{ trans('asset-tag-migration.confirm_permanent') }}</span>
+                </label>
                 <a class="btn btn-default" href="{{ route('settings.asset_tag_migration.index') }}">{{ trans('asset-tag-migration.back') }}</a>
                 <button type="submit" class="btn btn-theme">{{ trans('asset-tag-migration.run') }}</button>
             </form>

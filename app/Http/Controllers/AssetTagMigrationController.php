@@ -47,6 +47,10 @@ class AssetTagMigrationController extends Controller
     {
         [$assignments, $numbering] = $this->choices($request);
         $request->validate(['fingerprint' => ['required', 'string']]);
+        if (! $request->boolean('confirm_permanent')) {
+            return redirect()->route('settings.asset_tag_migration.index')->withInput()
+                ->with('error', trans('asset-tag-migration.confirm_required'));
+        }
         set_time_limit(0);
 
         $exit = Artisan::call('snipeit:backup', ['--filename' => 'before-asset-tag-migration-'.date('Y-m-d-H-i-s'), '--local-only' => true]);

@@ -40,4 +40,8 @@ return [
     'labels_help' => 'Activos cuya etiqueta impresa muestra una placa anterior.',
     'print_labels' => 'Imprimir :count etiquetas',
     'history_note' => 'Pasó a una placa por ubicación',
+    'permanent' => 'Esto no se puede deshacer. La única forma de volver es restaurar una copia de seguridad anterior, y se pierde todo lo registrado después de esa copia. Las copias viejas se borran con el tiempo, así que descarga la que se hace ahora si quieres conservarla.',
+    'permanent_short' => 'El cambio es definitivo.',
+    'confirm_permanent' => 'Entiendo que este cambio es definitivo.',
+    'confirm_required' => 'No se cambió nada. Confirma que entiendes que el cambio es definitivo.',
 ];

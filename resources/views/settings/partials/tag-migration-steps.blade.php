@@ -22,7 +22,7 @@
     ];
 @endphp
 
-<p>{{ trans('asset-tags.steps_intro') }}</p>
+<p>{{ trans('asset-tags.steps_intro') }} {{ trans('asset-tag-migration.permanent_short') }}</p>
 <ol class="migration-steps">
     @foreach ($steps as $step)
         <li @class(['is-'.$step['state']])>

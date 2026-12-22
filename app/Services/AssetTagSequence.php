@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The KKK part of an asset tag. There are two formats, chosen in Settings >
- * Asset Tags, and tags of both can live together:
+ * The KKK part of an asset tag. There are two formats. An installation can move
+ * from the first to the second, but not back; items may keep an old tag:
  *
  * - XX-KKK-PP[-TTT] ("global"): one numbering for the whole inventory.
  * - XX-LL-KKK-PP ("location"): one numbering per state and location (XX-LL).
@@ -146,6 +146,12 @@ final class AssetTagSequence
         $parts = self::parse($model->asset_tag);
         if ($parts === null) {
             return;
+        }
+
+        // Moving to per-location tags is permanent. Items that still have an
+        // old tag can be saved, but no item can get one.
+        if ($parts['scope'] === '' && $model->isDirty('asset_tag') && self::usesLocations()) {
+            throw ValidationException::withMessages(['asset_tag' => trans('asset-tags.old_format_rejected')]);
         }
 
         // Tags from the builder: a known type (Settings > Asset Tags > Tag

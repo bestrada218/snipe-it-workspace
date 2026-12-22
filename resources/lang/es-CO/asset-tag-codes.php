@@ -41,4 +41,6 @@ return [
     'format_global' => 'XX-KKK-PP[-TTT] · un consecutivo para todo el inventario',
     'format_location' => 'XX-LL-KKK-PP · un consecutivo por ubicación',
     'format_help' => 'Las placas existentes no cambian. Para actualizarlas, usa «Pasar a placas por ubicación».',
+    'format_warning' => 'Esto no se puede deshacer. La única forma de volver es restaurar una copia de seguridad anterior, y se pierde todo lo registrado después de esa copia. Haz una antes en Configuraciones > Copias de seguridad y descárgala.',
+    'format_is_permanent' => 'Esta instalación usa placas por ubicación. El cambio es definitivo.',
 ];

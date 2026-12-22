@@ -4172,3 +4172,8 @@ body.workspace-ui,
 .workspace-ui .migration-hide .help-block {
     margin: 0;
 }
+
+.workspace-ui .tag-migration-option input[type="checkbox"] {
+    flex: none;
+    border-inline-end: 1px solid var(--workspace-border) !important;
+}

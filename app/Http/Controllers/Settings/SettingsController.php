@@ -745,10 +745,20 @@ class SettingsController extends Controller
 
         if ($request->has('asset_tag_format')) {
             $request->validate(['asset_tag_format' => [Rule::in([AssetTagSequence::FORMAT_GLOBAL, AssetTagSequence::FORMAT_LOCATION])]]);
-            if ($request->input('asset_tag_format') === AssetTagSequence::FORMAT_LOCATION && AssetTagCodes::offered()->isEmpty()) {
-                return redirect()->back()->withInput()->withErrors(['asset_tag_format' => trans('asset-tag-codes.add_one_first')]);
+            $format = $request->input('asset_tag_format');
+            if ($format !== $setting->asset_tag_format) {
+                // Tags per location are permanent: there is no way back here.
+                $error = match (true) {
+                    $format === AssetTagSequence::FORMAT_GLOBAL => trans('asset-tag-codes.format_is_permanent'),
+                    AssetTagCodes::offered()->isEmpty() => trans('asset-tag-codes.add_one_first'),
+                    ! $request->boolean('confirm_permanent') => trans('asset-tag-migration.confirm_required'),
+                    default => null,
+                };
+                if ($error !== null) {
+                    return redirect()->back()->withInput()->withErrors(['asset_tag_format' => $error]);
+                }
+                $setting->asset_tag_format = $format;
             }
-            $setting->asset_tag_format = $request->input('asset_tag_format');
         }
         if ($request->has('tag_migration_suggested')) {
             $setting->tag_migration_suggested = $request->boolean('tag_migration_suggested');

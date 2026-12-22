@@ -107,4 +107,5 @@ return [
     'suggestion_hidden' => 'The suggestion is hidden. You can show it again in Settings > Asset Tags.',
     'suggest_migration' => 'Suggest moving to the new tag format',
     'suggest_migration_help' => 'Shows the steps here and in the asset tag guide. The suggestion ends on its own once the new format is in use.',
+    'old_format_rejected' => 'This installation uses tags per location (XX-LL-KKK-PP), so an item cannot get a tag in the previous format.',
 ];

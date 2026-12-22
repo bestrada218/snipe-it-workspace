@@ -150,10 +150,10 @@ class LocationAssetTagsTest extends TestCase
 
     public function test_every_location_has_its_own_numbers(): void
     {
+        Asset::factory()->create(['asset_tag' => 'HQ-001-LP-W11']);
         $this->useLocationTags();
         $this->site('CA', 'NC');
         $this->site('CA', 'SJ');
-        Asset::factory()->create(['asset_tag' => 'HQ-001-LP-W11']);
         $this->actingAs(User::factory()->superuser()->create());
 
         foreach (['CA-NC-001-LP', 'CA-SJ-001-LP'] as $tag) {
@@ -207,7 +207,11 @@ class LocationAssetTagsTest extends TestCase
         $this->post(route('settings.asset_tags.save'), ['asset_tag_format' => 'location'])->assertSessionHasErrors('asset_tag_format');
 
         $this->site('CA', 'NC');
-        $this->post(route('settings.asset_tags.save'), ['asset_tag_format' => 'location'])->assertSessionHasNoErrors();
+        $this->post(route('settings.asset_tags.save'), ['asset_tag_format' => 'location'])
+            ->assertSessionHasErrors(['asset_tag_format' => trans('asset-tag-migration.confirm_required')]);
+        $this->assertFalse(AssetTagSequence::usesLocations());
+
+        $this->post(route('settings.asset_tags.save'), ['asset_tag_format' => 'location', 'confirm_permanent' => 1])->assertSessionHasNoErrors();
         $this->assertTrue(AssetTagSequence::usesLocations());
     }
 
@@ -283,13 +287,16 @@ class LocationAssetTagsTest extends TestCase
         $fingerprint = AssetTagMigration::plan($assignments, 'keep')['fingerprint'];
 
         Artisan::shouldReceive('call')->twice()->andReturn(1, 0);
+        // Without the confirmation not even the backup starts.
+        $this->post(route('settings.asset_tag_migration.store'), ['groups' => $groups, 'numbering' => 'keep', 'fingerprint' => $fingerprint])
+            ->assertSessionHas('error', trans('asset-tag-migration.confirm_required'));
         Artisan::shouldReceive('output')->andReturn('');
 
-        $this->post(route('settings.asset_tag_migration.store'), ['groups' => $groups, 'numbering' => 'keep', 'fingerprint' => $fingerprint])
+        $this->post(route('settings.asset_tag_migration.store'), ['groups' => $groups, 'numbering' => 'keep', 'fingerprint' => $fingerprint, 'confirm_permanent' => 1])
             ->assertSessionHas('error', trans('asset-tag-migration.backup_failed'));
 
         Asset::factory()->create(['asset_tag' => 'CA-040-LP', 'rtd_location_id' => $items['laptop']->rtd_location_id]);
-        $this->post(route('settings.asset_tag_migration.store'), ['groups' => $groups, 'numbering' => 'keep', 'fingerprint' => $fingerprint])
+        $this->post(route('settings.asset_tag_migration.store'), ['groups' => $groups, 'numbering' => 'keep', 'fingerprint' => $fingerprint, 'confirm_permanent' => 1])
             ->assertSessionHas('error', trans('asset-tag-migration.changed_meanwhile'));
 
         $this->assertSame('CA-014-LP-W11', $items['laptop']->fresh()->asset_tag);
@@ -385,5 +392,30 @@ class LocationAssetTagsTest extends TestCase
                 ->assertDontSee(trans('asset-tags.steps_title'))
                 ->assertDontSee(trans('asset-tags.suggest_migration'));
         }
+    }
+
+    public function test_there_is_no_way_back_to_the_previous_format(): void
+    {
+        $old = Asset::factory()->create(['asset_tag' => 'CA-014-LP-W11']);
+        $this->site('CA', 'NC');
+        $this->useLocationTags();
+        $this->actingAs(User::factory()->superuser()->create());
+
+        $this->get(route('settings.asset_tags.index'))->assertOk()->assertDontSee('name="asset_tag_format"', false);
+        $this->post(route('settings.asset_tags.save'), ['asset_tag_format' => 'global'])->assertSessionHasErrors('asset_tag_format');
+        $this->assertTrue(AssetTagSequence::usesLocations());
+
+        // From the form, the API or an import, no item gets an old tag.
+        $this->createFromForm([1 => 'CA-015-LP'])->assertSessionHasErrors('asset_tag');
+        $template = Asset::factory()->make();
+        $this->actingAsForApi(User::factory()->superuser()->create())
+            ->postJson(route('api.assets.store'), ['asset_tag' => 'CA-015-LP', 'model_id' => $template->model_id, 'status_id' => $template->status_id])
+            ->assertJsonMissing(['status' => 'success']);
+        $this->assertDatabaseMissing('assets', ['asset_tag' => 'CA-015-LP']);
+
+        // An item left with its old tag can still be edited.
+        $old->notes = 'Checked';
+        $this->assertTrue($old->save());
+        $this->assertSame('Checked', $old->fresh()->notes);
     }
 }

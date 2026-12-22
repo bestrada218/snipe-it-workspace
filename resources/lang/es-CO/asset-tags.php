@@ -107,4 +107,5 @@ return [
     'suggestion_hidden' => 'La sugerencia quedó oculta. Puedes volver a mostrarla en Configuraciones > Placas de activos.',
     'suggest_migration' => 'Sugerir el paso al formato nuevo de placas',
     'suggest_migration_help' => 'Muestra los pasos aquí y en la guía de placas. La sugerencia desaparece sola cuando el formato nuevo está en uso.',
+    'old_format_rejected' => 'Esta instalación usa placas por ubicación (XX-LL-KKK-PP), así que un elemento no puede recibir una placa en el formato anterior.',
 ];

@@ -40,4 +40,8 @@ return [
     'labels_help' => 'Assets whose printed label shows a previous tag.',
     'print_labels' => 'Print :count labels',
     'history_note' => 'Moved to an asset tag per location',
+    'permanent' => 'This cannot be undone. The only way back is to restore an earlier backup, and everything recorded after that backup is lost. Old backups are deleted over time, so download the one made now if you want to keep it.',
+    'permanent_short' => 'The change is permanent.',
+    'confirm_permanent' => 'I understand that this change is permanent.',
+    'confirm_required' => 'Nothing was changed. Confirm that you understand the change is permanent.',
 ];

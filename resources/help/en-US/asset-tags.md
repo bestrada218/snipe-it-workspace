@@ -70,7 +70,7 @@ They are managed in **Settings → Asset Tags → States and locations** ([open]
 - **Change a code**: every tag that uses it is updated. Print those labels again.
 - **Deactivate** a code to stop offering it. A code that tags use cannot be removed.
 
-Then choose **XX-LL-KKK-PP** as the format for new items in **Settings → Asset Tags** ([open](route:settings.asset_tags.index)). Existing tags do not change.
+Then choose **XX-LL-KKK-PP** as the format for new items in **Settings → Asset Tags** ([open](route:settings.asset_tags.index)). Existing tags do not change, but the choice is permanent: no item can get a tag in the previous format afterwards.
 
 ## Moving existing tags
 
@@ -79,8 +79,10 @@ Then choose **XX-LL-KKK-PP** as the format for new items in **Settings → Asset
 1. Check the code suggested for each group of items.
 2. Keep the current numbers, or start again at 001 in each location.
 3. Review the list of current and new tags.
-4. Confirm. A backup is made first, and nothing changes if it fails.
+4. Confirm that the change is permanent. A backup is made first, and nothing changes if it fails.
 5. Print the new labels from the same page.
+
+> **This cannot be undone.** The only way back is to restore a [backup](help:backups) from before the change, and everything recorded after it is lost. Old backups are deleted over time: download the one made at this point if you want to keep it.
 
 The suggestion to move to the new format ends once it is in use. If you prefer to stay with the previous one, choose **Hide this suggestion**. You can show it again in **Settings → Asset Tags**.
 

@@ -55,7 +55,8 @@
             @endforeach
         </x-box>
 
-        @if ($showNew)
+        {{-- After the move, only while some items still have an old tag. --}}
+        @if ($suggested || ($perLocation && \App\Services\AssetTagMigration::pendingCount() > 0))
             @include('guide.asset-tag-previous-format', ['title' => trans('asset-tags.old_format'), 'intro' => trans('asset-tags.old_format_help')])
         @endif
     </x-container>

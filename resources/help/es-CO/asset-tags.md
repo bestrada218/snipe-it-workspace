@@ -70,7 +70,7 @@ Se administran en **Configuraciones → Placas de activos → Estados y ubicacio
 - **Cambiar un código**: se actualizan todas las placas que lo usan. Vuelve a imprimir esas etiquetas.
 - **Desactivar** un código hace que deje de ofrecerse. Un código que usan algunas placas no se puede quitar.
 
-Después elige **XX-LL-KKK-PP** como formato para los elementos nuevos en **Configuraciones → Placas de activos** ([abrir](route:settings.asset_tags.index)). Las placas existentes no cambian.
+Después elige **XX-LL-KKK-PP** como formato para los elementos nuevos en **Configuraciones → Placas de activos** ([abrir](route:settings.asset_tags.index)). Las placas existentes no cambian, pero la elección es definitiva: después ningún elemento puede recibir una placa en el formato anterior.
 
 ## Actualizar las placas existentes
 
@@ -79,8 +79,10 @@ Después elige **XX-LL-KKK-PP** como formato para los elementos nuevos en **Conf
 1. Revisa el código sugerido para cada grupo de elementos.
 2. Conserva los números actuales o empieza de nuevo en 001 en cada ubicación.
 3. Revisa la lista de placas actuales y nuevas.
-4. Confirma. Antes se hace una copia de seguridad, y si falla no cambia nada.
+4. Confirma que el cambio es definitivo. Antes se hace una copia de seguridad, y si falla no cambia nada.
 5. Imprime las etiquetas nuevas desde la misma página.
+
+> **Esto no se puede deshacer.** La única forma de volver es restaurar una [copia de seguridad](help:backups) anterior al cambio, y se pierde todo lo registrado después. Las copias viejas se borran con el tiempo: descarga la que se hace en este momento si quieres conservarla.
 
 La sugerencia de pasar al formato nuevo desaparece cuando ya está en uso. Si prefieres seguir con el anterior, elige **Ocultar esta sugerencia**. Puedes volver a mostrarla en **Configuraciones → Placas de activos**.
 

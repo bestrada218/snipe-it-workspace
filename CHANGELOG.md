@@ -42,6 +42,7 @@ Based on **Snipe-IT v8.8.6**.
 - Existing tags do not change when updating. *Move to tags per location* updates them all at once, keeping the numbers or starting again at each location, after a preview and a backup.
 - Every item keeps its previous tag, which can still be searched and scanned.
 - The asset tag guide explains the new format, lists the codes in use and shows administrators the steps to move to it. The suggestion ends once the new format is in use, and can be hidden before that.
+- Moving to tags per location is permanent and asks for confirmation. From then on no item can get a tag in the previous format; the only way back is to restore an earlier backup.
 - The operating system of a computer is now a field of its own.
 
 ### Adding items

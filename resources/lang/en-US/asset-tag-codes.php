@@ -41,4 +41,6 @@ return [
     'format_global' => 'XX-KKK-PP[-TTT] · one numbering for the whole inventory',
     'format_location' => 'XX-LL-KKK-PP · one numbering per location',
     'format_help' => 'Existing tags do not change. To update them, use "Move to tags per location".',
+    'format_warning' => 'This cannot be undone. The only way back is to restore an earlier backup, and everything recorded after that backup is lost. Make one first in Settings > Backups and download it.',
+    'format_is_permanent' => 'This installation uses tags per location. The change is permanent.',
 ];
