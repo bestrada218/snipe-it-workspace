@@ -40,8 +40,6 @@
       @elseif ($requestStatusType=='byod')
     {{ strtoupper(trans('general.byod')) }}
   @endif
-@else
-{{ trans('general.all') }}
 @endif
 {{ \App\Models\Setting::inventoryModuleLabel('assets') }}
 
@@ -52,11 +50,15 @@
 @stop
 
 @section('header_right')
-    @if ($inventoryView && Gate::allows('create', \App\Models\Asset::class) && Gate::allows('checkout', \App\Models\Asset::class))
-        <a class="btn btn-primary" href="{{ route('hardware.create', ['inventory_view' => $inventoryViewKey]) }}">
-            <x-icon type="plus" /> {{ trans('general.new_asset') }}
-        </a>
-    @endif
+    @can('create', \App\Models\Asset::class)
+        <div class="page-actions">
+            @if (! $inventoryView)
+                <a class="btn btn-primary" href="{{ route('hardware.create') }}"><x-icon type="plus" /> {{ trans('general.new_asset') }}</a>
+            @elseif (Gate::allows('checkout', \App\Models\Asset::class))
+                <a class="btn btn-primary" href="{{ route('hardware.create', ['inventory_view' => $inventoryViewKey]) }}"><x-icon type="plus" /> {{ trans('general.new_asset') }}</a>
+            @endif
+        </div>
+    @endcan
 @stop
 
 {{-- Page title --}}
@@ -69,18 +71,19 @@
 @section('content')
     <x-container>
         @if ($statusFilters !== [])
-            <nav class="asset-status-chips" aria-label="{{ trans('navigation.status_filters') }}">
+            <nav class="page-tabs asset-status-tabs" aria-label="{{ trans('navigation.status_filters') }}">
                 @foreach ($statusFilters as $filter)
-                    <a href="{{ $filter['url'] }}" @class(['asset-status-chip', 'is-active' => $filter['active'], 'tone-'.$filter['tone'] => $filter['tone']]) @if ($filter['active']) aria-current="page" @endif>
-                        <span>{{ $filter['label'] }}</span>
+                    <a href="{{ $filter['url'] }}" @class(['page-tab', 'is-active' => $filter['active']]) @if ($filter['active']) aria-current="page" @endif>
+                        {{ $filter['label'] }}
                         @if ($filter['count'] !== null)
-                            <span class="asset-status-chip-count">{{ $filter['count'] }}</span>
+                            <span class="page-tab-count">{{ $filter['count'] }}</span>
                         @endif
                     </a>
                 @endforeach
             </nav>
         @endif
-        <x-box name="assets" sr_only_title>
+        @include('hardware.partials.list-filters')
+        <x-box name="assets" sr_only_title id="assets-list" class="list-box">
             <x-table.assets
                 name="assets"
                 :route="route('api.assets.index', array(
@@ -90,6 +93,9 @@
                     'status_id' => is_scalar($requestStatusTypeId) ? $requestStatusTypeId : null,
                     'past_eol' => $requestPastEol ? 1 : null,
                     'inventory_view' => $inventoryViewKey,
+                    'exclude_fixed' => $filters['can_include_fixed'] && ! $filters['include_fixed'] ? 1 : null,
+                    'states' => $filters['states'] ?: null,
+                    'locations' => $filters['locations'] ?: null,
                 ))"
                 :table_header="$inventoryView ? \App\Models\Setting::inventoryLocationModuleLabel($inventoryView) : \App\Models\Setting::inventoryModuleLabel('assets')"
                 :status_type="is_scalar($requestStatusType) ? $requestStatusType : null"

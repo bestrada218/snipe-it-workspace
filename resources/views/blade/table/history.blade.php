@@ -16,6 +16,10 @@
     <x-table
         :presenter="\App\Presenters\HistoryPresenter::dataTableLayout($hide_fields, $extra_columns)"
         show_advanced_search="false"
+        sort_field="created_at"
+        sort_order="desc"
+        custom_view="workspaceHistoryView"
+        :custom_view_data="$model?->exists ? ['page-type' => strtolower(class_basename($model)), 'page-id' => $model->getKey()] : []"
         api_url="{{ $route }}"
         fixed_number="false"
         fixed_right_number="false"

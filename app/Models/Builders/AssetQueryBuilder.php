@@ -63,6 +63,66 @@ class AssetQueryBuilder extends Builder
             ));
     }
 
+    /**
+     * Everything the inventory location modules (Fixed assets) do not list,
+     * so an asset is always in one place or the other.
+     */
+    public function outsideInventoryLocationModules(): self
+    {
+        $modules = array_filter(Setting::inventoryLocationModules(), fn (array $module) => $module['enabled'] ?? true);
+        if ($modules === []) {
+            return $this;
+        }
+
+        return $this->whereNotIn('assets.id', Asset::withoutGlobalScopes()->select('assets.id')
+            ->where(function (self $query) use ($modules): void {
+                foreach ($modules as $module) {
+                    $query->orWhere(fn (self $query) => $query->inInventoryLocationModule($module['location_id'] ?? null, $module['category_ids'] ?? []));
+                }
+            }));
+    }
+
+    /**
+     * Any of the states shown in the list: "assigned", or the id of a status
+     * label. A label that allows assigning only matches unassigned assets,
+     * because an assigned one is shown as assigned.
+     *
+     * @param  list<int|string>  $states
+     */
+    public function inStates(array $states): self
+    {
+        $ids = array_values(array_unique(array_map('intval', array_filter($states, 'is_numeric'))));
+        $deployable = Statuslabel::idsFor('deployable')->all();
+
+        return $this->where(fn (self $query) => $query
+            ->when(in_array('assigned', $states, true), fn (self $query) => $query->orWhere(fn (self $query) => $query
+                ->whereNotNull('assets.assigned_to')->whereIn('assets.status_id', $deployable ?: [0])))
+            ->when(array_intersect($ids, $deployable), fn (self $query, array $free) => $query->orWhere(fn (self $query) => $query
+                ->whereNull('assets.assigned_to')->whereIn('assets.status_id', $free)))
+            ->when(array_diff($ids, $deployable), fn (self $query, array $other) => $query->orWhereIn('assets.status_id', $other)));
+    }
+
+    /**
+     * Assets at any of these locations or at a location inside them.
+     *
+     * @param  list<int>  $locationIds
+     */
+    public function atLocations(array $locationIds): self
+    {
+        $children = DB::table('locations')->whereNull('deleted_at')->whereNotNull('parent_id')->get(['id', 'parent_id'])->groupBy('parent_id');
+        $found = [];
+        $pending = array_map('intval', $locationIds);
+        while ($pending !== []) {
+            $id = array_pop($pending);
+            if (! isset($found[$id])) {
+                $found[$id] = true;
+                array_push($pending, ...$children->get($id, collect())->pluck('id')->all());
+            }
+        }
+
+        return $this->whereIntegerInRaw('assets.location_id', array_keys($found) ?: [0]);
+    }
+
     public function pending(): self
     {
         // Pluck IDs then whereIn. Do NOT replace with whereHas. whereHas

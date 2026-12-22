@@ -1319,7 +1319,7 @@
                 undefinedText: '',
                 pageList: ['10', '20', '30', '50', '100', '150', '200'{!! ((config('app.max_results') > 200) ? ",'500'" : '') !!}{!! ((config('app.max_results') > 500) ? ",'".config('app.max_results')."'" : '') !!}],
                 pageSize: {{  (($snipeSettings->per_page!='') && ($snipeSettings->per_page > 0)) ? $snipeSettings->per_page : 20 }},
-                paginationVAlign: 'both',
+                paginationVAlign: 'bottom',
                 queryParams: function (params) {
                     var newParams = {};
                     for (var i in params) {
@@ -3280,51 +3280,7 @@
         return function (value) {
             if ((value) && (value.status_meta)) {
 
-                var color_style;
-                var icon_style;
-                var text_help;
-                var square_tag = '';
-                var status_meta = {
-                  'deployed': '{{ strtolower(trans('general.deployed')) }}',
-                  'deployable': '{{ strtolower(trans('admin/hardware/general.deployable')) }}',
-                  'archived': '{{ strtolower(trans('general.archived')) }}',
-                  'undeployable': '{{ strtolower(trans('general.undeployable')) }}',
-                  'pending': '{{ strtolower(trans('general.pending')) }}'
-                }
-
-                switch (value.status_meta) {
-                    case 'deployed':
-                        color_style = 'text-blue';
-                        icon_style = 'fa-circle';
-                        text_help = '<label class="label label-default">{{ trans('general.deployed') }}</label>';
-                    break;
-                    case 'deployable':
-                        color_style = 'text-green';
-                        icon_style = 'fa-circle';
-                        text_help = '';
-                    break;
-                    case 'pending':
-                        color_style = 'text-orange';
-                        icon_style = 'fa-circle';
-                        text_help = '';
-                        break;
-                    default:
-                        color_style = 'text-red';
-                        icon_style = 'fa-times';
-                        text_help = '';
-                }
-
-                if (value.tag_color) {
-                    square_tag = "<i class='fa-solid fa-fw fa-square' style='color: " + value.tag_color + "' aria-hidden='true'></i> ";
-                }
-
-                return '<nobr><a href="{{ config('app.url') }}/' + destination + '/' + value.id + '" data-tooltip="true" title="' + status_meta[value.status_meta] + '">'
-                    + '<i class="fa ' + icon_style + ' ' + color_style + '"></i> ' + square_tag
-                    + value.name
-                    + ' '
-                    + text_help
-                    + ' '
-                    + '</a> </nobr> ';
+                return workspaceStatusPill(value, '{{ config('app.url') }}/' + destination + '/' + value.id);
             } else if ((value) && (value.name)) {
 
                 // Add some overrides for any funny urls we have
@@ -3647,7 +3603,10 @@
                 return '<nobr><span data-tooltip="true" title="' + value.type + '"><i class="' + item_icon + ' fa-fw"></i> ' + value.name + '</span></nobr>';
             }
 
-            return '<nobr><a href="{{ config('app.url') }}/' + item_destination +'/' + value.id + '" data-tooltip="true" title="' + value.type + '"><i class="' + item_icon + ' fa-fw"></i> ' + value.name + '</a></nobr>';
+            // People and locations open on what they have assigned.
+            var item_tab = (value.type === 'user' || value.type === 'location') ? '#assets' : '';
+
+            return '<nobr><a href="{{ config('app.url') }}/' + item_destination +'/' + value.id + item_tab + '" data-tooltip="true" title="' + value.type + '"><i class="' + item_icon + ' fa-fw"></i> ' + value.name + '</a></nobr>';
 
         } else {
             return '';
@@ -4783,7 +4742,8 @@
                 return $('<em>').text(empty);
             }
             // ActionlogsTransformer already escapes the value and applies its permission masks.
-            return $('<span>').html(change[side]);
+            // The internal id says nothing to the reader.
+            return $('<span>').html(String(change[side]).replace(/^\[id: \d+\]\s*/, ''));
         };
 
         for (const [field, change] of Object.entries(value || {})) {
@@ -5885,3 +5845,5 @@
 </script>
     
 @endpush
+
+@include('partials.workspace-table')

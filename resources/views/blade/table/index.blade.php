@@ -14,6 +14,13 @@
     'show_export' => true,
     'show_columns' => true,
     'no_matches' => null,
+    // Change it when the default columns change, so saved choices made for the
+    // old layout are not applied to the new one.
+    'cookie_version' => '',
+    // Name of a JS function that draws the rows, with a button to go back to
+    // the table, and the data attributes it needs.
+    'custom_view' => null,
+    'custom_view_data' => [],
 ])
 
 @aware(['name'])
@@ -51,7 +58,7 @@
         'snipe-table--sticky-left-' . $fixed_number => (bool) $fixed_number,
     ])
     data-reorderable-columns="true"
-    data-cookie-id-table="{{ $name }}ListingTable"
+    data-cookie-id-table="{{ $name }}ListingTable{{ $cookie_version }}"
     data-id-table="{{ $name }}ListingTable"
     data-sort-order="{{ $sort_order }}"
     @if ($sort_field) data-sort-name="{{ $sort_field }}" @endif
@@ -70,6 +77,16 @@
     data-show-footer="true"
     data-show-export="{{ $show_export ? 'true' : 'false' }}"
     data-show-columns="{{ $show_columns ? 'true' : 'false' }}"
+
+    @if ($custom_view)
+        data-show-custom-view="true"
+        data-custom-view="{{ $custom_view }}"
+        data-show-custom-view-button="true"
+        data-custom-view-default-view="true"
+        @foreach ($custom_view_data as $key => $value)
+            data-{{ $key }}="{{ $value }}"
+        @endforeach
+    @endif
 
     @if ($presenter)
         data-columns="{{ $presenter }}"
@@ -101,7 +118,7 @@
         class="text-muted hidden-print"
         data-tooltip="true"
         title="{{ trans('table.reset_column_order_tooltip') }}"
-        onclick="event.preventDefault(); try { localStorage.removeItem('{{ $name }}ListingTable.bs.table.reorderColumns'); } catch (e) {} window.location.reload();"
+        onclick="event.preventDefault(); try { localStorage.removeItem('{{ $name }}ListingTable{{ $cookie_version }}.bs.table.reorderColumns'); } catch (e) {} window.location.reload();"
     >
         <x-icon type="sync" class="fa-fw"/>
         {{ trans('table.reset_column_order') }}

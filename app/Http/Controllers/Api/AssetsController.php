@@ -247,6 +247,16 @@ class AssetsController extends Controller
         if ($request->has('inventory_view')) {
             $inventoryView = Setting::inventoryLocationModule($request->input('inventory_view'));
             $assets->inInventoryLocationModule($inventoryView['location_id'], $inventoryView['category_ids'] ?? []);
+        } elseif ($request->boolean('exclude_fixed')) {
+            $assets->outsideInventoryLocationModules();
+        }
+
+        if ($request->filled('states')) {
+            $assets->inStates(array_filter((array) $request->input('states'), 'is_scalar'));
+        }
+
+        if ($request->filled('locations')) {
+            $assets->atLocations(array_map('intval', array_filter((array) $request->input('locations'), 'is_scalar')));
         }
 
         $status_type_key = null;
@@ -310,7 +320,7 @@ class AssetsController extends Controller
                 break;
             default:
 
-                if ((! $request->filled('status_id')) && ($settings->show_archived_in_list != '1')) {
+                if ((! $request->filled('status_id')) && (! $request->filled('states')) && ($settings->show_archived_in_list != '1')) {
                     // terrible workaround for complex-query Laravel bug in fulltext
                     $assets->join('status_labels AS status_alias', function ($join) {
                         $join->on('status_alias.id', '=', 'assets.status_id')

@@ -56,7 +56,7 @@ class SidebarSectionsTest extends TestCase
         $this->actingAs(User::factory()->viewAssets()->create())
             ->get(route('hardware.index'))
             ->assertOk()
-            ->assertSee('asset-status-chips', false)
+            ->assertSee('asset-status-tabs', false)
             ->assertSee(route('hardware.index', ['status_type' => 'RTD']), false)
             ->assertViewHas('statusFilters', fn (array $filters) => $filters[0]['active'] && $filters[0]['count'] === 2);
     }

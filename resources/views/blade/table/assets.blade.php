@@ -2,7 +2,7 @@
     'route' => route('api.assets.index'),
     'name' => 'default',
     'fixed_right_number' => 2,
-    'fixed_number' => 3,
+    'fixed_number' => 2,
     'table_header' => trans('general.assets'),
     'status_type' => null,
     'export_name' => null,
@@ -29,6 +29,7 @@
         show_column_search="true"
         show_advanced_search="true"
         buttons="assetButtons"
+        cookie_version="v2"
         api_url="{{ $route }}"
         export_filename="export-{{ $export_name ? str_slug($export_name).'-' : '' }}assets-{{ date('Y-m-d') }}"
     />

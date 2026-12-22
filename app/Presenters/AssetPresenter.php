@@ -50,7 +50,7 @@ class AssetPresenter extends Presenter
                 'switchable' => false,
                 'title' => trans('admin/hardware/table.asset_tag'),
                 'visible' => true,
-                'formatter' => 'hardwareLinkFormatter',
+                'formatter' => 'assetTagFormatter',
             ],  [
                 'field' => 'name',
                 'scope' => 'col',
@@ -61,7 +61,7 @@ class AssetPresenter extends Presenter
                 // importer's auto-mapper on every locale.
                 'title' => trans('general.item_name_var', ['item' => trans('general.asset')]),
                 'visible' => true,
-                'formatter' => 'hardwareLinkFormatter',
+                'formatter' => 'assetItemFormatter',
             ], [
                 'field' => 'company',
                 'scope' => 'col',
@@ -78,7 +78,7 @@ class AssetPresenter extends Presenter
                 'sortable' => true,
                 'switchable' => true,
                 'title' => trans('general.image'),
-                'visible' => true,
+                'visible' => false,
                 'formatter' => 'imageFormatter',
             ], [
                 'field' => 'serial',
@@ -87,14 +87,14 @@ class AssetPresenter extends Presenter
                 'sortable' => true,
                 'title' => trans('admin/hardware/form.serial'),
                 'visible' => true,
-                'formatter' => 'hardwareLinkFormatter',
+                'formatter' => 'assetSerialFormatter',
             ],  [
                 'field' => 'model',
                 'scope' => 'col',
                 'searchable' => true,
                 'sortable' => true,
                 'title' => trans('admin/hardware/form.model'),
-                'visible' => true,
+                'visible' => false,
                 'formatter' => 'modelsLinkObjFormatter',
             ], [
                 'field' => 'model_number',
@@ -109,7 +109,7 @@ class AssetPresenter extends Presenter
                 'searchable' => true,
                 'sortable' => true,
                 'title' => trans('general.category'),
-                'visible' => true,
+                'visible' => false,
                 'formatter' => 'categoriesLinkObjFormatter',
             ], [
                 'field' => 'status',
@@ -127,7 +127,7 @@ class AssetPresenter extends Presenter
                 'sortable' => true,
                 'title' => trans('admin/hardware/form.checkedout_to'),
                 'visible' => true,
-                'formatter' => 'polymorphicItemFormatter',
+                'formatter' => 'assetHolderFormatter',
             ], [
                 'field' => 'employee_number',
                 'scope' => 'col',
@@ -150,7 +150,7 @@ class AssetPresenter extends Presenter
                 'searchable' => true,
                 'sortable' => true,
                 'title' => trans('admin/hardware/table.location'),
-                'visible' => true,
+                'visible' => false,
                 'formatter' => 'deployedLocationFormatter',
             ], [
                 'field' => 'rtd_location',
@@ -203,6 +203,7 @@ class AssetPresenter extends Presenter
             ], [
                 'field' => 'purchase_cost',
                 'scope' => 'col',
+                'visible' => false,
                 'searchable' => true,
                 'sortable' => true,
                 'title' => trans('general.purchase_cost'),
@@ -211,6 +212,7 @@ class AssetPresenter extends Presenter
             ], [
                 'field' => 'book_value',
                 'scope' => 'col',
+                'visible' => false,
                 'searchable' => false,
                 'sortable' => false,
                 'title' => trans('admin/hardware/table.book_value'),

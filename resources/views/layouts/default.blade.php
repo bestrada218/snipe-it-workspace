@@ -1163,6 +1163,8 @@
                 : null;
 
             if (hashTarget) {
+                $('li.snipetab.active').removeClass('active');
+                $('.snipetab-pane.active').removeClass('in active');
                 $('li.snipetab a[href="' + hashTarget + '"]').closest('li').addClass('active');
                 $(hashTarget + '.snipetab-pane').addClass('in active');
             } else if ($('li.snipetab').is(':first-of-type')) {

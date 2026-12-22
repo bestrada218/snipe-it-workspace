@@ -65,7 +65,7 @@ class SidebarComposer
         $overdue_for_audit = Asset::OverdueForAudit()->count();
 
         return [
-            'total_assets' => Asset::AssetsForShow()->count(),
+            'total_assets' => Asset::AssetsForShow()->outsideInventoryLocationModules()->count(),
             'total_due_for_audit' => $due_for_audit,
             'total_overdue_for_audit' => $overdue_for_audit,
             'total_due_for_checkin' => $due_for_checkin,

@@ -21,7 +21,7 @@ class AssetStatusChipsTest extends TestCase
             ->assertViewHas('statusFilters', function (array $filters) use ($companyA): bool {
                 $this->assertSame(2, $filters[0]['count']);
                 $this->assertStringContainsString('company_id='.$companyA->id, $filters[1]['url']);
-                $this->assertStringContainsString('status_type=Deployed', $filters[1]['url']);
+                $this->assertStringContainsString('status_type=RTD', $filters[1]['url']);
 
                 return true;
             });
@@ -37,7 +37,7 @@ class AssetStatusChipsTest extends TestCase
             ->assertOk()
             ->assertViewHas('statusFilters', function (array $filters): bool {
                 $this->assertSame(2, $filters[0]['count']);
-                $this->assertStringContainsString('order_number=PO-7731', $filters[2]['url']);
+                $this->assertStringContainsString('order_number=PO-7731', $filters[1]['url']);
 
                 return true;
             });

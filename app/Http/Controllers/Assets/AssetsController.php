@@ -78,61 +78,87 @@ class AssetsController extends Controller
         $inventoryViewKey = $request->query('inventory_view');
         $inventoryView = $inventoryViewKey === null ? null : Setting::inventoryLocationModule($request->input('inventory_view'));
 
-        $statusFilters = $inventoryView === null ? $this->statusFilters($request) : [];
+        $filters = $this->listFilters($request, $inventoryView !== null);
+        $statusFilters = $inventoryView === null ? $this->statusFilters($request, $filters) : [];
 
-        return view('hardware/index', compact('company', 'inventoryViewKey', 'inventoryView', 'statusFilters'));
+        return view('hardware/index', compact('company', 'inventoryViewKey', 'inventoryView', 'statusFilters', 'filters'));
     }
 
     /**
-     * Status filters shown as chips above the asset list (they used to live
-     * in the side menu, where their counts ran on every page).
+     * What the Filters panel has chosen. Fixed assets have their own page, so
+     * the general list leaves them out unless someone asks to include them.
      *
-     * @return list<array{label: string, url: string, count: ?int, active: bool, tone: ?string}>
+     * @return array{states: list<string>, locations: list<int>, past_eol: bool, include_fixed: bool, can_include_fixed: bool}
      */
-    private function statusFilters(Request $request): array
+    private function listFilters(Request $request, bool $isInventoryView): array
+    {
+        $list = fn (string $name): array => array_values(array_filter((array) $request->query($name, []), fn ($value) => is_scalar($value) && $value !== ''));
+        $hasFixedPage = collect(Setting::inventoryLocationModules())->contains(fn (array $module) => $module['enabled'] ?? true);
+
+        return [
+            'states' => array_map('strval', $list('states')),
+            'locations' => array_map('intval', $list('locations')),
+            'past_eol' => $request->boolean('past_eol'),
+            'include_fixed' => $request->boolean('include_fixed'),
+            'can_include_fixed' => ! $isInventoryView && $hasFixedPage,
+        ];
+    }
+
+    /**
+     * Status tabs shown above the asset list (they used to live in the side
+     * menu, where their counts ran on every page). Statuses without assets are
+     * left out, except the chosen one.
+     *
+     * @param  array{states: list<string>, locations: list<int>, past_eol: bool, include_fixed: bool, can_include_fixed: bool}  $filters
+     * @return list<array{label: string, url: string, count: ?int, active: bool}>
+     */
+    private function statusFilters(Request $request, array $filters): array
     {
         $current = $request->query('status_type');
-        $pastEol = $request->boolean('past_eol');
         $statusId = $request->query('status_id');
 
-        // Company and order number narrow the list; every chip keeps them so
+        // The rest of the filters narrow the list; every tab keeps them so
         // switching status never widens the set (links and counts alike).
         $keep = array_filter([
             'company_id' => is_scalar($request->query('company_id')) ? $request->query('company_id') : null,
             'order_number' => is_scalar($request->query('order_number')) ? (string) $request->query('order_number') : null,
-        ], fn ($value) => $value !== null && $value !== '');
+            'states' => $filters['states'],
+            'locations' => $filters['locations'],
+            'past_eol' => $filters['past_eol'] ? 1 : null,
+            'include_fixed' => $filters['include_fixed'] ? 1 : null,
+        ], fn ($value) => $value !== null && $value !== '' && $value !== []);
         $count = fn ($query): int => $query
+            ->when(! $filters['include_fixed'], fn ($assets) => $assets->outsideInventoryLocationModules())
             ->when(isset($keep['company_id']), fn ($assets) => $assets->where('assets.company_id', $keep['company_id']))
             ->when(isset($keep['order_number']), fn ($assets) => $assets->where('assets.order_number', $keep['order_number']))
+            ->when($filters['states'] !== [], fn ($assets) => $assets->inStates($filters['states']))
+            ->when($filters['locations'] !== [], fn ($assets) => $assets->atLocations($filters['locations']))
+            ->when($filters['past_eol'], fn ($assets) => $assets->where('assets.asset_eol_date', '<', today()))
             ->count();
         $url = fn (array $params = []): string => route('hardware.index', $params + $keep);
-        $chip = fn (string $label, string $url, ?int $count, bool $active, ?string $tone = null): array => compact('label', 'url', 'count', 'active', 'tone');
+        $tab = fn (string $label, string $url, ?int $count, bool $active): array => compact('label', 'url', 'count', 'active');
 
-        $filters = [
-            $chip(trans('navigation.chip_all'), $url(), $count(Asset::AssetsForShow()), ! $current && ! $pastEol && ! $statusId),
-            $chip(trans('general.deployed'), $url(['status_type' => 'Deployed']), $count(Asset::Deployed()), $current === 'Deployed', 'info'),
-            $chip(trans('general.ready_to_deploy'), $url(['status_type' => 'RTD']), $count(Asset::RTD()), $current === 'RTD', 'ok'),
-            $chip(trans('general.pending'), $url(['status_type' => 'Pending']), $count(Asset::Pending()), $current === 'Pending', 'warn'),
-            $chip(trans('general.undeployable'), $url(['status_type' => 'Undeployable']), $count(Asset::Undeployable()), $current === 'Undeployable', 'crit'),
-            $chip(trans('general.byod'), $url(['status_type' => 'byod']), $count(Asset::where('byod', 1)), $current === 'byod'),
-            $chip(trans('admin/hardware/general.archived'), $url(['status_type' => 'Archived']), $count(Asset::Archived()), $current === 'Archived'),
-            $chip(trans('admin/hardware/general.requestable'), $url(['status_type' => 'Requestable']), null, $current === 'Requestable'),
-            $chip(trans('general.past_eol'), $url(['past_eol' => 1]), null, $pastEol, 'warn'),
-        ];
-
-        // Custom status labels open their own page, which has no company or
-        // order filter; only offer them on the unfiltered list.
-        if ($keep === []) {
-            foreach (Statuslabel::where('show_in_nav', 1)->withCount('assets')->orderBy('name')->get() as $label) {
-                $filters[] = $chip($label->name, route('statuslabels.show', $label), $label->assets_count, false);
+        $all = $filters['states'] === [] ? Asset::AssetsForShow() : Asset::query();
+        $tabs = [$tab(trans('navigation.chip_all'), $url(), $count($all), ! $current && ! $statusId)];
+        foreach ([
+            'Deployed' => [trans('asset-list.assigned'), Asset::Deployed()],
+            'RTD' => [trans('general.ready_to_deploy'), Asset::RTD()],
+            'Pending' => [trans('general.pending'), Asset::Pending()],
+            'Undeployable' => [trans('general.undeployable'), Asset::Undeployable()],
+            'byod' => [trans('general.byod'), Asset::where('byod', 1)],
+            'Archived' => [trans('admin/hardware/general.archived'), Asset::Archived()],
+        ] as $type => [$label, $query]) {
+            $total = $count($query);
+            if ($total > 0 || $current === $type) {
+                $tabs[] = $tab($label, $url(['status_type' => $type]), $total, $current === $type);
             }
         }
 
-        if (Gate::allows('create', Asset::class)) {
-            $filters[] = $chip(trans('general.deleted'), $url(['status_type' => 'Deleted']), null, $current === 'Deleted', 'crit');
+        if ($current === 'Deleted' && Gate::allows('create', Asset::class)) {
+            $tabs[] = $tab(trans('general.deleted'), $url(['status_type' => 'Deleted']), null, true);
         }
 
-        return $filters;
+        return $tabs;
     }
 
     /**
