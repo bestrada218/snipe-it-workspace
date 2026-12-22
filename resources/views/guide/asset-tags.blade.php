@@ -16,11 +16,14 @@
             <x-box :header="trans('asset-tags.format')">
                 <p><code class="tag-format">XX-LL-KKK-PP</code></p>
                 @include('guide.asset-tag-parts', ['parts' => trans('asset-tags.location_parts')])
-                <ul>
-                    <li><code>CA-NC-001-LP</code> — {{ trans('asset-tags.location_example') }}</li>
-                    <li><code>CA-SJ-001-AP</code> — {{ trans('asset-tags.location_example_same_number') }}</li>
-                </ul>
-                <p>{{ trans('asset-tags.location_moves') }}</p>
+                <h3 class="tag-codes-heading">{{ trans('asset-tags.examples') }}</h3>
+                <dl class="tag-examples">
+                    <dt><code>CA-NC-001-LP</code></dt>
+                    <dd>{{ trans('asset-tags.location_example') }}</dd>
+                    <dt><code>CA-SJ-001-AP</code></dt>
+                    <dd>{{ trans('asset-tags.location_example_same_number') }}</dd>
+                </dl>
+                <p class="callout callout-info">{{ trans('asset-tags.location_moves') }}</p>
             </x-box>
         @else
             @include('guide.asset-tag-previous-format', ['title' => trans('asset-tags.format')])

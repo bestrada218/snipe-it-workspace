@@ -4177,3 +4177,27 @@ body.workspace-ui,
     flex: none;
     border-inline-end: 1px solid var(--workspace-border) !important;
 }
+
+/* Asset tag guide: each example tag beside what it means. */
+.workspace-ui .tag-examples {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 12px 18px;
+    align-items: baseline;
+    margin: 0 0 20px;
+}
+
+.workspace-ui .tag-examples dd {
+    margin: 0;
+}
+
+@media (max-width: 767px) {
+    .workspace-ui .tag-examples {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    .workspace-ui .tag-examples dd {
+        margin-bottom: 10px;
+    }
+}
