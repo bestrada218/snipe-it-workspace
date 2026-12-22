@@ -61,7 +61,7 @@ for _ in $(seq 1 60); do
         rm -f "$pending_update"
         echo "Updated and running."
         # Copy the backups (the pre-update one included) to Documents.
-        scripts/snipe-it-workspace sync-backups || true
+        scripts/snipe-it-workspace sync-backups -100000 || true
         exit 0
     fi
     sleep 5

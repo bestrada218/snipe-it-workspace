@@ -21,7 +21,7 @@ In [Settings → Backups](route:settings.backups.index) (administrators):
 
 - The list shows each backup with its date and size. You can **download** or **delete** it.
 - **Generate Backup** makes one right now, for example before a big change.
-- **Upload Backup** lets you restore one downloaded earlier or brought from another server.
+- **Upload Backup** lets you restore one downloaded earlier or brought from another server, up to 100 MB. For larger files, change `PHP_UPLOAD_LIMIT` in the server's `.env` file and run `snipe-it-workspace restart`.
 
 ## Restoring a backup
 

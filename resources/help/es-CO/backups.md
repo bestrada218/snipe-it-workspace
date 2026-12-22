@@ -21,7 +21,7 @@ En [Configuraciones → Copias de seguridad](route:settings.backups.index) (admi
 
 - La lista muestra cada backup con su fecha y tamaño. Puedes **descargarlo** o **borrarlo**.
 - **Generar copia de seguridad** hace uno en ese momento, por ejemplo antes de un cambio grande.
-- **Cargar copia de seguridad** permite restaurar uno descargado antes o traído de otro servidor.
+- **Cargar copia de seguridad** permite restaurar uno descargado antes o traído de otro servidor, de hasta 100 MB. Para archivos más grandes, cambia `PHP_UPLOAD_LIMIT` en el archivo `.env` del servidor y ejecuta `snipe-it-workspace restart`.
 
 ## Restaurar un backup
 

@@ -100,7 +100,7 @@ case "${1:-help}" in
         echo "Also in: $(backups_folder)"
         ;;
     sync-backups)
-        sync_backups
+        sync_backups "${2:-+2}"
         ensure_backup_sync_schedule
         ;;
     logs)

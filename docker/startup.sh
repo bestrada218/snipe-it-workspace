@@ -108,7 +108,9 @@ chown -R docker:root /var/www/html/storage/framework/cache
 [ -f /var/lib/snipeit/keys/oauth-public.key ] && chmod 660 /var/lib/snipeit/keys/oauth-public.key
 [ -f /var/lib/snipeit/keys/oauth-private.key ] && chmod 600 /var/lib/snipeit/keys/oauth-private.key
 
-# Fix php settings
+# Fix php settings. PHP allows 2 MB by default, too little to upload a backup
+# that was downloaded before.
+: "${PHP_UPLOAD_LIMIT:=100}"
 if [ -v "PHP_UPLOAD_LIMIT" ]
 then
     find /etc/php -type f -name php.ini | while IFS= read -r ini; do
