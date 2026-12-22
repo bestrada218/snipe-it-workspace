@@ -43,7 +43,8 @@
     function assetItemFormatter(value, row) {
         const model = row.model ? row.model.name : '';
         const name = value || model || row.asset_tag;
-        const details = [model && model !== name ? model : '', row.category ? row.category.name : ''].filter(Boolean).join(' · ');
+        // Added in bulk: its model and category are only placeholders.
+        const details = row.details_pending ? '' : [model && model !== name ? model : '', row.category ? row.category.name : ''].filter(Boolean).join(' · ');
 
         return '<div class="cell-item" data-export="' + String(name).replaceAll('"', '&quot;') + '"><a class="cell-name" href="' + assetUrl(row) + '">' + name + '</a>'
             + (details ? '<div class="cell-sub">' + details + '</div>' : '') + '</div>';

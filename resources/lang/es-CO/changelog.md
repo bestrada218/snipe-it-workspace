@@ -1,5 +1,35 @@
 # Cambios por versión
 
+## 0.4.0
+
+Basada en **Snipe-IT v8.8.6**.
+
+### Placas por ubicación
+
+- Las placas nuevas pueden ser `XX-LL-KKK-PP`, por ejemplo `CA-NC-001-LP`: estado, ubicación, número y tipo. Cada ubicación tiene sus propios números, así que varias personas pueden registrar elementos al mismo tiempo.
+- Los estados y las ubicaciones se administran en Configuraciones, cada uno con su nombre y sus letras.
+- Las placas existentes no cambian al actualizar. *Pasar a placas por ubicación* las actualiza todas a la vez, conservando los números o empezando de nuevo en cada ubicación, después de una vista previa y una copia de seguridad.
+- Cada elemento conserva su placa anterior, que se puede seguir buscando y escaneando.
+- El sistema operativo de un computador ahora es un campo propio.
+
+### Agregar elementos
+
+- El formulario de un activo nuevo muestra solo los campos básicos. La asignación, la compra, el envío, el reemplazo, la foto y los demás detalles se agregan en cada elemento cuando hacen falta.
+- *Agregar en bloque* registra activos fijos en una ubicación solo con su tipo y cantidad. Reciben su placa de inmediato y esperan en *Por completar*.
+- *Importar desde CSV* agrega activos con una plantilla que indica las columnas obligatorias y opcionales. Nunca cambia lo que ya existe: las filas repetidas se omiten, y no se guarda nada si algo falla.
+- Las notas tienen su propio lugar en el formulario y en la página del elemento.
+
+### Nueva imagen
+
+- Rediseñamos la lista de activos, la página de cada elemento y su historial, en modo claro y oscuro.
+- La lista se puede filtrar por varios estados y varias ubicaciones.
+- Los activos fijos tienen su propia página y no aparecen en la lista general, con un interruptor para incluirlos.
+- La persona o la ubicación que tiene un elemento enlaza a todo lo que tiene asignado.
+
+### Configuración
+
+- Las solicitudes de elementos se pueden desactivar cuando se manejan en otra plataforma.
+
 ## 0.3.4
 
 Basada en **Snipe-IT v8.8.6**.

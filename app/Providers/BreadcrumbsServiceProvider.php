@@ -52,6 +52,10 @@ class BreadcrumbsServiceProvider extends ServiceProvider
             Breadcrumbs::for('hardware.index', fn (Trail $trail) => $trail->parent('home', route('home'))
                 ->push(Setting::inventoryLocationModuleLabel(Setting::inventoryLocationModule($inventoryView)), route('hardware.index', ['inventory_view' => $inventoryView]))
             );
+        } elseif (request()->is('hardware') && request()->boolean('pending_details')) {
+            Breadcrumbs::for('hardware.index', fn (Trail $trail) => $trail->parent('home', route('home'))
+                ->push(trans('asset-batch.pending_title'), route('hardware.index', ['pending_details' => 1]))
+            );
         } elseif (request()->is('hardware*') && is_string($statusType) && $statusType !== '') {
             Breadcrumbs::for('hardware.index', fn (Trail $trail) => $trail->parent('home', route('home'))
                 ->push(Setting::inventoryModuleLabel('assets'), route('hardware.index'))

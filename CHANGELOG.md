@@ -31,6 +31,38 @@ publication status come from this file.
 
 ---
 
+## 0.4.0 — 2026-12-21
+
+Based on **Snipe-IT v8.8.6**.
+
+### Asset tags per location
+
+- New tags can be `XX-LL-KKK-PP`, for example `CA-NC-001-LP`: state, location, number and type. Each location has its own numbers, so several people can register items at the same time.
+- States and locations are managed in Settings, each with its name and letters.
+- Existing tags do not change when updating. *Move to tags per location* updates them all at once, keeping the numbers or starting again at each location, after a preview and a backup.
+- Every item keeps its previous tag, which can still be searched and scanned.
+- The operating system of a computer is now a field of its own.
+
+### Adding items
+
+- The form for a new asset shows only the basic fields. Assignment, purchase, shipment, replacement, photo and other details are added for each item when needed.
+- *Add in bulk* registers fixed assets at a location with only their type and quantity. They get their tags right away and wait in *To complete*.
+- *Import from CSV* adds assets from a template that marks the required and optional columns. It never changes what already exists: repeated rows are left out, and nothing is saved if something fails.
+- Notes have their own place in the form and on the item page.
+
+### New look
+
+- Asset list, item page and history redesigned, in light and dark.
+- The list can be filtered by several statuses and several locations.
+- Fixed assets have their own page and are left out of the general list, with a switch to include them.
+- The person or location that has an item links to everything assigned to it.
+
+### Settings
+
+- Item requests can be turned off when they are handled on another platform.
+
+---
+
 ## 0.3.4 — 2026-12-21
 
 Based on **Snipe-IT v8.8.6**.

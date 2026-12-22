@@ -20,6 +20,33 @@ Un activo fijo puede estar instalado en una sede o guardado en una bodega. Los m
 
 La ubicación de la bodega del proveedor externo, para las devoluciones, debe estar marcada como bodega.
 
+## Agregar activos fijos en bloque
+
+[Agregar en bloque](route:hardware.batch.create) registra lo que hay instalado en una ubicación sin conocer todavía todos los detalles, por ejemplo 5 cámaras, 3 parlantes y 10 access points:
+
+1. Elige el **estado** y la **ubicación**.
+2. Escribe la **cantidad** y elige el **tipo**. Usa **Agregar otro tipo de elemento** para cada clase.
+3. Revisa las placas que se crearán y guarda. Se agregan todos los elementos o ninguno.
+
+Aparecen de inmediato en la ubicación y esperan en **Por completar**, que se puede filtrar por ubicación. Abre cada uno, elige su **modelo** y agrega el número de serie si el modelo lo exige; entonces sale de la lista. Lo que se asigna a personas se agrega con **Nuevo activo**.
+
+## Importar activos desde un CSV
+
+[Importar desde CSV](route:hardware.csv.create) agrega muchos activos a la vez:
+
+1. Descarga la plantilla. Los títulos indican qué columnas son **obligatorias** y cuáles **opcionales**.
+2. Escribe un activo por fila y guarda el archivo como CSV.
+3. Súbelo y revisa el resultado: qué se agregará, qué está repetido y qué tiene errores.
+4. Confirma.
+
+**Solo agrega.** Si tienes 10 activos, un archivo con 10 nuevos te deja con 20. Las filas cuya placa o número de serie ya existe se omiten, y los activos existentes nunca cambian. Si algo falla, no se guarda nada. Puedes descargar las filas que no se agregaron, con el motivo, para corregirlas.
+
+## Encontrar activos
+
+- La lista general no muestra los **activos fijos**, que tienen su propia página. Activa **Incluir activos fijos** para ver todo junto.
+- **Filtros** permite elegir varios estados y varias ubicaciones. Una ubicación incluye las que están dentro de ella.
+- Haz clic en la persona o la ubicación que tiene un elemento para ver todo lo que tiene asignado.
+
 <!-- admin-only -->
 
 ## Módulos de inventario

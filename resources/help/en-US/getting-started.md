@@ -41,7 +41,7 @@ The **Search tag, serial or person** box at the top of every page finds assets b
 
 ## Lists and forms
 
-- Above the asset list, **status chips** (All, Deployed, Ready to deploy…) filter with one click.
+- Above the asset list, **status tabs** (All, Assigned, Ready to assign…) and the **Filters** button combine several statuses and locations.
 - Each row has one main action and a **⋯ More actions** menu with the rest.
 - Bulk actions (check out, check in, edit, print labels) appear when one or more rows are selected.
 - On long forms the **Save** button always stays in reach at the bottom.

@@ -3982,3 +3982,128 @@ body.workspace-ui,
     display: inline-block;
     margin: 0 14px 8px 0;
 }
+
+/* Notices: a tint with a coloured edge instead of a solid block. */
+.workspace-ui .alert,
+.workspace-ui .callout {
+    border: 1px solid var(--workspace-border) !important;
+    border-inline-start: 3px solid var(--notice, var(--workspace-accent)) !important;
+    background: var(--notice-tint, var(--workspace-tint)) !important;
+    color: var(--workspace-ink) !important;
+}
+
+.workspace-ui :is(.alert, .callout) :is(a, strong, p, h4):not(.btn) {
+    color: inherit !important;
+}
+
+.workspace-ui :is(.alert, .callout) a:not(.btn) {
+    text-decoration: underline;
+}
+
+.workspace-ui :is(.alert, .callout) > :is(i, svg):first-child {
+    color: var(--notice, var(--workspace-accent));
+}
+
+.workspace-ui .alert .close {
+    color: var(--workspace-muted);
+    opacity: 1;
+    text-shadow: none;
+}
+
+.workspace-ui :is(.alert-success, .callout-success) { --notice: var(--workspace-success); --notice-tint: var(--workspace-success-tint); }
+.workspace-ui :is(.alert-info, .callout-info) { --notice: var(--workspace-info); --notice-tint: var(--workspace-info-tint); }
+.workspace-ui :is(.alert-warning, .callout-warning) { --notice: var(--workspace-warning); --notice-tint: var(--workspace-warning-tint); }
+.workspace-ui :is(.alert-danger, .callout-danger) { --notice: var(--workspace-danger); --notice-tint: var(--workspace-danger-tint); }
+
+.workspace-ui input[type="radio"] {
+    width: 17px;
+    height: 17px;
+    border: 1.5px solid var(--workspace-muted);
+    background: transparent;
+}
+
+.workspace-ui input[type="radio"]::before {
+    width: 9px;
+    height: 9px;
+    box-shadow: inset 1em 1em var(--workspace-accent);
+}
+
+.workspace-ui input[type="file"].form-control {
+    height: auto;
+    padding: 6px 8px;
+    background: var(--workspace-surface) !important;
+    color: var(--workspace-ink);
+}
+
+.workspace-ui input[type="file"]::file-selector-button {
+    margin-inline-end: 10px;
+    padding: 4px 10px;
+    border: 1px solid var(--workspace-border);
+    border-radius: 6px;
+    background: var(--workspace-navigation);
+    color: var(--workspace-ink);
+}
+
+.workspace-ui .main-header .navbar .nav > li.workspace-create-menu > a {
+    color: var(--workspace-on-primary) !important;
+}
+
+/* The copy button of a value appears when it is needed. */
+.workspace-ui .summary-facts .js-copy-link {
+    color: var(--workspace-muted);
+    opacity: 0;
+}
+
+.workspace-ui .summary-facts > div:is(:hover, :focus-within) .js-copy-link {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .workspace-ui .summary-facts .js-copy-link {
+        opacity: 1;
+    }
+}
+
+.workspace-ui .summary-facts dd:has(> .js-copy-link) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.workspace-ui .summary-facts dd > .js-copy-link {
+    order: 1;
+}
+
+/* On a phone the tabs scroll sideways, like the ones above the list. */
+@media (max-width: 767px) {
+    .workspace-ui .nav-tabs-custom > .nav-tabs.nav-tabs-dropdown {
+        flex-wrap: nowrap;
+        gap: 0 20px;
+        height: auto;
+        max-height: none;
+        padding: 0;
+        overflow: auto hidden;
+    }
+
+    .workspace-ui .nav-tabs-custom > .nav-tabs.nav-tabs-dropdown::before,
+    .workspace-ui .nav-tabs-custom > .nav-tabs.nav-tabs-dropdown::after {
+        display: none;
+    }
+
+    .workspace-ui .nav-tabs-custom > .nav-tabs.nav-tabs-dropdown > li,
+    .workspace-ui .nav-tabs-custom > .nav-tabs.nav-tabs-dropdown > li.active {
+        position: static;
+        display: block;
+        flex: none;
+        width: auto;
+        padding: 0;
+    }
+
+    .workspace-ui .nav-tabs-custom > .nav-tabs.nav-tabs-dropdown > li > a {
+        white-space: nowrap;
+        position: static !important;
+        display: block;
+        width: auto;
+        height: auto;
+    }
+}

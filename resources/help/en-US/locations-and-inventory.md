@@ -20,6 +20,33 @@ A fixed asset can be installed at a site or stored in a warehouse. Location-base
 
 The external provider warehouse location, for returns, must be marked as storage.
 
+## Adding fixed assets in bulk
+
+[Add in bulk](route:hardware.batch.create) registers what is installed at a location without knowing every detail yet, for example 5 cameras, 3 speakers and 10 access points:
+
+1. Choose the **state** and the **location**.
+2. Write the **quantity** and choose the **type**. Use **Add another type of item** for each kind.
+3. Check the tags that will be created and save. All the items are added, or none.
+
+They show at the location right away and wait in **To complete**, which can be filtered by location. Open each one, choose its **model** and add the serial number if the model needs one; it then leaves the list. Items for people are added with **New asset** instead.
+
+## Importing assets from a CSV
+
+[Import from CSV](route:hardware.csv.create) adds many assets at once:
+
+1. Download the template. Its headings say which columns are **required** and which are **optional**.
+2. Write one asset per row and save the file as CSV.
+3. Upload it and check the result: what will be added, what is repeated and what has errors.
+4. Confirm.
+
+**It only adds.** With 10 assets, a file with 10 new ones leaves you with 20. Rows whose tag or serial number already exists are left out, and existing assets are never changed. If anything fails, nothing is saved. You can download the rows that were not added, with the reason, to fix them.
+
+## Finding assets
+
+- The general list leaves out **fixed assets**, which have their own page. Turn on **Include fixed assets** to see everything together.
+- **Filters** lets you choose several statuses and several locations. A location includes the ones inside it.
+- Click the person or location that has an item to see everything assigned to them.
+
 <!-- admin-only -->
 
 ## Inventory modules

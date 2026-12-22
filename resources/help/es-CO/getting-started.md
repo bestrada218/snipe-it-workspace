@@ -41,7 +41,7 @@ La caja **Buscar placa, serie o persona**, arriba de todas las pantallas, encuen
 
 ## Listas y formularios
 
-- Sobre la lista de activos hay **chips de estado** (Todos, Asignados, Listos para desplegar…) para filtrar con un clic.
+- Sobre la lista de activos hay **pestañas de estado** (Todos, Asignado, Listo para asignar…) y un botón **Filtros** para combinar varios estados y ubicaciones.
 - Cada fila tiene una acción principal y el menú **⋯ Más acciones** con el resto.
 - Las acciones en grupo (asignar, ingresar, editar, imprimir etiquetas) aparecen al marcar una o varias filas.
 - En formularios largos, el botón **Guardar** queda siempre visible abajo.

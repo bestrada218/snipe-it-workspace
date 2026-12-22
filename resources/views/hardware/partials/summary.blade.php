@@ -121,7 +121,7 @@
             <div class="summary-heading"><h2>{{ trans('asset-page.details') }}</h2></div>
             <dl class="summary-facts">
                 <x-summary-fact :label="trans('admin/hardware/form.name')">{{ $asset->name }}</x-summary-fact>
-                <x-summary-fact :label="trans('admin/hardware/form.serial')"><span class="cell-code">{{ $asset->serial }}</span></x-summary-fact>
+                <x-summary-fact :label="trans('admin/hardware/form.serial')" copy_what="serial"><span class="cell-code">{{ $asset->serial }}</span></x-summary-fact>
                 <x-summary-fact :label="trans('admin/hardware/form.model')">{!! $asset->model?->present()->formattedNameLink !!}</x-summary-fact>
                 <x-summary-fact :label="trans('general.model_no')">{{ $asset->model?->model_number }}</x-summary-fact>
                 <x-summary-fact :label="trans('general.category')">{!! $asset->model?->category?->present()->formattedNameLink !!}</x-summary-fact>
@@ -168,11 +168,11 @@
                     <x-summary-fact :label="$field->name"><x-info-element.customfield :item="$asset" :field="$field"/></x-summary-fact>
                 @endforeach
                 @if ($source)
-                    <x-summary-fact :label="trans('admin/settings/sync_adapters.field_mac')">{{ $source->primary_mac }}</x-summary-fact>
-                    <x-summary-fact :label="trans('admin/settings/sync_adapters.field_ip')">{{ $source->primary_ip }}</x-summary-fact>
-                    <x-summary-fact :label="trans('admin/settings/sync_adapters.field_os')">{{ $source->os }}</x-summary-fact>
-                    <x-summary-fact :label="trans('admin/settings/sync_adapters.field_os_version')">{{ $source->os_version }}</x-summary-fact>
-                    <x-summary-fact :label="trans('admin/settings/sync_adapters.field_last_seen')">{{ $source->last_seen?->diffForHumans() }}</x-summary-fact>
+                    <x-summary-fact :label="trans('admin/settings/sync_adapters.field_mac')" copy_what="external_mac">{{ $source->primary_mac }}</x-summary-fact>
+                    <x-summary-fact :label="trans('admin/settings/sync_adapters.field_ip')" copy_what="external_ip">{{ $source->primary_ip }}</x-summary-fact>
+                    <x-summary-fact :label="trans('admin/settings/sync_adapters.field_os')" copy_what="external_os">{{ $source->os }}</x-summary-fact>
+                    <x-summary-fact :label="trans('admin/settings/sync_adapters.field_os_version')" copy_what="external_os_version">{{ $source->os_version }}</x-summary-fact>
+                    <x-summary-fact :label="trans('admin/settings/sync_adapters.field_last_seen')" copy_what="external_last_seen">{{ $source->last_seen?->diffForHumans() }}</x-summary-fact>
                 @endif
             </dl>
         </section>
