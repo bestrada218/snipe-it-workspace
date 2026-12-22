@@ -30,7 +30,7 @@
 
             <div class="csv-actions">
                 @if ($add)
-                    <form method="POST" action="{{ route('hardware.csv.store', $token) }}" onsubmit="this.querySelector('button').disabled = true">
+                    <form method="POST" action="{{ route('hardware.csv.store', $token) }}" data-submit-once="60">
                         @csrf
                         <button type="submit" class="btn btn-primary">{{ trans_choice('asset-csv.confirm', $add, ['count' => $add]) }}</button>
                     </form>
@@ -73,3 +73,5 @@
         </x-box>
     </x-container>
 @stop
+
+@include('partials.submit-once')

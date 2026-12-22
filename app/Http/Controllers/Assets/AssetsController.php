@@ -26,6 +26,7 @@ use App\Services\AssetReplacement;
 use App\Services\AssetReturns;
 use App\Services\AssetShipments;
 use App\Services\DuplicateAssignments;
+use App\Services\FixedAssetBatch;
 use App\View\Label;
 use Carbon\Carbon;
 use Com\Tecnick\Barcode\Barcode;
@@ -769,15 +770,23 @@ class AssetsController extends Controller
         ]);
 
         // Validate required serial based on model setting
-        if ($model && $model->require_serial === 1 && empty($serial[1])) {
+        if ($model && $model->require_serial === 1 && empty($serial[1]) && ! $asset->details_pending) {
             return Helper::getRedirectOption($request, $asset->id, 'Assets')
                 ->with('warning', trans('admin/hardware/form.serial_required_post_model_update', [
                     'asset_model' => $model->name,
                 ]));
         }
+        $wasPending = $asset->details_pending;
         if ($asset->save()) {
-            return Helper::getRedirectOption($request, $asset->id, 'Assets')
-                ->with('success', trans('admin/hardware/message.update.success'));
+            $response = Helper::getRedirectOption($request, $asset->id, 'Assets');
+            if ($asset->details_pending) {
+                return $response->with('warning', trans('asset-batch.saved_pending', [
+                    'tag' => $asset->asset_tag,
+                    'missing' => implode(', ', array_column(FixedAssetBatch::missing($asset), 'label')),
+                ]));
+            }
+
+            return $response->with('success', $wasPending ? trans('asset-batch.completed', ['tag' => $asset->asset_tag]) : trans('admin/hardware/message.update.success'));
         }
 
         return redirect()->back()->withInput()->withErrors($asset->getErrors());

@@ -28,7 +28,16 @@ La ubicación de la bodega del proveedor externo, para las devoluciones, debe es
 2. Escribe la **cantidad** y elige el **tipo**. Usa **Agregar otro tipo de elemento** para cada clase.
 3. Revisa las placas que se crearán y guarda. Se agregan todos los elementos o ninguno.
 
-Aparecen de inmediato en la ubicación y esperan en **Por completar**, que se puede filtrar por ubicación. Abre cada uno, elige su **modelo** y agrega el número de serie si el modelo lo exige; entonces sale de la lista. Lo que se asigna a personas se agrega con **Nuevo activo**.
+Aparecen de inmediato en la ubicación y esperan en **Por completar**, que se puede filtrar por ubicación. Lo que se asigna a personas se agrega con **Nuevo activo**.
+
+### Completarlos
+
+Abre un elemento desde **Por completar**. Arriba del formulario aparece lo que falta, y esos campos están marcados con **Falta**:
+
+- El **modelo**, siempre.
+- El **número de serie** y los campos personalizados, solo cuando el modelo elegido los exige.
+
+Puedes guardar aunque todavía falten algunos: lo que escribiste se conserva y el elemento sigue en la lista. Sale de ella cuando no falta nada.
 
 ## Importar activos desde un CSV
 

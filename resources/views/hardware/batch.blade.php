@@ -18,11 +18,12 @@
                     @endcan
                 </p>
             @else
-                <form method="POST" action="{{ route('hardware.batch.store') }}" data-asset-batch
+                <form method="POST" action="{{ route('hardware.batch.store') }}" data-asset-batch data-submit-once="20"
                     data-sites="{{ json_encode($sites) }}" data-global-next="{{ $globalNext }}" data-per-location="{{ $perLocation ? 1 : 0 }}"
                     data-chosen="{{ old('site_id', request('site')) }}"
                     data-summary="{{ trans('asset-batch.summary') }}" data-summary-one="{{ trans('asset-batch.summary_one') }}" data-summary-empty="{{ trans('asset-batch.summary_empty') }}">
                     @csrf
+                    <input type="hidden" name="form_id" value="{{ \Illuminate\Support\Str::uuid() }}">
                     <h2 class="tag-codes-heading">{{ trans('asset-batch.where') }}</h2>
                     <div class="batch-place">
                         <div>
@@ -68,6 +69,7 @@
 @stop
 
 @if ($sites !== [])
+    @include('partials.submit-once')
     @push('js')
         <script nonce="{{ csrf_token() }}">
             (function () {
@@ -141,7 +143,6 @@
                 state.addEventListener('change', () => { listSites(); summary(); });
                 form.addEventListener('input', summary);
                 form.addEventListener('change', summary);
-                form.addEventListener('submit', () => { form.querySelector('[type=submit]').disabled = true; });
 
                 const chosen = sites.find(site => String(site.id) === form.dataset.chosen);
                 state.value = chosen ? chosen.state : (state.options.length === 2 ? state.options[1].value : '');

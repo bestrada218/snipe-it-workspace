@@ -103,6 +103,9 @@ Route::group(
                 ->push(trans_choice('general.checkin_due_days', Setting::getSettings()->due_checkin_days, ['days' => Setting::getSettings()->due_checkin_days]), route('assets.audit.due'))
             );
 
+        Route::get('{asset}/required-details', [FixedAssetBatchController::class, 'requiredDetails'])
+            ->name('hardware.required_details');
+
         Route::get('{asset}/audit', [AssetsController::class, 'audit'])
             ->name('asset.audit.create')
             ->breadcrumbs(fn (Trail $trail, Asset $asset) => $trail->parent('hardware.show', $asset)

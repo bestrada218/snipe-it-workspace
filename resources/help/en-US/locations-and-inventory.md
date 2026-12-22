@@ -28,7 +28,16 @@ The external provider warehouse location, for returns, must be marked as storage
 2. Write the **quantity** and choose the **type**. Use **Add another type of item** for each kind.
 3. Check the tags that will be created and save. All the items are added, or none.
 
-They show at the location right away and wait in **To complete**, which can be filtered by location. Open each one, choose its **model** and add the serial number if the model needs one; it then leaves the list. Items for people are added with **New asset** instead.
+They show at the location right away and wait in **To complete**, which can be filtered by location. Items for people are added with **New asset** instead.
+
+### Completing them
+
+Open an item from **To complete**. The top of the form lists what is missing, and those fields are marked **Missing**:
+
+- The **model**, always.
+- The **serial number** and the custom fields, only when the chosen model requires them.
+
+You can save with some of them still missing: what you typed is kept and the item stays in the list. It leaves the list when nothing is missing.
 
 ## Importing assets from a CSV
 

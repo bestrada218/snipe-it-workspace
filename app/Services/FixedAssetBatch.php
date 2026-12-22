@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * Registers several fixed assets at a location knowing only their type. They
  * get their tags right away and stay "pending details" until someone gives
- * them a real model (and a serial number, when the model needs one).
+ * them a real model and what that model asks for.
  */
 final class FixedAssetBatch
 {
@@ -134,12 +134,23 @@ final class FixedAssetBatch
     }
 
     /**
-     * Saving hook: an item stops being pending as soon as it has a real model,
-     * wherever it was completed (its form, bulk edit or the API).
+     * Saving hook: an item stops being pending once nothing required is
+     * missing, wherever it was completed (its form, bulk edit or the API).
      */
     public static function settle(Asset $asset): void
     {
-        if (! $asset->details_pending || ! self::isComplete($asset)) {
+        if (! $asset->details_pending) {
+            return;
+        }
+
+        // The type was only a name to go by until the model was known.
+        $model = self::realModel($asset->model_id);
+        $placeholder = $asset->isDirty('model_id') ? AssetModel::withTrashed()->find($asset->getOriginal('model_id')) : null;
+        if ($model && $placeholder?->is_placeholder && 'Pending details: '.$asset->name === $placeholder->name) {
+            $asset->name = $model->name;
+        }
+
+        if (self::missing($asset) !== []) {
             return;
         }
 
@@ -147,18 +158,43 @@ final class FixedAssetBatch
         if ($asset->status_id === null || Statuslabel::whereKey($asset->status_id)->where('workflow_key', 'details')->exists()) {
             $asset->status_id = Statuslabel::where('workflow_key', 'ready')->value('id') ?? $asset->status_id;
         }
-
-        // The type was only a name to go by.
-        $placeholder = AssetModel::withTrashed()->find($asset->getOriginal('model_id'));
-        if ($placeholder?->is_placeholder && 'Pending details: '.$asset->name === $placeholder->name) {
-            $asset->name = AssetModel::find($asset->model_id)?->name;
-        }
     }
 
-    private static function isComplete(Asset $asset): bool
+    /**
+     * What an item needs to be complete: its model and whatever that model
+     * asks for. "input" is the name of the field in the form.
+     *
+     * @return list<array{attribute: string, input: string, label: string}>
+     */
+    public static function requiredDetails(int|string|null $modelId): array
     {
-        $model = AssetModel::find($asset->model_id);
+        $details = [['attribute' => 'model_id', 'input' => 'model_id', 'label' => trans('admin/hardware/form.model')]];
+        $model = self::realModel($modelId);
+        if ($model?->require_serial) {
+            $details[] = ['attribute' => 'serial', 'input' => 'serials[1]', 'label' => trans('admin/hardware/form.serial')];
+        }
+        foreach ($model?->custom_fieldset->fields ?? [] as $field) {
+            if ($field->pivot->required) {
+                $details[] = ['attribute' => $field->db_column_name(), 'input' => $field->db_column_name(), 'label' => $field->name];
+            }
+        }
 
-        return $model !== null && ! $model->is_placeholder && (! $model->require_serial || filled($asset->serial));
+        return $details;
+    }
+
+    /**
+     * @return list<array{attribute: string, input: string, label: string}>
+     */
+    public static function missing(Asset $asset): array
+    {
+        return array_values(array_filter(
+            self::requiredDetails($asset->model_id),
+            fn (array $detail) => $detail['attribute'] === 'model_id' ? self::realModel($asset->model_id) === null : blank($asset->getAttribute($detail['attribute'])),
+        ));
+    }
+
+    public static function realModel(int|string|null $modelId): ?AssetModel
+    {
+        return $modelId ? AssetModel::where('is_placeholder', false)->find($modelId) : null;
     }
 }

@@ -6,9 +6,12 @@ use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\AssetTagSite;
 use App\Models\AssetTagState;
+use App\Models\CustomField;
+use App\Models\CustomFieldset;
 use App\Models\Location;
 use App\Models\Statuslabel;
 use App\Models\User;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -98,8 +101,13 @@ class FixedAssetBatchTest extends TestCase
 
         // The model needs a serial number.
         $model = AssetModel::factory()->create(['name' => 'UniFi U6 Pro', 'require_serial' => 1]);
-        $this->put(route('hardware.update', $asset), $form + ['model_id' => $model->id])->assertSessionHasNoErrors();
+        $this->put(route('hardware.update', $asset), ['notes' => 'Next to the door'] + $form + ['model_id' => $model->id])->assertSessionHasNoErrors()
+            ->assertSessionHas('warning', trans('asset-batch.saved_pending', ['tag' => $asset->asset_tag, 'missing' => trans('admin/hardware/form.serial')]));
         $this->assertTrue($asset->refresh()->details_pending);
+        // What was typed is kept, and the form shows the model already chosen.
+        $this->assertSame([$model->id, 'Next to the door', 'UniFi U6 Pro'], [(int) $asset->model_id, $asset->notes, $asset->name]);
+        $this->assertSame('details', $asset->status->workflow_key);
+        $this->get(route('hardware.edit', $asset))->assertOk()->assertSee('UniFi U6 Pro')->assertSee('data-pending-details', false);
 
         $this->put(route('hardware.update', $asset), $form + ['model_id' => $model->id, 'serials' => [1 => 'SN-AP-1']])->assertSessionHasNoErrors();
         $asset->refresh();
@@ -115,5 +123,56 @@ class FixedAssetBatchTest extends TestCase
 
         $this->actingAsForApi(User::factory()->superuser()->create())->getJson(route('api.models.selectlist'))
             ->assertOk()->assertJsonPath('total_count', 0);
+    }
+
+    public function test_sending_the_same_form_again_adds_nothing(): void
+    {
+        $site = $this->site('NC');
+        $this->actingAs(User::factory()->superuser()->create());
+        $form = ['form_id' => (string) Str::uuid(), 'site_id' => $site->id, 'rows' => [['quantity' => 2, 'type' => 'ZZ']]];
+
+        // A form with errors can be corrected and sent again.
+        $this->post(route('hardware.batch.store'), $form)->assertSessionHasErrors('rows.0.type');
+        $form['rows'][0]['type'] = 'TV';
+        $this->post(route('hardware.batch.store'), $form)->assertSessionHas('success');
+        $this->post(route('hardware.batch.store'), $form)->assertRedirect()->assertSessionHas('warning', trans('asset-batch.already_added'));
+        $this->assertSame(2, Asset::count());
+
+        $this->post(route('hardware.batch.store'), ['form_id' => (string) Str::uuid()] + $form)->assertSessionHas('success');
+        $this->assertSame(4, Asset::count());
+    }
+
+    public function test_required_custom_fields_keep_the_item_pending_but_can_be_saved_later(): void
+    {
+        $this->add($this->site('NC'), [['quantity' => 1, 'type' => 'AP']]);
+        $asset = Asset::firstOrFail();
+        // It uses a column that exists: adding one would end the transaction of
+        // the test.
+        $field = CustomField::factory()->make(['name' => 'Ceiling height'])->forceFill(['db_column' => 'order_number']);
+        $field->saveQuietly();
+        $fieldset = CustomFieldset::factory()->create();
+        $fieldset->fields()->attach($field, ['order' => 1, 'required' => true]);
+        $model = AssetModel::factory()->create(['require_serial' => 1, 'fieldset_id' => $fieldset->id]);
+
+        $this->getJson(route('hardware.required_details', [$asset, 'model_id' => $model->id]))
+            ->assertOk()->assertJsonPath('*.input', ['model_id', 'serials[1]', $field->db_column_name()]);
+
+        $form = ['asset_tags' => [1 => $asset->asset_tag], 'status_id' => $asset->status_id, 'model_id' => $model->id, 'serials' => [1 => 'SN-1']];
+        $this->put(route('hardware.update', $asset), $form)->assertSessionHasNoErrors()->assertSessionHas('warning');
+        $this->assertTrue($asset->refresh()->details_pending);
+        $this->assertSame('SN-1', $asset->serial);
+
+        $this->put(route('hardware.update', $asset), $form + [$field->db_column_name() => '3 m'])->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->assertFalse($asset->refresh()->details_pending);
+
+        // Once complete, the required details cannot be removed.
+        $this->put(route('hardware.update', $asset), $form)->assertSessionHasErrors($field->db_column_name());
+    }
+
+    public function test_the_required_details_need_permission_to_edit(): void
+    {
+        $asset = Asset::factory()->create();
+
+        $this->actingAs(User::factory()->viewAssets()->create())->getJson(route('hardware.required_details', $asset))->assertForbidden();
     }
 }

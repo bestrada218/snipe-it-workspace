@@ -17,7 +17,7 @@ Basada en **Snipe-IT v8.8.6**.
 ### Agregar elementos
 
 - El formulario de un activo nuevo muestra solo los campos básicos. La asignación, la compra, el envío, el reemplazo, la foto y los demás detalles se agregan en cada elemento cuando hacen falta.
-- *Agregar en bloque* registra activos fijos en una ubicación solo con su tipo y cantidad. Reciben su placa de inmediato y esperan en *Por completar*.
+- *Agregar en bloque* registra activos fijos en una ubicación solo con su tipo y cantidad. Reciben su placa de inmediato y esperan en *Por completar*. El formulario marca lo que falta, y un elemento se puede guardar con una parte hasta que esté completo.
 - *Importar desde CSV* agrega activos con una plantilla que indica las columnas obligatorias y opcionales. Nunca cambia lo que ya existe: las filas repetidas se omiten, y no se guarda nada si algo falla.
 - Las notas tienen su propio lugar en el formulario y en la página del elemento.
 

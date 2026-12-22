@@ -977,6 +977,19 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
      */
     protected function withValidator(Validator $validator): void
     {
+        // An item added in bulk is completed little by little: what is still
+        // missing keeps it pending (FixedAssetBatch), but can be saved.
+        if ($this->details_pending) {
+            $optional = array_column(FixedAssetBatch::requiredDetails($this->model_id), 'attribute');
+            $validator->setRules(collect($validator->getRules())
+                ->map(fn (array $rules, string $attribute) => $attribute !== 'model_id' && in_array($attribute, $optional, true)
+                    ? array_map(fn ($rule) => $rule === 'required' ? 'nullable' : $rule, $rules)
+                    : $rules)
+                ->all());
+
+            return;
+        }
+
         $validator->sometimes(
             'serial',
             'required',

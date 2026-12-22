@@ -15,7 +15,7 @@
             <p class="callout callout-info">{{ trans('asset-tag-migration.safe') }}</p>
             <p class="callout callout-warning">{{ trans('asset-tag-migration.permanent') }}</p>
 
-            <form method="POST" action="{{ route('settings.asset_tag_migration.store') }}" data-tag-migration data-running="{{ trans('asset-tag-migration.running') }}">
+            <form method="POST" action="{{ route('settings.asset_tag_migration.store') }}" data-tag-migration data-submit-once data-running="{{ trans('asset-tag-migration.running') }}">
                 @csrf
                 <input type="hidden" name="numbering" value="{{ $numbering }}">
                 <input type="hidden" name="fingerprint" value="{{ $plan['fingerprint'] }}">
@@ -60,12 +60,4 @@
     </x-container>
 @stop
 
-@push('js')
-    <script nonce="{{ csrf_token() }}">
-        document.querySelector('[data-tag-migration]').addEventListener('submit', event => {
-            const button = event.target.querySelector('button[type=submit]');
-            button.disabled = true;
-            button.textContent = event.target.dataset.running;
-        });
-    </script>
-@endpush
+@include('partials.submit-once')

@@ -48,7 +48,7 @@ Based on **Snipe-IT v8.8.6**.
 ### Adding items
 
 - The form for a new asset shows only the basic fields. Assignment, purchase, shipment, replacement, photo and other details are added for each item when needed.
-- *Add in bulk* registers fixed assets at a location with only their type and quantity. They get their tags right away and wait in *To complete*.
+- *Add in bulk* registers fixed assets at a location with only their type and quantity. They get their tags right away and wait in *To complete*. The form marks what is missing, and an item can be saved with some of it until it is complete.
 - *Import from CSV* adds assets from a template that marks the required and optional columns. It never changes what already exists: repeated rows are left out, and nothing is saved if something fails.
 - Notes have their own place in the form and on the item page.
 

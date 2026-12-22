@@ -4201,3 +4201,98 @@ body.workspace-ui,
         margin-bottom: 10px;
     }
 }
+
+/* Completing an item added in bulk: only what is missing stands out. */
+.workspace-ui .pending-details {
+    margin: 0 0 24px;
+    padding: 18px 20px;
+    border: 1px solid var(--workspace-border);
+    border-inline-start: 4px solid var(--workspace-warning);
+    border-radius: var(--workspace-radius);
+    background: var(--workspace-warning-tint);
+}
+
+.workspace-ui .pending-details.is-ready {
+    border-inline-start-color: var(--workspace-success);
+    background: var(--workspace-success-tint);
+}
+
+.workspace-ui .pending-details h3 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.workspace-ui .pending-details ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.workspace-ui .pending-details li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid var(--workspace-warning);
+    border-radius: 999px;
+    background: var(--workspace-surface);
+}
+
+.workspace-ui .pending-details li.is-ready {
+    border-color: var(--workspace-success);
+}
+
+.workspace-ui .pending-details li button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--workspace-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.workspace-ui .pending-details li span,
+.workspace-ui .needed-badge {
+    color: var(--workspace-warning);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.workspace-ui .pending-details li.is-ready span,
+.workspace-ui .is-ready .needed-badge {
+    color: var(--workspace-success);
+}
+
+.workspace-ui .pending-details p {
+    margin: 0;
+}
+
+.workspace-ui .pending-details p + p {
+    margin-top: 4px;
+}
+
+.workspace-ui .needed-badge {
+    display: inline-block;
+    margin-inline-start: 6px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--workspace-warning-tint);
+}
+
+.workspace-ui .is-ready .needed-badge {
+    background: var(--workspace-success-tint);
+}
+
+.workspace-ui .is-completing .is-needed :is(.form-control, .select2-selection) {
+    border: 2px solid var(--workspace-warning) !important;
+}
+
+.workspace-ui .is-completing :is(input, select):required,
+.workspace-ui .is-completing select:required + .select2-container .select2-selection {
+    border-inline-end: 1px solid var(--workspace-border) !important;
+}

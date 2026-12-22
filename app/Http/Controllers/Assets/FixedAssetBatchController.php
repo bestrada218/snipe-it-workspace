@@ -10,10 +10,14 @@ use App\Services\AssetTagSequence;
 use App\Services\AssetTagTypes;
 use App\Services\FixedAssetBatch;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * Add several fixed assets at a location now and complete them later.
@@ -42,6 +46,7 @@ class FixedAssetBatchController extends Controller
             ->values()->all();
         $request->merge(['rows' => $rows]);
         $data = $request->validate([
+            'form_id' => ['nullable', 'uuid'],
             'site_id' => ['required', 'integer'],
             'rows' => ['required', 'array', 'min:1'],
             'rows.*.quantity' => ['required', 'integer', 'min:1', 'max:'.FixedAssetBatch::MAX_ITEMS],
@@ -60,15 +65,35 @@ class FixedAssetBatchController extends Controller
             throw ValidationException::withMessages(['rows' => trans('asset-batch.too_many', ['max' => FixedAssetBatch::MAX_ITEMS])]);
         }
 
-        $created = FixedAssetBatch::create($site, array_map(fn (array $row) => ['quantity' => (int) $row['quantity'], 'type' => $row['type']], $data['rows']), $request->user());
+        // Sending the same form again, after a lost connection for example,
+        // does not add the items twice.
+        $sent = 'asset-batch:'.$request->user()->id.':'.($data['form_id'] ?? Str::uuid());
+        $list = redirect()->route('hardware.index', ['pending_details' => 1, 'locations' => [$site->location_id]])->with('forget_table_search', true);
+        if (! Cache::add($sent, true, now()->addDay())) {
+            return $list->with('warning', trans('asset-batch.already_added'));
+        }
 
-        return redirect()->route('hardware.index', ['pending_details' => 1, 'locations' => [$site->location_id]])
-            ->with('forget_table_search', true)
+        try {
+            $created = FixedAssetBatch::create($site, array_map(fn (array $row) => ['quantity' => (int) $row['quantity'], 'type' => $row['type']], $data['rows']), $request->user());
+        } catch (Throwable $error) {
+            Cache::forget($sent);
+            throw $error;
+        }
+
+        return $list
             ->with('success', trans_choice('asset-batch.created', $created->count(), [
                 'count' => $created->count(),
                 'location' => $site->name(),
                 'tags' => AssetTagSequence::summarize($created->pluck('asset_tag')),
             ]));
+    }
+
+    /** What a pending item needs with the model chosen in its form. */
+    public function requiredDetails(Request $request, Asset $asset): JsonResponse
+    {
+        $this->authorize('update', $asset);
+
+        return response()->json(FixedAssetBatch::requiredDetails($request->integer('model_id')));
     }
 
     private function authorizeBatch(): void

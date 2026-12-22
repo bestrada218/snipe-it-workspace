@@ -21,7 +21,7 @@
 
 
   @if ($item->details_pending)
-      <p class="callout callout-info">{{ trans('asset-batch.complete_notice') }}</p>
+      @include('hardware.partials.pending-details')
   @endif
 
   <!-- Asset Tag -->
@@ -98,8 +98,7 @@
 
     @if ($item->details_pending)
         {{-- Added in bulk: its placeholder model is not offered as a real one. --}}
-        @include ('partials.forms.edit.model-select', ['translated_name' => trans('admin/hardware/form.model'), 'fieldname' => 'model_id', 'item' => null])
-        <div class="col-md-7 col-md-offset-3"><p class="help-block">{{ trans('asset-batch.choose_model_later') }}</p></div>
+        @include ('partials.forms.edit.model-select', ['translated_name' => trans('admin/hardware/form.model'), 'fieldname' => 'model_id', 'item' => $item->model?->is_placeholder ? null : $item])
     @else
         @include ('partials.forms.edit.model-select', ['translated_name' => trans('admin/hardware/form.model'), 'fieldname' => 'model_id', 'field_req' => true])
     @endif
@@ -127,6 +126,9 @@
     </div>
 
     @include ('partials.forms.edit.status', [ 'required' => 'true'])
+    @if ($item->details_pending && $item->status?->workflow_key === 'details')
+        <div class="col-md-7 col-md-offset-3"><p class="help-block">{{ trans('asset-batch.status_later', ['status' => \App\Models\Statuslabel::where('workflow_key', 'ready')->value('name')]) }}</p></div>
+    @endif
     <x-form.damage-report :current="$item->status_id" />
 
     @if (! $item->id && isset($inventoryView))
@@ -180,7 +182,7 @@
             'shipment' => $canTrackShipment ? $trackShipment || $errors->has('track_shipment') : null,
             'replacement' => (bool) old('replacement_required', $item->replacement_due_on !== null) || $errors->hasAny(['replacement_required', 'replacement_mode', 'replacement_years', 'replacement_due_on']),
             'image' => filled($item->image) || isset($cloned_model) && filled($cloned_model->image) || $errors->has('image'),
-            'more' => $filled(['name', 'warranty_months', 'expected_checkin', 'next_audit_date']) && ($item->id || isset($cloned_model) || $errors->any())
+            'more' => $filled($item->details_pending ? ['warranty_months', 'expected_checkin', 'next_audit_date'] : ['name', 'warranty_months', 'expected_checkin', 'next_audit_date']) && ($item->id || isset($cloned_model) || $errors->any())
                 || (bool) old('byod', $item->byod) || $item->id && $item->location_id !== $item->rtd_location_id
                 || ! $multipleCompanies && filled(old('company_id', $item->company_id)),
         ], fn (?bool $open) => $open !== null);
@@ -599,7 +601,9 @@
         $('#model_select_id').on("change", fetchCustomFields);
 
         //initialize assigned user/loc/asset based on statuslabel's statustype
+        @unless ($item->details_pending)
         user_add($(".status_id option:selected").val());
+        @endunless
 
         //whenever statuslabel changes, update assigned user/loc/asset
         $(".status_id").on("change", function () {
