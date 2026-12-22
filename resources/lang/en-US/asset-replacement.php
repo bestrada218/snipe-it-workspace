@@ -29,4 +29,5 @@ return [
         'one_month' => 'Within 1 month',
         'three_months' => 'Within 3 months',
     ],
+    'will_be_removed' => 'The mandatory replacement of this item (:date) will be removed when you save.',
 ];

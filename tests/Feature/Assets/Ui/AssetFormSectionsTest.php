@@ -86,4 +86,20 @@ class AssetFormSectionsTest extends TestCase
         $this->get(route('hardware.edit', $asset))->assertSee('<input type="hidden" name="requestable" value="1">', false);
         $this->assertFalse((bool) Setting::first()->requests_enabled);
     }
+
+    public function test_mandatory_replacement_can_be_turned_off_without_a_date(): void
+    {
+        $asset = Asset::factory()->create(['replacement_due_on' => today()->addYear()]);
+        $form = ['asset_tags' => [1 => $asset->asset_tag], 'model_id' => $asset->model_id, 'status_id' => $asset->status_id];
+        $this->actingAs(User::factory()->superuser()->create());
+
+        $this->get(route('hardware.edit', $asset))->assertOk()->assertSee('data-replacement-removed', false);
+        $this->put(route('hardware.update', $asset), $form + ['replacement_required' => 1, 'replacement_mode' => 'date', 'replacement_due_on' => ''])
+            ->assertSessionHasErrors(['replacement_due_on' => trans('validation.required', ['attribute' => trans('asset-replacement.deadline')])]);
+        $this->assertNotNull($asset->fresh()->replacement_due_on);
+
+        $this->put(route('hardware.update', $asset), $form + ['replacement_required' => 0])->assertSessionHasNoErrors();
+        $this->assertNull($asset->fresh()->replacement_due_on);
+        $this->get(route('hardware.edit', $asset))->assertOk()->assertDontSee('data-replacement-removed role', false);
+    }
 }

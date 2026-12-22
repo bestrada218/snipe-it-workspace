@@ -29,4 +29,5 @@ return [
         'one_month' => 'Hasta 1 mes',
         'three_months' => 'Hasta 3 meses',
     ],
+    'will_be_removed' => 'Al guardar se quitará el reemplazo obligatorio de este elemento (:date).',
 ];

@@ -635,12 +635,14 @@
     outline-offset: 3px;
 }
 
+.workspace-ui .workspace-asset-form .form-control[type="date"],
 .workspace-shipment-form .form-control[type="date"] {
     height: auto;
     min-height: 34px;
     line-height: 1.4;
 }
 
+.workspace-ui .workspace-asset-form .form-control[type="date"]::-webkit-date-and-time-value,
 .workspace-shipment-form .form-control[type="date"]::-webkit-date-and-time-value {
     margin: 0;
     text-align: start;
@@ -4301,4 +4303,8 @@ body.workspace-ui,
 .workspace-ui .tag-code-input {
     font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     font-weight: 700;
+}
+
+.workspace-ui .form-sections [data-replacement-removed] {
+    margin: 14px 0 0;
 }

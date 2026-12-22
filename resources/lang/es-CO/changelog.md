@@ -37,6 +37,7 @@ Basada en **Snipe-IT v8.8.6**.
 - Actualizamos league/commonmark a 2.11.1 para corregir un problema de seguridad en el formato de textos.
 - Se pueden cargar archivos de hasta 100 MB en vez de 2 MB, para poder restaurar una copia de seguridad descargada. `PHP_UPLOAD_LIMIT` lo cambia.
 - La copia que se hace antes de actualizar llega de inmediato a la carpeta Documentos.
+- El reemplazo obligatorio se puede desactivar al editar un activo, sin pedir una fecha.
 - Al editar un activo cuyo modelo exige número de serie, dejarlo vacío ya no descarta los demás cambios.
 
 ## 0.3.4

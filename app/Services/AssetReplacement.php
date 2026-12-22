@@ -25,6 +25,12 @@ final class AssetReplacement
             'replacement_mode' => 'required|in:years,date',
             'replacement_years' => 'required_if:replacement_mode,years|nullable|integer|min:1|max:100',
             'replacement_due_on' => 'required_if:replacement_mode,date|nullable|date_format:Y-m-d',
+        ], [
+            'required_if' => trans('validation.required'),
+        ], [
+            'replacement_mode' => trans('asset-replacement.mode'),
+            'replacement_years' => trans('asset-replacement.years'),
+            'replacement_due_on' => trans('asset-replacement.deadline'),
         ]);
 
         if ($input['replacement_mode'] === 'years') {

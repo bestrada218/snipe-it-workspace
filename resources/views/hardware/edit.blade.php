@@ -208,6 +208,9 @@
                 </label>
             @endforeach
         </div>
+        @if ($item->id && $item->replacement_due_on)
+            <p class="callout callout-warning" data-replacement-removed role="status" hidden>{{ trans('asset-replacement.will_be_removed', ['date' => $item->replacement_due_on->toDateString()]) }}</p>
+        @endif
     </fieldset>
 
     @if (array_key_exists('assignment', $sections))
@@ -502,7 +505,9 @@
     }
 
     // Sections are chosen for this item only. A hidden section of a new item is
-    // not sent; on an existing item its saved values are kept as they are.
+    // not sent; on an existing item its saved values are kept as they are, and
+    // what was typed before hiding it is dropped. Mandatory replacement is the
+    // exception: its option says whether the item has one.
     (function () {
         const chooser = document.querySelector('[data-form-sections]');
         const keepValues = chooser.hasAttribute('data-keep-values');
@@ -515,10 +520,31 @@
             section.disabled = !open && !keepValues;
 
             const required = section.querySelector('#replacement-required');
-            if (required && required.checked !== open && (open || !keepValues)) {
+            if (required && required.checked !== open) {
                 required.checked = open;
                 required.dispatchEvent(new Event('change', {bubbles: true}));
             }
+            const removed = chooser.querySelector('[data-replacement-removed]');
+            if (required && removed) {
+                removed.hidden = open;
+            }
+        }
+
+        function dropTyped(section) {
+            section.querySelectorAll('input:not([type=hidden]), textarea').forEach(input => {
+                if (['checkbox', 'radio'].includes(input.type)) {
+                    input.checked = input.defaultChecked;
+                } else {
+                    input.value = input.type === 'file' ? '' : input.defaultValue;
+                }
+            });
+            section.querySelectorAll('select').forEach(select => {
+                const saved = [...select.options].find(option => option.defaultSelected);
+                // Lists filled by search only hold what was picked.
+                const first = select.matches('.js-data-ajax') ? '' : select.options[0]?.value ?? '';
+                select.value = saved ? saved.value : first;
+                $(select).trigger('change.select2');
+            });
         }
 
         chooser.addEventListener('change', function (event) {
@@ -528,6 +554,9 @@
             if (event.target.checked && other && option(other) && option(other).checked) {
                 option(other).checked = false;
                 show(other);
+            }
+            if (!event.target.checked && keepValues) {
+                dropTyped(document.getElementById('section-' + name));
             }
             show(name);
             if (name === 'shipment' && event.target.checked) {

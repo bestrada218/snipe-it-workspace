@@ -68,6 +68,7 @@ Based on **Snipe-IT v8.8.6**.
 - Updated league/commonmark to 2.11.1 to address a security issue in the text formatter.
 - Files of up to 100 MB can be uploaded instead of 2 MB, so a downloaded backup can be restored. `PHP_UPLOAD_LIMIT` changes it.
 - The backup made before an update is copied to the Documents folder right away.
+- Mandatory replacement can be turned off when editing an asset, without asking for a date.
 - Editing an asset whose model requires a serial number no longer discards the other changes when the serial number is empty.
 
 ---
