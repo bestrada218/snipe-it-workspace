@@ -328,7 +328,7 @@ class LocationAssetTagsTest extends TestCase
         $this->actingAs($superuser)->get(route('guide.asset-tags'))->assertOk()
             ->assertSeeInOrder(['XX-LL-KKK-PP', trans('asset-tags.steps_title'), 'XX-KKK-PP[-TTT]'])
             ->assertSee(route('settings.asset_tag_codes.index'))
-            ->assertDontSee(route('settings.asset_tag_migration.index'));
+            ->assertDontSee('href="'.route('settings.asset_tag_migration.index').'"', false);
 
         $this->site('CA', 'NC');
         foreach (['guide.asset-tags', 'settings.asset_tags.index'] as $page) {
@@ -351,5 +351,39 @@ class LocationAssetTagsTest extends TestCase
         $plan = AssetTagMigration::plan([$group['key'] => $group['suggested']], AssetTagMigration::KEEP);
 
         $this->assertSame($asset->model->name, $plan['changes'][0]['name']);
+    }
+
+    public function test_the_suggestion_to_migrate_can_be_hidden_and_shown_again(): void
+    {
+        $this->actingAs(User::factory()->create())->post(route('settings.asset_tag_migration.hide'))->assertForbidden();
+
+        $this->actingAs(User::factory()->superuser()->create());
+        $pages = [route('guide.asset-tags'), route('settings.asset_tags.index')];
+        foreach ($pages as $page) {
+            $this->get($page)->assertSee(trans('asset-tags.hide_suggestion'));
+        }
+
+        $this->from($pages[0])->post(route('settings.asset_tag_migration.hide'))->assertRedirect($pages[0]);
+        foreach ($pages as $page) {
+            $this->get($page)->assertOk()->assertDontSee(trans('asset-tags.steps_title'));
+        }
+        // The guide goes back to the format in use, and the migration stays in the settings.
+        $this->get($pages[0])->assertSee('XX-KKK-PP[-TTT]')->assertDontSee('XX-LL-KKK-PP');
+        $this->get($pages[1])->assertSee(route('settings.asset_tag_migration.index'));
+
+        $this->post(route('settings.asset_tags.save'), ['tag_migration_suggested' => '1'])->assertSessionHasNoErrors();
+        $this->get($pages[0])->assertSee(trans('asset-tags.steps_title'));
+    }
+
+    public function test_the_suggestion_to_migrate_ends_once_the_new_format_is_in_use(): void
+    {
+        $this->useLocationTags();
+        $this->actingAs(User::factory()->superuser()->create());
+
+        foreach (['guide.asset-tags', 'settings.asset_tags.index'] as $page) {
+            $this->get(route($page))->assertOk()
+                ->assertDontSee(trans('asset-tags.steps_title'))
+                ->assertDontSee(trans('asset-tags.suggest_migration'));
+        }
     }
 }

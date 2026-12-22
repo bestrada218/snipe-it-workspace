@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
 use App\Services\AssetTagCodes;
 use App\Services\AssetTagMigration;
 use Illuminate\Contracts\View\View;
@@ -63,6 +64,16 @@ class AssetTagMigrationController extends Controller
 
         return redirect()->route('settings.asset_tag_migration.index')
             ->with('success', trans_choice('asset-tag-migration.done', $changed, ['count' => $changed]));
+    }
+
+    /** Settings > Asset Tags can show the suggestion again. */
+    public function hideSuggestion(): RedirectResponse
+    {
+        $setting = Setting::getSettings();
+        $setting->tag_migration_suggested = false;
+        $setting->save();
+
+        return redirect()->back()->with('success', trans('asset-tags.suggestion_hidden'));
     }
 
     /**

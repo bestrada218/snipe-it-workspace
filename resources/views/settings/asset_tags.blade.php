@@ -16,9 +16,11 @@
     </style>
 
     <x-container class="col-md-8 col-md-offset-2 col-lg-6 col-lg-offset-3">
-        <x-box :header="trans('asset-tags.steps_title')">
-            @include('settings.partials.tag-migration-steps')
-        </x-box>
+        @if (\App\Services\AssetTagMigration::isSuggested())
+            <x-box :header="trans('asset-tags.steps_title')">
+                @include('settings.partials.tag-migration-steps')
+            </x-box>
+        @endif
         <x-form route="{{ route('settings.asset_tags.save') }}">
             <x-box>
                 <x-slot:header>
@@ -38,6 +40,16 @@
                         </select>
                     </x-slot:input>
                 </x-form.row>
+
+                @unless (\App\Services\AssetTagSequence::usesLocations())
+                    <input type="hidden" name="tag_migration_suggested" value="0">
+                    <x-form.checkbox-row
+                        name="tag_migration_suggested"
+                        :label="trans('asset-tags.suggest_migration')"
+                        :help_text="trans('asset-tags.suggest_migration_help')"
+                        :item="$setting"
+                    />
+                @endunless
 
                 <x-form.checkbox-row
                     name="auto_increment_assets"

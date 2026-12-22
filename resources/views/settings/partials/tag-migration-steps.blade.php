@@ -1,9 +1,8 @@
-{{-- The way to XX-LL-KKK-PP tags, with what is already done. For superadministrators. --}}
+{{-- The way to XX-LL-KKK-PP tags, with what is already done. Shown to
+     superadministrators while AssetTagMigration::isSuggested(). --}}
 @php
     $siteCount = \App\Services\AssetTagCodes::offered()->count();
     $oldTags = \App\Services\AssetTagMigration::pendingCount();
-    $perLocation = \App\Services\AssetTagSequence::usesLocations();
-    $moved = $siteCount > 0 && $oldTags === 0 && $perLocation;
     $steps = [
         [
             'name' => 'step_codes',
@@ -14,22 +13,16 @@
         ],
         [
             'name' => 'step_move',
-            'state' => $moved ? 'done' : ($siteCount > 0 ? 'next' : 'later'),
+            'state' => $siteCount > 0 ? 'next' : 'later',
             'status' => $oldTags > 0 ? trans_choice('asset-tags.step_move_left', $oldTags, ['count' => $oldTags]) : trans('asset-tags.step_move_none'),
             'route' => $siteCount > 0 && $oldTags > 0 ? route('settings.asset_tag_migration.index') : null,
             'action' => 'step_move_action',
         ],
-        [
-            'name' => 'step_labels',
-            'state' => $moved ? 'next' : 'later',
-            'status' => null,
-            'route' => $moved ? route('settings.asset_tag_migration.index') : null,
-            'action' => 'step_labels',
-        ],
+        ['name' => 'step_labels', 'state' => 'later', 'status' => null, 'route' => null, 'action' => null],
     ];
 @endphp
 
-<p>{{ trans($moved ? 'asset-tags.steps_done' : ($perLocation ? 'asset-tags.old_format_help' : 'asset-tags.steps_intro')) }}</p>
+<p>{{ trans('asset-tags.steps_intro') }}</p>
 <ol class="migration-steps">
     @foreach ($steps as $step)
         <li @class(['is-'.$step['state']])>
@@ -47,10 +40,15 @@
         </li>
     @endforeach
 </ol>
-@if (! $perLocation && $siteCount > 0)
+@if ($siteCount > 0)
     <p class="help-block">{{ trans('asset-tags.only_new') }}
         @unless (request()->routeIs('settings.asset_tags.index'))
             <a href="{{ route('settings.asset_tags.index') }}">{{ trans('asset-tags.only_new_action') }}</a>
         @endunless
     </p>
 @endif
+<form method="POST" action="{{ route('settings.asset_tag_migration.hide') }}" class="migration-hide">
+    @csrf
+    <button type="submit" class="btn btn-default">{{ trans('asset-tags.hide_suggestion') }}</button>
+    <span class="help-block">{{ trans('asset-tags.hide_suggestion_help') }}</span>
+</form>

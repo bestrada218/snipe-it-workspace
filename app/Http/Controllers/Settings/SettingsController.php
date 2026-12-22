@@ -750,6 +750,9 @@ class SettingsController extends Controller
             }
             $setting->asset_tag_format = $request->input('asset_tag_format');
         }
+        if ($request->has('tag_migration_suggested')) {
+            $setting->tag_migration_suggested = $request->boolean('tag_migration_suggested');
+        }
 
         if ($setting->save()) {
             return redirect()->route('settings.index')

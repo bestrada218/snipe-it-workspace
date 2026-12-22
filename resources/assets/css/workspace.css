@@ -4158,3 +4158,17 @@ body.workspace-ui,
     max-width: 75ch;
     margin: 5px 0 8px;
 }
+
+.workspace-ui .migration-hide {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--workspace-border);
+}
+
+.workspace-ui .migration-hide .help-block {
+    margin: 0;
+}

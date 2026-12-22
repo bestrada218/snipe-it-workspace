@@ -80,7 +80,6 @@ return [
     'old_format_help' => 'Las placas con este formato siguen funcionando.',
     'steps_title' => 'Pasar al formato nuevo',
     'steps_intro' => 'Tu instalación todavía usa el formato anterior. Nada cambia hasta que sigas estos pasos.',
-    'steps_done' => 'Todas las placas usan el formato nuevo.',
     'step_codes' => 'Agrega tus estados y ubicaciones',
     'step_codes_help' => 'Dale a cada estado sus dos letras y a cada ubicación su código, por ejemplo CA y NC.',
     'step_codes_done' => '{1} 1 ubicación está lista.|[2,*] :count ubicaciones están listas.',
@@ -103,4 +102,9 @@ return [
     'codes_sites' => 'Estados y ubicaciones',
     'codes_types' => 'Tipos',
     'codes_none' => 'Todavía no se han agregado estados ni ubicaciones.',
+    'hide_suggestion' => 'Ocultar esta sugerencia',
+    'hide_suggestion_help' => 'Puedes volver a mostrarla en Configuraciones > Placas de activos.',
+    'suggestion_hidden' => 'La sugerencia quedó oculta. Puedes volver a mostrarla en Configuraciones > Placas de activos.',
+    'suggest_migration' => 'Sugerir el paso al formato nuevo de placas',
+    'suggest_migration_help' => 'Muestra los pasos aquí y en la guía de placas. La sugerencia desaparece sola cuando el formato nuevo está en uso.',
 ];

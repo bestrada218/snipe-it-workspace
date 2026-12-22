@@ -458,6 +458,9 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'can:superuser']], f
     Route::post('asset_tags/migrate', [AssetTagMigrationController::class, 'store'])
         ->name('settings.asset_tag_migration.store');
 
+    Route::post('asset_tags/migrate/hide', [AssetTagMigrationController::class, 'hideSuggestion'])
+        ->name('settings.asset_tag_migration.hide');
+
     Route::get('labels', [SettingsController::class, 'getLabels'])
         ->name('settings.labels.index')
         ->breadcrumbs(fn (Trail $trail) => $trail->parent('settings.index')

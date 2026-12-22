@@ -82,6 +82,8 @@ Después elige **XX-LL-KKK-PP** como formato para los elementos nuevos en **Conf
 4. Confirma. Antes se hace una copia de seguridad, y si falla no cambia nada.
 5. Imprime las etiquetas nuevas desde la misma página.
 
+La sugerencia de pasar al formato nuevo desaparece cuando ya está en uso. Si prefieres seguir con el anterior, elige **Ocultar esta sugerencia**. Puedes volver a mostrarla en **Configuraciones → Placas de activos**.
+
 Las asignaciones, el historial, las notas y los archivos no cambian. La placa anterior de cada elemento se puede seguir buscando y escaneando.
 
 ## Tipos de placa (PP)

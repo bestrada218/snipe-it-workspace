@@ -41,7 +41,7 @@ Based on **Snipe-IT v8.8.6**.
 - States and locations are managed in Settings, each with its name and letters.
 - Existing tags do not change when updating. *Move to tags per location* updates them all at once, keeping the numbers or starting again at each location, after a preview and a backup.
 - Every item keeps its previous tag, which can still be searched and scanned.
-- The asset tag guide explains the new format, lists the codes in use and shows administrators the steps to move to it.
+- The asset tag guide explains the new format, lists the codes in use and shows administrators the steps to move to it. The suggestion ends once the new format is in use, and can be hidden before that.
 - The operating system of a computer is now a field of its own.
 
 ### Adding items

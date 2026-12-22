@@ -73,6 +73,15 @@ final class AssetTagMigration
         return $items;
     }
 
+    /**
+     * The suggestion ends once new items use tags per location, or when an
+     * administrator hides it. The migration page itself is always available.
+     */
+    public static function isSuggested(): bool
+    {
+        return ! AssetTagSequence::usesLocations() && (bool) Setting::getSettings()?->tag_migration_suggested;
+    }
+
     /** How many items still have a tag in the previous format. */
     public static function pendingCount(): int
     {

@@ -82,6 +82,8 @@ Then choose **XX-LL-KKK-PP** as the format for new items in **Settings → Asset
 4. Confirm. A backup is made first, and nothing changes if it fails.
 5. Print the new labels from the same page.
 
+The suggestion to move to the new format ends once it is in use. If you prefer to stay with the previous one, choose **Hide this suggestion**. You can show it again in **Settings → Asset Tags**.
+
 Assignments, history, notes and files do not change. The previous tag of each item can still be searched and scanned.
 
 ## Tag types (PP)

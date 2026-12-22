@@ -80,7 +80,6 @@ return [
     'old_format_help' => 'Tags with this format still work.',
     'steps_title' => 'Move to the new format',
     'steps_intro' => 'Your installation still uses the previous format. Nothing changes until you follow these steps.',
-    'steps_done' => 'All tags use the new format.',
     'step_codes' => 'Add your states and locations',
     'step_codes_help' => 'Give each state its two letters and each location its code, for example CA and NC.',
     'step_codes_done' => '{1} 1 location is ready.|[2,*] :count locations are ready.',
@@ -103,4 +102,9 @@ return [
     'codes_sites' => 'States and locations',
     'codes_types' => 'Types',
     'codes_none' => 'No states and locations have been added yet.',
+    'hide_suggestion' => 'Hide this suggestion',
+    'hide_suggestion_help' => 'You can show it again in Settings > Asset Tags.',
+    'suggestion_hidden' => 'The suggestion is hidden. You can show it again in Settings > Asset Tags.',
+    'suggest_migration' => 'Suggest moving to the new tag format',
+    'suggest_migration_help' => 'Shows the steps here and in the asset tag guide. The suggestion ends on its own once the new format is in use.',
 ];
