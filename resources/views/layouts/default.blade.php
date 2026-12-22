@@ -305,7 +305,7 @@
                                         @endcan
 
 
-                                        @if (auth()->user()?->hasAccess('assets.view.requestable') && \App\Models\Setting::hasEnabledInventoryModules())
+                                        @if ($snipeSettings->requests_enabled && auth()->user()?->hasAccess('assets.view.requestable') && \App\Models\Setting::hasEnabledInventoryModules())
                                             <li {!! (request()->is('account/requested') ? ' class="active" aria-current="page"' : '') !!}>
                                                 <a href="{{ route('account.requested') }}">
                                                     <x-icon type="requested" class="fa-fw" />
@@ -588,7 +588,7 @@
                                 </li>
                             @endif
                             @can('canCheckoutAtLeastOneItemType')
-                                <li{!! (request()->is('requests.index') ? ' class="active" aria-current="page"' : '') !!}>
+                                <li @if (! $snipeSettings->requests_enabled) hidden @endif{!! (request()->is('requests.index') ? ' class="active" aria-current="page"' : '') !!}>
                                     <a href="{{ route('requests.index') }}">
                                         <x-icon type="pending-requests" class="fa-fw"/>
                                         <span>{{ trans('general.pending_requests') }}</span>
@@ -839,7 +839,7 @@
                             </li>
                         @endauth
                         @can('viewRequestable', \App\Models\Asset::class)
-                            <li{!! (request()->is('account/requestable') ? ' class="active" aria-current="page"' : '') !!}>
+                            <li @if (! $snipeSettings->requests_enabled) hidden @endif{!! (request()->is('account/requestable') ? ' class="active" aria-current="page"' : '') !!}>
                                 <a href="{{ route('account.requestable') }}">
                                     <x-icon type="requestable" class="fa-fw" />
                                     <span>{{ trans('general.requestable_items') }}</span>

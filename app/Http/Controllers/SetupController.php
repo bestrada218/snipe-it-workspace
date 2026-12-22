@@ -186,6 +186,7 @@ class SetupController extends Controller
         $settings->email_format = $request->input('email_format');
         $settings->next_auto_tag_base = 1;
         $settings->asset_tag_format = AssetTagSequence::FORMAT_LOCATION;
+        $settings->requests_enabled = false;
         $settings->auto_increment_assets = $request->input('auto_increment_assets', 0);
         $settings->auto_increment_prefix = $request->input('auto_increment_prefix');
         $settings->zerofill_count = $request->input('zerofill_count') ?: 0;

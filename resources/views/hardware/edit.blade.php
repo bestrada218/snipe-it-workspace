@@ -96,7 +96,9 @@
 
 
     {{-- Only computers have one: it follows the type chosen in the tag builder. --}}
-    @php($tagType = \App\Services\AssetTagSequence::parse(old('asset_tags.1', $item->asset_tag))['type'] ?? null)
+    @php
+        $tagType = \App\Services\AssetTagSequence::parse(old('asset_tags.1', $item->asset_tag))['type'] ?? null;
+    @endphp
     <div id="operating-system-field" @if (blank(old('operating_system', $item->operating_system)) && ! in_array($tagType, \App\Services\AssetTagTypes::suffixCodes(), true)) hidden @endif>
         <x-form.row
             :label="trans('asset-tag-migration.operating_system')"
@@ -117,12 +119,6 @@
     @include ('partials.forms.edit.status', [ 'required' => 'true'])
     <x-form.damage-report :current="$item->status_id" />
 
-    <x-input.company-select
-        :label="trans('general.company')"
-        name="company_id"
-        :selected="old('company_id', $item?->company_id)"
-    />
-
     @if (! $item->id && isset($inventoryView))
         <input type="hidden" name="inventory_view" value="{{ $inventoryViewKey }}">
         <input type="hidden" name="checkout_to_type" value="location">
@@ -132,7 +128,79 @@
             :selected="old('assigned_location', $inventoryView['location_id'])"
             :required="true"
         />
-    @elseif (! $item->id)
+    @endif
+
+    {{-- Where it is, or where it is kept while nobody has it. --}}
+    <x-input.location-select
+        :label="trans('asset-form.location')"
+        name="rtd_location_id"
+        :selected="old('rtd_location_id', $item?->rtd_location_id)"
+        :helpText="trans('asset-form.location_help')"
+    />
+
+    {{-- Notes --}}
+    <x-form.row
+        :label="trans('general.notes')"
+        name="notes"
+        type="textarea"
+        :item="$item"
+        input_div_class="col-md-7 col-sm-12"
+    />
+
+    <div id='custom_fields_content'>
+        <!-- Custom Fields -->
+        @include('models/custom_fields_form', [
+            'fieldset' => $fieldset,
+            'defaultValues' => $defaultValues,
+            'item' => $item->exists ? $item : null,
+        ])
+    </div>
+
+
+    @php
+        // A section starts open when it has something to show: saved or cloned
+        // data, what was typed before a failed save, or an error to fix.
+        $filled = fn (array $names) => collect($names)->contains(fn (string $name) => filled(old($name, $item->getAttribute($name))) || $errors->has($name));
+        $multipleCompanies = $snipeSettings->full_multiple_companies_support == '1';
+        $sections = array_filter([
+            'assignment' => ! $item->id && ! isset($inventoryView)
+                ? ! $trackShipment && (request()->hasAny(['assigned_user', 'assigned_asset', 'assigned_location']) || collect(['assigned_user', 'assigned_asset', 'assigned_location'])->contains(fn (string $name) => filled(old($name)) || $errors->has($name)) || $errors->has('duplicate_justification'))
+                : null,
+            'purchase' => $filled(['order_number', 'purchase_date', 'asset_eol_date', 'supplier_id', 'purchase_cost']),
+            'shipment' => $canTrackShipment ? $trackShipment || $errors->has('track_shipment') : null,
+            'replacement' => (bool) old('replacement_required', $item->replacement_due_on !== null) || $errors->hasAny(['replacement_required', 'replacement_mode', 'replacement_years', 'replacement_due_on']),
+            'image' => filled($item->image) || isset($cloned_model) && filled($cloned_model->image) || $errors->has('image'),
+            'more' => $filled(['name', 'warranty_months', 'expected_checkin', 'next_audit_date']) && ($item->id || isset($cloned_model) || $errors->any())
+                || (bool) old('byod', $item->byod) || $item->id && $item->location_id !== $item->rtd_location_id
+                || ! $multipleCompanies && filled(old('company_id', $item->company_id)),
+        ], fn (?bool $open) => $open !== null);
+    @endphp
+
+    @if ($multipleCompanies)
+    <x-input.company-select
+        :label="trans('general.company')"
+        name="company_id"
+        :selected="old('company_id', $item?->company_id)"
+    />
+
+    @endif
+
+    <fieldset class="form-sections" data-form-sections @if ($item->id) data-keep-values @endif>
+        <legend>{{ trans('asset-form.more_question') }}</legend>
+        <p class="help-block">{{ trans('asset-form.more_help') }}</p>
+        <div class="form-section-options">
+            @foreach ($sections as $section => $open)
+                <label class="form-section-option">
+                    <input type="checkbox" data-section="{{ $section }}" @checked($open) aria-controls="section-{{ $section }}">
+                    <span>{{ trans('asset-form.sections.'.$section) }}</span>
+                </label>
+            @endforeach
+        </div>
+    </fieldset>
+
+    @if (array_key_exists('assignment', $sections))
+        <x-form.section name="assignment" :open="$sections['assignment']">
+            <p class="help-block assignment-hint">{{ trans('asset-form.assignment_hint') }}</p>
         <fieldset id="immediate-assignment-fields" @if ($trackShipment) hidden disabled @endif>
             <x-checkout.target-selector :item="$item" style="display:none;" :optional="true" />
             <x-input.user-select
@@ -145,19 +213,93 @@
             @include ('partials.forms.edit.location-select', ['translated_name' => trans('general.location'), 'fieldname' => 'assigned_location', 'style' => 'display:none;', 'required' => 'false'])
             <x-checkout.duplicate-assignment type="assets" />
         </fieldset>
+        </x-form.section>
     @endif
 
-    <x-form.asset-replacement :$item />
+    <x-form.section name="purchase" :open="$sections['purchase']">
+                {{-- Order number --}}
+                <x-form.row
+                    :label="trans('general.order_number')"
+                    name="order_number"
+                    type="text"
+                    :item="$item"
+                    :maxlength="191"
+                    input_div_class="col-md-7 col-sm-12"
+                />
 
-    {{-- Notes --}}
-    <x-form.row
-        :label="trans('general.notes')"
-        name="notes"
-        type="textarea"
-        :item="$item"
-        input_div_class="col-md-7 col-sm-12"
+                {{-- Purchase date --}}
+                <x-form.row
+                    :label="trans('general.purchase_date')"
+                    name="purchase_date"
+                    type="datepicker"
+                    :item="$item"
+                    input_div_class="input-group col-md-4"
+                />
+
+                {{-- EOL date --}}
+                <x-form.row
+                    :label="trans('admin/hardware/form.eol_date')"
+                    name="asset_eol_date"
+                    type="datepicker"
+                    :item="$item"
+                    input_div_class="input-group col-md-4"
+                />
+
+                {{-- Supplier --}}
+                <x-input.supplier-select
+                    :label="trans('general.supplier')"
+                    name="supplier_id"
+                    :selected="old('supplier_id', $item?->supplier_id)"
+                />
+
+                {{-- Purchase cost. When the asset has a location whose
+                     location.currency is set, we show that currency in the
+                     addon so the price reads in the currency it was
+                     quoted in; otherwise the component falls back to the
+                     system default_currency. Empty-string location
+                     currencies also fall through — they'd otherwise
+                     render as a blank addon. --}}
+                <x-input.purchase-cost
+                    :item="$item"
+                    :currencyType="$item->id && $item->location && $item->location->currency !== '' ? $item->location->currency : null"
+                />
+
+    </x-form.section>
+
+    @if ($canTrackShipment)
+        <x-form.section name="shipment" :open="$sections['shipment']">
+            <input type="hidden" name="track_shipment" id="track-shipment" value="1">
+            <div class="col-md-8 col-md-offset-3">
+                <x-form.error name="track_shipment" />
+                <x-form.error name="asset_tags" />
+                <p class="help-block">{{ trans('asset-shipments.track_on_create_help') }}</p>
+            </div>
+            <div id="shipment-fields" class="workspace-shipment-form">
+                @include('asset-shipments.fields')
+            </div>
+        </x-form.section>
+    @endif
+
+    <x-form.section name="replacement" :open="$sections['replacement']">
+        <x-form.asset-replacement :$item />
+    </x-form.section>
+
+    <x-form.section name="image" :open="$sections['image']">
+    <x-input.image-upload :item="$item" :imagePath="app('assets_upload_path')" :clonedModel="$cloned_model ?? null" />
+
+
+    </x-form.section>
+
+    <x-form.section name="more" :open="$sections['more']">
+        @if (! $multipleCompanies)
+    <x-input.company-select
+        :label="trans('general.company')"
+        name="company_id"
+        :selected="old('company_id', $item?->company_id)"
     />
 
+        @endif
+        @if ($item->id)
     {{-- Current location. When blank, the observer / checkout flow
          updates location_id to match the checkout target's location
          (user's location, target-location, or parent asset's location).
@@ -173,48 +315,7 @@
         <x-form.warehouse-edit />
     @endif
 
-    {{-- Default (ready-to-deploy) location --}}
-    <x-input.location-select
-        :label="trans('admin/hardware/form.default_location')"
-        name="rtd_location_id"
-        :selected="old('rtd_location_id', $item?->rtd_location_id)"
-        :helpText="trans('general.rtd_location_help')"
-    />
-
-    {{-- Requestable --}}
-    <x-form.checkbox-row
-        name="requestable"
-        :label="trans('admin/hardware/general.requestable')"
-        :item="$item"
-    />
-
-
-
-    <x-input.image-upload :item="$item" :imagePath="app('assets_upload_path')" :clonedModel="$cloned_model ?? null" />
-
-
-    <div id='custom_fields_content'>
-        <!-- Custom Fields -->
-        @include('models/custom_fields_form', [
-            'fieldset' => $fieldset,
-            'defaultValues' => $defaultValues,
-            'item' => $item->exists ? $item : null,
-        ])
-    </div>
-
-
-    <div class="col-md-12 col-sm-12">
-
-        <fieldset name="optional-details">
-
-            <x-form.legend>
-                <a id="optional_info">
-                    <x-icon type="caret-right" class="fa-fw" id="optional_info_icon" />
-                    {{ trans('admin/hardware/form.optional_infos') }}
-                </a>
-            </x-form.legend>
-
-            <div id="optional_details" class="col-md-12" style="display:none">
+        @endif
                 {{-- Name (asset display name, distinct from asset_tag) --}}
                 <x-form.row
                     :label="trans('admin/hardware/form.name')"
@@ -287,97 +388,12 @@
                     :item="$item"
                 />
 
-            </div> <!-- end optional details -->
-        </fieldset>
-
-    </div><!-- end col-md-12 col-sm-12-->
-
-
-
-    <div class="col-md-12 col-sm-12">
-        <fieldset name="order-info">
-            <x-form.legend>
-                <button type="button" class="btn btn-link workspace-order-toggle" id="order_info" aria-controls="order_details" aria-expanded="{{ $canTrackShipment ? 'true' : 'false' }}">
-                    <x-icon :type="$canTrackShipment ? 'caret-down' : 'caret-right'" class="fa-fw" id="order_info_icon" />
-                    {{ trans('admin/hardware/form.order_details') }}
-                </button>
-            </x-form.legend>
-
-            <div id="order_details" class="col-md-12" @if (! $canTrackShipment) style="display:none" @endif>
-                {{-- Order number --}}
-                <x-form.row
-                    :label="trans('general.order_number')"
-                    name="order_number"
-                    type="text"
-                    :item="$item"
-                    :maxlength="191"
-                    input_div_class="col-md-7 col-sm-12"
-                />
-
-                {{-- Purchase date --}}
-                <x-form.row
-                    :label="trans('general.purchase_date')"
-                    name="purchase_date"
-                    type="datepicker"
-                    :item="$item"
-                    input_div_class="input-group col-md-4"
-                />
-
-                {{-- EOL date --}}
-                <x-form.row
-                    :label="trans('admin/hardware/form.eol_date')"
-                    name="asset_eol_date"
-                    type="datepicker"
-                    :item="$item"
-                    input_div_class="input-group col-md-4"
-                />
-
-                {{-- Supplier --}}
-                <x-input.supplier-select
-                    :label="trans('general.supplier')"
-                    name="supplier_id"
-                    :selected="old('supplier_id', $item?->supplier_id)"
-                />
-
-                {{-- Purchase cost. When the asset has a location whose
-                     location.currency is set, we show that currency in the
-                     addon so the price reads in the currency it was
-                     quoted in; otherwise the component falls back to the
-                     system default_currency. Empty-string location
-                     currencies also fall through — they'd otherwise
-                     render as a blank addon. --}}
-                <x-input.purchase-cost
-                    :item="$item"
-                    :currencyType="$item->id && $item->location && $item->location->currency !== '' ? $item->location->currency : null"
-                />
-
-                @if ($canTrackShipment)
-                    <div class="form-group">
-                        <div class="col-md-3 control-label">{{ trans('asset-shipments.tracking_section') }}</div>
-                        <div class="col-md-8">
-                            <input type="hidden" name="track_shipment" value="0">
-                            <label class="workspace-shipment-toggle" for="track-shipment">
-                                <input type="checkbox" id="track-shipment" name="track_shipment" value="1" @checked($trackShipment) aria-controls="shipment-fields">
-                                <span>{{ trans('asset-shipments.track_on_create') }}</span>
-                            </label>
-                            <x-form.error name="track_shipment" />
-                            <x-form.error name="asset_tags" />
-                        </div>
-                    </div>
-                    <fieldset id="shipment-fields" class="workspace-shipment-form" @if (! $trackShipment) hidden disabled @endif>
-                        <legend class="sr-only">{{ trans('asset-shipments.tracking_section') }}</legend>
-                        <div class="form-group">
-                            <div class="col-md-8 col-md-offset-3">
-                                <p class="help-block">{{ trans('asset-shipments.track_on_create_help') }}</p>
-                            </div>
-                        </div>
-                        @include('asset-shipments.fields')
-                    </fieldset>
-                @endif
-
-            </div> <!-- end order details -->
-        </fieldset>
-    </div><!-- end col-md-12 col-sm-12-->
+        <x-form.checkbox-row
+            name="requestable"
+            :label="trans('admin/hardware/general.requestable')"
+            :item="$item"
+        />
+    </x-form.section>
 
             <x-slot:customfooter>
                 <x-redirect_submit_options
@@ -473,25 +489,60 @@
         }
     }
 
-    document.getElementById('track-shipment')?.addEventListener('change', function () {
-        const shipmentFields = document.getElementById('shipment-fields');
-        const assignmentFields = document.getElementById('immediate-assignment-fields');
-        const recipient = shipmentFields.querySelector('[name="recipient_id"]');
-        const assignmentType = assignmentFields.querySelector('[name="checkout_to_type"]:checked')?.value;
-        const assignee = assignmentFields.querySelector('[name="assigned_user"]').selectedOptions[0];
+    // Sections are chosen for this item only. A hidden section of a new item is
+    // not sent; on an existing item its saved values are kept as they are.
+    (function () {
+        const chooser = document.querySelector('[data-form-sections]');
+        const keepValues = chooser.hasAttribute('data-keep-values');
+        const option = name => chooser.querySelector('[data-section="' + name + '"]');
 
-        shipmentFields.hidden = shipmentFields.disabled = !this.checked;
-        assignmentFields.hidden = assignmentFields.disabled = this.checked;
+        function show(name) {
+            const section = document.getElementById('section-' + name);
+            const open = option(name).checked;
+            section.hidden = !open;
+            section.disabled = !open && !keepValues;
 
-        if (this.checked && assignmentType === 'user' && assignee?.value && !recipient.value) {
-            const existingOption = Array.from(recipient.options).find(option => option.value === assignee.value);
-            if (!existingOption) {
+            const required = section.querySelector('#replacement-required');
+            if (required && required.checked !== open && (open || !keepValues)) {
+                required.checked = open;
+                required.dispatchEvent(new Event('change', {bubbles: true}));
+            }
+        }
+
+        chooser.addEventListener('change', function (event) {
+            const name = event.target.dataset.section;
+            // A new item is either handed over now or sent by courier.
+            const other = {assignment: 'shipment', shipment: 'assignment'}[name];
+            if (event.target.checked && other && option(other) && option(other).checked) {
+                option(other).checked = false;
+                show(other);
+            }
+            show(name);
+            if (name === 'shipment' && event.target.checked) {
+                useAssigneeAsRecipient();
+            }
+            if (event.target.checked) {
+                $('#section-' + name).find('select').trigger('change.select2');
+            }
+        });
+
+        function useAssigneeAsRecipient() {
+            const recipient = document.querySelector('#section-shipment [name="recipient_id"]');
+            const assignee = document.querySelector('#section-assignment [name="assigned_user"]')?.selectedOptions[0];
+            const type = document.querySelector('#section-assignment [name="checkout_to_type"]:checked')?.value;
+            if (type !== 'user' || !assignee?.value || recipient.value) {
+                return;
+            }
+            if (!Array.from(recipient.options).some(entry => entry.value === assignee.value)) {
                 recipient.add(new Option(assignee.text, assignee.value));
             }
             recipient.value = assignee.value;
             $(recipient).trigger('change.select2');
         }
-    });
+
+        // The replacement fields set themselves up when the page is ready.
+        document.addEventListener('DOMContentLoaded', () => chooser.querySelectorAll('[data-section]').forEach(input => show(input.dataset.section)));
+    })();
 
     function user_add(status_id) {
 
@@ -595,58 +646,6 @@
          each rendered row has its own remove button wired via wire:click.
          The pre-Livewire jQuery string-HTML injection that used to be
          here was deleted in that sweep. --}}
-    $(document).ready(function() {
-        $('.expand').click(function(){
-            id = $(this).attr('id');
-            fields = $(this).text();
-            if (txt == '+'){
-                $(this).text('-');
-            }
-            else{
-                $(this).text('+');
-            }
-            $("#"+id).toggle();
-
-        });
-
-        {{-- TODO: Clean up some of the duplication in here. Not too high of a priority since we only copied it once. --}}
-        $("#optional_info").on("click",function(){
-            $('#optional_details').fadeToggle(100);
-            $('#optional_info_icon').toggleClass('fa-caret-right fa-caret-down');
-            var optional_info_open = $('#optional_info_icon').hasClass('fa-caret-down');
-            document.cookie = "optional_info_open="+optional_info_open+'; path=/';
-        });
-
-        $("#order_info").on("click",function(){
-            $('#order_details').fadeToggle(100);
-            $("#order_info_icon").toggleClass('fa-caret-right fa-caret-down');
-            var order_info_open = $('#order_info_icon').hasClass('fa-caret-down');
-            $(this).attr('aria-expanded', String(order_info_open));
-            document.cookie = "order_info_open="+order_info_open+'; path=/';
-        });
-
-        var all_cookies = document.cookie.split(';')
-        for(var i in all_cookies) {
-            var trimmed_cookie = all_cookies[i].trim(' ')
-            if (trimmed_cookie.startsWith('optional_info_open=')) {
-                elems = all_cookies[i].split('=', 2)
-                if (elems[1] == 'true') {
-                    $('#optional_info').trigger('click')
-                }
-            }
-            if (trimmed_cookie.startsWith('order_info_open=') && $('#order_info').attr('aria-expanded') === 'false') {
-                elems = all_cookies[i].split('=', 2)
-                if (elems[1] == 'true') {
-                    $('#order_info').trigger('click')
-                }
-            }
-        }
-
-    });
-
-
-
-
 </script>
 @stop
 

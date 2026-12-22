@@ -222,6 +222,9 @@ class SettingsController extends Controller
         $setting->shortcuts_enabled = $request->input('shortcuts_enabled', '0');
         $setting->show_images_in_email = $request->input('show_images_in_email', '0');
         $setting->show_archived_in_list = $request->input('show_archived_in_list', '0');
+        if ($request->has('requests_enabled')) {
+            $setting->requests_enabled = $request->boolean('requests_enabled');
+        }
         $setting->dashboard_message = $request->input('dashboard_message');
         $setting->email_domain = $request->input('email_domain');
         $setting->email_format = $request->input('email_format');

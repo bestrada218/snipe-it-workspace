@@ -420,6 +420,15 @@
                                     :item="$setting"
                                 />
 
+                                <!-- Item requests -->
+                                <input type="hidden" name="requests_enabled" value="0">
+                                <x-form.checkbox-row
+                                    name="requests_enabled"
+                                    :label="trans('asset-form.requests')"
+                                    :item="$setting"
+                                    :help_text="trans('asset-form.requests_help')"
+                                />
+
                                 <!-- Show assets assigned to user's assets -->
                                 <x-form.checkbox-row
                                     name="show_assigned_assets"

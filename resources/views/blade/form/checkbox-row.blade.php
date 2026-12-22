@@ -45,6 +45,13 @@
     'input_div_class' => ((is_array($options ?? null) && isset($label)) || isset($section_label)) ? 'col-md-8' : 'col-md-8 col-md-offset-3',
 ])
 
+{{-- Settings > General can turn requests off for the whole installation. --}}
+@if ($name === 'requestable' && ! \App\Models\Setting::getSettings()?->requests_enabled)
+    @if ($item?->requestable)
+        <input type="hidden" name="requestable" value="1">
+    @endif
+@else
+
 @php
     // Multi-checkbox mode kicks in when the caller supplies an $options map;
     // otherwise this renders as a single boolean checkbox.
@@ -194,3 +201,4 @@
     @endif
 
 </div>
+@endif

@@ -3821,3 +3821,105 @@ body.workspace-ui,
     border-radius: 4px;
     background: var(--workspace-navigation);
 }
+
+/* ------------------------------------------------------------------
+ * Asset form: optional sections, chosen for each item.
+ * ------------------------------------------------------------------ */
+.workspace-ui .form-sections {
+    margin: 22px 0 18px;
+    padding: 18px 20px;
+    border: 1px solid var(--workspace-border);
+    border-radius: var(--workspace-radius);
+    background: var(--workspace-navigation);
+}
+
+.workspace-ui .form-sections > legend {
+    float: left;
+    width: 100%;
+    margin: 0 0 2px;
+    border: 0;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.workspace-ui .form-sections > .help-block {
+    clear: both;
+    margin: 0 0 12px;
+}
+
+.workspace-ui .form-section-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.workspace-ui .form-section-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    margin: 0;
+    padding: 8px 13px;
+    border: 1px solid var(--workspace-border);
+    border-radius: var(--workspace-radius-sm);
+    background: var(--workspace-surface);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.workspace-ui .form-section-option:has(:checked) {
+    border-color: var(--workspace-accent);
+    background: var(--workspace-tint);
+}
+
+.workspace-ui .form-section {
+    margin-bottom: 14px;
+    padding-top: 16px;
+    border-top: 1px solid var(--workspace-border);
+}
+
+.workspace-ui .form-section > legend {
+    float: left;
+    width: 100%;
+    margin: 0 0 14px;
+    border: 0;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.workspace-ui .form-section > legend + * {
+    clear: both;
+}
+
+.workspace-ui .form-section #asset-replacement-fields > legend,
+.workspace-ui .form-section #asset-replacement-fields > .form-group:has(#replacement-required) {
+    display: none;
+}
+
+.workspace-ui :is(.form-sections, .form-section) > legend {
+    color: var(--workspace-ink) !important;
+}
+
+.workspace-ui .form-control[readonly],
+.workspace-ui .form-control[disabled] {
+    background: var(--workspace-navigation) !important;
+    color: var(--workspace-ink) !important;
+    opacity: 1;
+}
+
+.workspace-ui code {
+    background: var(--workspace-tint);
+    color: var(--workspace-ink);
+}
+
+.workspace-ui .tag-builder-parts {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    max-width: none;
+}
+
+.workspace-ui .assignment-hint {
+    display: none;
+}
+
+.workspace-ui #section-assignment:has(#assignto_selector[style*="none"]) .assignment-hint {
+    display: block;
+}

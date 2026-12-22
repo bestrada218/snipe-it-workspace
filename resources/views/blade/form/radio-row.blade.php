@@ -17,6 +17,10 @@
     'input_div_class' => isset($label) ? 'col-md-8' : 'col-md-8 col-md-offset-3',
 ])
 
+{{-- Settings > General can turn requests off for the whole installation. --}}
+@if ($name === 'requestable' && ! \App\Models\Setting::getSettings()?->requests_enabled)
+@else
+
 @php
     // Redisplay-safe current value. On validation-failure redisplay
     // session()->hasOldInput() is true and we trust old($name); on fresh
@@ -82,3 +86,4 @@
     @endif
 
 </div>
+@endif
