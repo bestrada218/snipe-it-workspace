@@ -142,6 +142,38 @@ final class AssetTagSequence
         return true;
     }
 
+    /**
+     * Numbers the rows of the create form one after another, starting with the
+     * first tag. If any of those numbers was saved in the meantime, the whole
+     * batch moves to the next free ones, so it is never split or rejected.
+     *
+     * @param  array<int, ?string>  $tags
+     * @return array<int, ?string>
+     */
+    public static function numberBatch(array $tags): array
+    {
+        $first = (string) reset($tags);
+        $start = self::extract($first);
+        if ($start === null) {
+            return $tags;
+        }
+
+        $last = $start + count($tags) - 1;
+        if (DB::table('asset_tag_sequences')->whereBetween('sequence', [$start, $last])->exists()) {
+            $start = (int) (self::next() ?? 1000);
+            $last = $start + count($tags) - 1;
+        }
+        if ($last > 999) {
+            throw ValidationException::withMessages(['asset_tags.1' => trans('asset-tags.sequence_exhausted')]);
+        }
+
+        foreach (array_keys($tags) as $position => $key) {
+            $tags[$key] = self::withSequence($first, $start + $position);
+        }
+
+        return $tags;
+    }
+
     public static function withSequence(string $tag, int $sequence): string
     {
         $parts = explode('-', strtoupper(trim($tag)));

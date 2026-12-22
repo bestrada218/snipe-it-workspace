@@ -52,6 +52,7 @@ return [
         'MAC' => 'macOS',
         'LNX' => 'Linux',
     ],
+    'row_placeholder' => 'Numbered when the first tag is built',
     'sequence_reassigned' => 'Someone else saved sequence :previous first, so this item was saved with asset tag :tag.',
     'builder_placeholder' => 'Build the tag below',
     'suffix_only_computers' => 'Only types :codes carry a suffix. Remove the suffix from this tag.',

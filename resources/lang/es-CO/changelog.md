@@ -1,5 +1,13 @@
 # Cambios por versión
 
+## 0.3.4
+
+Basada en **Snipe-IT v8.8.6**.
+
+- Actualizamos phpseclib a 3.0.60 y jmespath a 2.9.4 para corregir problemas de seguridad en la verificación de certificados, el cifrado y los archivos temporales.
+- Corregimos el número de la placa que no avanzaba cuando dos personas armaban la misma: el segundo elemento toma ahora el siguiente número libre en vez de ser rechazado.
+- Al agregar varios elementos a la vez, sus placas siguen a la primera, también en las filas agregadas antes de armarla y al quitar una fila intermedia.
+
 ## 0.3.3
 
 Basada en **Snipe-IT v8.8.6**.

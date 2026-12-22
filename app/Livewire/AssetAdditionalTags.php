@@ -43,12 +43,16 @@ class AssetAdditionalTags extends Component
      */
     public bool $autoEnabled = false;
 
+    /** Current value of the first tag, which the extra rows follow. */
+    public string $firstTag = '';
+
     protected int $maxFields = 100;
 
     public function mount(string $autoPrefix = '', bool $autoEnabled = false): void
     {
         $this->autoPrefix = $autoPrefix;
         $this->autoEnabled = $autoEnabled;
+        $this->firstTag = (string) old('asset_tags.1', '');
 
         // On validation-failure redisplay Laravel repopulates old input
         // with every submitted asset_tag/serial. Rehydrate rows 2+ from
@@ -59,7 +63,7 @@ class AssetAdditionalTags extends Component
                 continue;
             }
             $this->rows[(int) $i] = [
-                'asset_tag' => $tag,
+                'asset_tag' => (string) $tag,
                 'serial' => old('serials.'.$i, ''),
             ];
         }
@@ -78,17 +82,43 @@ class AssetAdditionalTags extends Component
             return;
         }
 
+        $this->firstTag = $firstTag;
         $nextIndex = empty($this->rows) ? 2 : max(array_keys($this->rows)) + 1;
 
         $this->rows[$nextIndex] = [
             'asset_tag' => $this->nextAutoTag($nextIndex, $firstTag),
             'serial' => '',
         ];
+        $this->followFirstTag();
     }
 
     public function removeRow(int $index): void
     {
         unset($this->rows[$index]);
+        $this->followFirstTag();
+    }
+
+    /**
+     * Dispatched when the tag builder changes the first tag, so rows added
+     * before or after always carry the same location, type and suffix.
+     */
+    #[On('firstTagChanged')]
+    public function firstTagChanged(string $firstTag = ''): void
+    {
+        $this->firstTag = $firstTag;
+        $this->followFirstTag();
+    }
+
+    private function followFirstTag(): void
+    {
+        $sequence = AssetTagSequence::extract($this->firstTag);
+        foreach (array_keys($this->rows) as $position => $index) {
+            if ($sequence !== null) {
+                $this->rows[$index]['asset_tag'] = AssetTagSequence::withSequence($this->firstTag, $sequence + $position + 1);
+            } elseif (AssetTagSequence::extract($this->rows[$index]['asset_tag']) !== null) {
+                $this->rows[$index]['asset_tag'] = '';
+            }
+        }
     }
 
     /**
@@ -100,11 +130,10 @@ class AssetAdditionalTags extends Component
      */
     protected function nextAutoTag(int $rowIndex, string $firstTag): string
     {
-        // A builder-made XX-KKK-PP[-TTT] tag: same location, type and suffix,
-        // next numbers. The final number is settled on save.
-        $sequence = AssetTagSequence::extract($firstTag);
-        if ($sequence !== null) {
-            return AssetTagSequence::withSequence($firstTag, $sequence + $rowIndex - 1);
+        // The tag builder is in use: followFirstTag() numbers the rows, now or
+        // once the first tag is built. The final numbers are settled on save.
+        if (AssetTagSequence::next() !== null) {
+            return '';
         }
 
         if (! $this->autoEnabled) {
@@ -127,6 +156,8 @@ class AssetAdditionalTags extends Component
 
     public function render(): View
     {
-        return view('livewire.asset-additional-tags');
+        return view('livewire.asset-additional-tags', [
+            'usesBuilder' => AssetTagSequence::next() !== null,
+        ]);
     }
 }

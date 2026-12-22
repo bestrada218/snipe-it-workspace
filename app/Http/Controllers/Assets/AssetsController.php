@@ -431,6 +431,13 @@ class AssetsController extends Controller
             throw $e;
         }
 
+        if ($request->attributes->has('renumbered_from')) {
+            session()->flash('warning', trans('asset-tags.sequence_reassigned', [
+                'previous' => sprintf('%03d', $request->attributes->get('renumbered_from')),
+                'tag' => $asset_tags[1],
+            ]));
+        }
+
         if ($shipment) {
             return redirect()->route('shipments.show', $shipment)->with('success', trans('asset-shipments.asset_and_shipment_saved'));
         }

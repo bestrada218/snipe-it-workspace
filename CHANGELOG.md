@@ -31,6 +31,16 @@ publication status come from this file.
 
 ---
 
+## 0.3.4 — 2026-12-21
+
+Based on **Snipe-IT v8.8.6**.
+
+- Updated phpseclib to 3.0.60 and jmespath to 2.9.4 to address security issues in certificate checks, encryption and temporary files.
+- Fixed the asset tag number not advancing when two people built the same tag: the second item now takes the next free number instead of being rejected.
+- When several items are added at once, their tags follow the first one, including rows added before it was built and after removing a row in between.
+
+---
+
 ## 0.3.3 — 2026-12-17
 
 Based on **Snipe-IT v8.8.6**.

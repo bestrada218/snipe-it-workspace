@@ -15,8 +15,9 @@
                         name="asset_tags[{{ $index }}]"
                         id="asset_tag_{{ $index }}"
                         wire:model="rows.{{ $index }}.asset_tag"
-                        :readonly="\App\Services\AssetTagSequence::extract($row['asset_tag']) !== null"
-                        :class="\App\Services\AssetTagSequence::extract($row['asset_tag']) !== null ? 'tag-builder-output' : ''"
+                        :readonly="$usesBuilder"
+                        :class="$usesBuilder ? 'tag-builder-output' : ''"
+                        :placeholder="$usesBuilder ? trans('asset-tags.row_placeholder') : null"
                         required
                     />
                 </x-slot:input>

@@ -2,12 +2,14 @@
 
 namespace Tests\Feature\AssetTags;
 
+use App\Livewire\AssetAdditionalTags;
 use App\Models\Accessory;
 use App\Models\Asset;
 use App\Models\User;
 use App\Services\AssetTagSequence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class AssetTagSequenceTest extends TestCase
@@ -135,6 +137,92 @@ class AssetTagSequenceTest extends TestCase
 
         $this->assertTrue(Asset::where('asset_tag', 'BR-502-DT-W11')->exists());
         $this->assertFalse(Asset::where('asset_tag', 'BR-501-DT-W11')->exists());
+    }
+
+    public function test_two_people_building_the_same_tag_get_consecutive_numbers(): void
+    {
+        $template = Asset::factory()->make();
+        $this->actingAs(User::factory()->superuser()->create());
+
+        foreach (['BR-001-LP-W11', 'BR-002-LP-W11'] as $expected) {
+            $this->post(route('hardware.store'), [
+                'asset_tags' => [1 => 'BR-001-LP-W11'],
+                'asset_tag_from_builder' => 1,
+                'model_id' => $template->model_id,
+                'status_id' => $template->status_id,
+            ])->assertSessionHasNoErrors();
+
+            $this->assertTrue(Asset::where('asset_tag', $expected)->exists(), "$expected was not created.");
+        }
+    }
+
+    public function test_a_batch_moves_together_when_its_first_number_was_taken(): void
+    {
+        Asset::factory()->create(['asset_tag' => 'BR-010-LP-W11']);
+        $template = Asset::factory()->make();
+
+        $this->actingAs(User::factory()->superuser()->create())
+            ->post(route('hardware.store'), [
+                'asset_tags' => [1 => 'BR-010-LP-W11', 2 => 'BR-011-LP-W11', 3 => 'BR-012-LP-W11'],
+                'serials' => [1 => 'SN-A', 2 => 'SN-B', 3 => 'SN-C'],
+                'asset_tag_from_builder' => 1,
+                'model_id' => $template->model_id,
+                'status_id' => $template->status_id,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('warning');
+
+        $this->assertSame(
+            ['SN-A' => 'BR-011-LP-W11', 'SN-B' => 'BR-012-LP-W11', 'SN-C' => 'BR-013-LP-W11'],
+            Asset::whereIn('serial', ['SN-A', 'SN-B', 'SN-C'])->orderBy('serial')->pluck('asset_tag', 'serial')->all(),
+        );
+    }
+
+    public function test_rows_added_before_the_tag_was_built_get_their_number(): void
+    {
+        $template = Asset::factory()->make();
+
+        // Row 2 was removed in the form, so the keys have a gap.
+        $this->actingAs(User::factory()->superuser()->create())
+            ->post(route('hardware.store'), [
+                'asset_tags' => [1 => 'BR-020-LP-W11', 3 => ''],
+                'serials' => [1 => 'SN-D', 3 => 'SN-E'],
+                'asset_tag_from_builder' => 1,
+                'model_id' => $template->model_id,
+                'status_id' => $template->status_id,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('BR-021-LP-W11', Asset::where('serial', 'SN-E')->value('asset_tag'));
+    }
+
+    public function test_a_typed_tag_that_exists_is_still_rejected(): void
+    {
+        Asset::factory()->create(['asset_tag' => 'BR-030-LP-W11']);
+        $template = Asset::factory()->make();
+
+        $this->actingAs(User::factory()->superuser()->create())
+            ->post(route('hardware.store'), [
+                'asset_tags' => [1 => 'BR-030-LP-W11'],
+                'model_id' => $template->model_id,
+                'status_id' => $template->status_id,
+            ])
+            ->assertSessionHasErrors('asset_tags.1');
+    }
+
+    public function test_extra_rows_in_the_form_follow_the_first_tag(): void
+    {
+        Livewire::test(AssetAdditionalTags::class)
+            ->dispatch('addTagRow', firstTag: '')
+            ->assertSet('rows.2.asset_tag', '')
+            ->dispatch('firstTagChanged', firstTag: 'BR-040-LP')
+            ->assertSet('rows.2.asset_tag', 'BR-041-LP')
+            ->dispatch('addTagRow', firstTag: 'BR-040-LP')
+            ->assertSet('rows.3.asset_tag', 'BR-042-LP')
+            ->call('removeRow', 2)
+            ->assertSet('rows.3.asset_tag', 'BR-041-LP')
+            ->dispatch('firstTagChanged', firstTag: 'HQ-040-DT-LNX')
+            ->assertSet('rows.3.asset_tag', 'HQ-041-DT-LNX');
     }
 
     public function test_a_builder_tag_retries_when_the_number_is_claimed_meanwhile(): void

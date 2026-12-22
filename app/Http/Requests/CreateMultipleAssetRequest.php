@@ -8,6 +8,7 @@ use App\Models\Asset;
 use App\Models\AssetModel;
 use App\Models\Setting;
 use App\Rules\UniqueUndeleted;
+use App\Services\AssetTagSequence;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Str;
 
@@ -26,6 +27,7 @@ class CreateMultipleAssetRequest extends ImageUploadRequest // should I extend f
     protected function prepareForValidation()
     {
         parent::prepareForValidation();
+        $this->prepareRows();
 
         if ($this->filled('purchase_cost') && ! is_float($this->input('purchase_cost')) && preg_match('/^[\d.,]+$/', (string) $this->input('purchase_cost'))) {
             $this->merge(['purchase_cost' => Helper::ParseCurrency($this->input('purchase_cost'))]);
@@ -41,6 +43,42 @@ class CreateMultipleAssetRequest extends ImageUploadRequest // should I extend f
             if ($primaryCompanyId) {
                 $this->mergeIfMissing(['company_id' => (int) $primaryCompanyId]);
             }
+        }
+    }
+
+    /**
+     * Rows removed in the form leave gaps in the keys, but the tags are saved
+     * by position. Builder-made tags are only previews, so they get their
+     * final numbers here, before the uniqueness check.
+     */
+    private function prepareRows(): void
+    {
+        $tags = $this->input('asset_tags');
+        if (! is_array($tags) || $tags === [] || array_filter($tags, 'is_array') !== []) {
+            return;
+        }
+
+        $serials = $this->input('serials');
+        $rows = [];
+        $rowSerials = [];
+        foreach (array_keys($tags) as $position => $key) {
+            $rows[$position + 1] = $tags[$key];
+            if (is_array($serials) && array_key_exists($key, $serials)) {
+                $rowSerials[$position + 1] = $serials[$key];
+            }
+        }
+
+        if (AssetTagSequence::assignsFreeNumber()) {
+            $preview = $rows[1];
+            $rows = AssetTagSequence::numberBatch($rows);
+            if (AssetTagSequence::extract($preview) !== AssetTagSequence::extract($rows[1])) {
+                $this->attributes->set('renumbered_from', AssetTagSequence::extract($preview));
+            }
+        }
+
+        $this->merge(['asset_tags' => $rows]);
+        if (is_array($serials)) {
+            $this->merge(['serials' => $rowSerials]);
         }
     }
 

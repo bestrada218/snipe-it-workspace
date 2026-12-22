@@ -536,6 +536,18 @@
     });
 
 
+    // Extra rows follow the first tag as the builder changes it.
+    document.addEventListener('livewire:initialized', function () {
+        const firstTag = document.getElementById('asset_tag');
+        let sent = firstTag.value;
+        firstTag.addEventListener('input', function () {
+            if (firstTag.value !== sent && document.querySelector('[name^="asset_tags["]:not(#asset_tag)')) {
+                Livewire.dispatch('firstTagChanged', { firstTag: firstTag.value });
+            }
+            sent = firstTag.value;
+        });
+    });
+
     {{-- Additional tag/serial row add/remove now lives in the
          asset-additional-tags Livewire component. The plus button in the
          outer blade dispatches an 'addTagRow' event to that component;

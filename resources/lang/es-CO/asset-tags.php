@@ -52,6 +52,7 @@ return [
         'MAC' => 'macOS',
         'LNX' => 'Linux',
     ],
+    'row_placeholder' => 'Se numera al armar la primera placa',
     'sequence_reassigned' => 'Otra persona guardó primero el consecutivo :previous, así que este elemento quedó con la placa :tag.',
     'builder_placeholder' => 'Arma la placa con «Construir la placa»',
     'suffix_only_computers' => 'Solo los tipos :codes llevan sufijo. Quita el sufijo de esta placa.',
