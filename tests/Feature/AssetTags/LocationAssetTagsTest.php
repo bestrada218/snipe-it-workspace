@@ -318,4 +318,38 @@ class LocationAssetTagsTest extends TestCase
             ->get(route('hardware.show', $asset))
             ->assertOk()->assertSee('CA-014-LP-W11')->assertSee('Windows 11');
     }
+
+    public function test_the_guide_explains_the_new_format_and_leads_to_the_migration(): void
+    {
+        Asset::factory()->create(['asset_tag' => 'HQ-001-LP-W11']);
+        $superuser = User::factory()->superuser()->create();
+
+        // The new format is explained even before the installation uses it.
+        $this->actingAs($superuser)->get(route('guide.asset-tags'))->assertOk()
+            ->assertSeeInOrder(['XX-LL-KKK-PP', trans('asset-tags.steps_title'), 'XX-KKK-PP[-TTT]'])
+            ->assertSee(route('settings.asset_tag_codes.index'))
+            ->assertDontSee(route('settings.asset_tag_migration.index'));
+
+        $this->site('CA', 'NC');
+        foreach (['guide.asset-tags', 'settings.asset_tags.index'] as $page) {
+            $this->get(route($page))->assertOk()
+                ->assertSee(trans_choice('asset-tags.step_move_left', 1, ['count' => 1]))
+                ->assertSee(route('settings.asset_tag_migration.index'));
+        }
+
+        $this->actingAs(User::factory()->create())->get(route('guide.asset-tags'))->assertOk()
+            ->assertSee(trans('asset-tags.ask_admin'))
+            ->assertDontSee(route('settings.asset_tag_migration.index'));
+    }
+
+    public function test_the_preview_shows_the_model_of_an_asset_without_a_name(): void
+    {
+        $this->site('CA', 'NC');
+        $asset = Asset::factory()->create(['asset_tag' => 'CA-001-LP', 'name' => null]);
+        $group = AssetTagMigration::groups()[0];
+
+        $plan = AssetTagMigration::plan([$group['key'] => $group['suggested']], AssetTagMigration::KEEP);
+
+        $this->assertSame($asset->model->name, $plan['changes'][0]['name']);
+    }
 }

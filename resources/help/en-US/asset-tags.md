@@ -20,7 +20,7 @@ Each location has its own numbering, so several people can register items at the
 - **An item keeps its tag when it moves.** LL says where it was registered; the item page says where it is now.
 - For computers, the operating system has its own field on the item page.
 
-Your installation may still use the previous format, described below. The [asset tag guide](route:guide.asset-tags) shows the one in use.
+Your installation may still use the previous format, described below. The [asset tag guide](route:guide.asset-tags) lists the codes in use and shows administrators the steps to move to the new format.
 
 ## Previous format: XX-KKK-PP-TTT
 
@@ -35,7 +35,7 @@ Every inventory item carries a unique tag with four parts:
 
 Examples: `HQ-042-LP-W11` (Windows 11 laptop at headquarters), `BR-105-HS` (headset at a branch, no suffix).
 
-The [asset tag guide](route:guide.asset-tags) has the full table of types and suffixes.
+The [asset tag guide](route:guide.asset-tags) has the full list of types.
 
 ## The global sequence
 

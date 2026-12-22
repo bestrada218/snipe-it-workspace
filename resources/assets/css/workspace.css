@@ -4107,3 +4107,54 @@ body.workspace-ui,
         height: auto;
     }
 }
+
+/* Steps to move to the new tag format. */
+.workspace-ui .tag-format {
+    padding: 4px 9px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.workspace-ui .migration-steps {
+    display: grid;
+    gap: 18px;
+    margin: 16px 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+
+.workspace-ui .migration-steps > li {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 14px;
+    counter-increment: step;
+}
+
+.workspace-ui .migration-steps > li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--workspace-tint);
+    color: var(--workspace-accent);
+    font-weight: 700;
+}
+
+.workspace-ui .migration-steps > li.is-done::before {
+    content: "✓";
+    background: var(--workspace-success-tint);
+    color: var(--workspace-success);
+}
+
+.workspace-ui .migration-steps strong {
+    margin-inline-end: 8px;
+    font-size: 15px;
+}
+
+.workspace-ui .migration-steps p {
+    max-width: 75ch;
+    margin: 5px 0 8px;
+}

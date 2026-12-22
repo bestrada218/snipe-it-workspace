@@ -16,6 +16,9 @@
     </style>
 
     <x-container class="col-md-8 col-md-offset-2 col-lg-6 col-lg-offset-3">
+        <x-box :header="trans('asset-tags.steps_title')">
+            @include('settings.partials.tag-migration-steps')
+        </x-box>
         <x-form route="{{ route('settings.asset_tags.save') }}">
             <x-box>
                 <x-slot:header>

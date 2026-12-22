@@ -50,7 +50,8 @@ final class AssetTagMigration
             DB::table($table)->whereNull('deleted_at')->where('asset_tag', 'like', '__-___-__%')->orderBy('id')
                 ->select(['id', 'asset_tag', 'name'])
                 ->selectRaw($location.' AS tag_location_id', $class === Asset::class ? [Location::class] : [])
-                ->when($class === Asset::class, fn ($query) => $query->addSelect('operating_system'))
+                ->when($class === Asset::class, fn ($query) => $query->addSelect('operating_system')
+                    ->selectSub(DB::table('models')->select('name')->whereColumn('models.id', 'assets.model_id'), 'model_name'))
                 ->when($lock, fn ($query) => $query->lockForUpdate())
                 ->get()
                 ->each(function (object $row) use ($items, $class): void {
@@ -62,7 +63,7 @@ final class AssetTagMigration
                             'tag' => $row->asset_tag,
                             'parts' => $parts,
                             'location_id' => $row->tag_location_id === null ? null : (int) $row->tag_location_id,
-                            'name' => $row->name,
+                            'name' => $row->name ?: ($row->model_name ?? null),
                             'os' => $row->operating_system ?? null,
                         ]);
                     }
@@ -70,6 +71,12 @@ final class AssetTagMigration
         }
 
         return $items;
+    }
+
+    /** How many items still have a tag in the previous format. */
+    public static function pendingCount(): int
+    {
+        return self::items()->count();
     }
 
     /**

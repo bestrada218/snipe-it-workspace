@@ -20,7 +20,7 @@ Cada ubicación tiene su propio consecutivo, así que varias personas pueden reg
 - **Un elemento conserva su placa al cambiar de ubicación.** LL dice dónde se registró; la ficha dice dónde está ahora.
 - En los computadores, el sistema operativo tiene su propio campo en la ficha.
 
-Es posible que tu instalación todavía use el formato anterior, descrito abajo. La [guía de placas](route:guide.asset-tags) muestra el que está en uso.
+Es posible que tu instalación todavía use el formato anterior, descrito abajo. La [guía de placas](route:guide.asset-tags) muestra los códigos en uso y, a los administradores, los pasos para pasar al formato nuevo.
 
 ## Formato anterior: XX-KKK-PP-TTT
 
@@ -35,7 +35,7 @@ Cada elemento del inventario lleva una placa única con cuatro partes:
 
 Ejemplos: `HQ-042-LP-W11` (portátil con Windows 11 en la sede principal), `BR-105-HS` (diadema en una sucursal, sin sufijo).
 
-La [guía de placas](route:guide.asset-tags) tiene la tabla completa de tipos y sufijos.
+La [guía de placas](route:guide.asset-tags) tiene la lista completa de tipos.
 
 ## El consecutivo global
 

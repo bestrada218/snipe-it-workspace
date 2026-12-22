@@ -10,6 +10,7 @@ Basada en **Snipe-IT v8.8.6**.
 - Los estados y las ubicaciones se administran en Configuraciones, cada uno con su nombre y sus letras.
 - Las placas existentes no cambian al actualizar. *Pasar a placas por ubicación* las actualiza todas a la vez, conservando los números o empezando de nuevo en cada ubicación, después de una vista previa y una copia de seguridad.
 - Cada elemento conserva su placa anterior, que se puede seguir buscando y escaneando.
+- La guía de placas explica el formato nuevo, muestra los códigos en uso y enseña a los administradores los pasos para pasar a él.
 - El sistema operativo de un computador ahora es un campo propio.
 
 ### Agregar elementos
