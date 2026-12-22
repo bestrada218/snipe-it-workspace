@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Estados y ubicaciones (XX y LL)',
-    'intro' => 'Estos códigos forman las dos primeras partes de placas como CA-NC-001-LP. Cada ubicación tiene su propio consecutivo, así que varias personas pueden registrar elementos al mismo tiempo.',
+    'intro' => 'Estos códigos forman las dos primeras partes de placas como CA-NC-LP-001. Cada tipo tiene su propio consecutivo en cada ubicación, así que varias personas pueden registrar elementos al mismo tiempo.',
     'rename_warning' => 'Cambiar un código actualiza todas las placas que lo usan, en todos los módulos. Cada elemento conserva su placa anterior, que se puede seguir buscando, pero habrá que cambiar la etiqueta impresa.',
     'states' => 'Estados (XX)',
     'sites' => 'Ubicaciones (LL)',
@@ -39,7 +39,7 @@ return [
     'history_note' => 'El código de ubicación de la placa cambió de :old a :new',
     'format' => 'Formato de placa para elementos nuevos',
     'format_global' => 'XX-KKK-PP[-TTT] · un consecutivo para todo el inventario',
-    'format_location' => 'XX-LL-KKK-PP · un consecutivo por ubicación',
+    'format_location' => 'XX-LL-PP-KKK · un consecutivo por tipo en cada ubicación',
     'format_help' => 'Las placas existentes no cambian. Para actualizarlas, usa «Pasar a placas por ubicación».',
     'format_warning' => 'Esto no se puede deshacer. La única forma de volver es restaurar una copia de seguridad anterior, y se pierde todo lo registrado después de esa copia. Haz una antes en Configuraciones > Copias de seguridad y descárgala.',
     'format_is_permanent' => 'Esta instalación usa placas por ubicación. El cambio es definitivo.',

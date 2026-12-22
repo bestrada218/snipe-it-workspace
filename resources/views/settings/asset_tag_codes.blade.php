@@ -8,7 +8,7 @@
 @php
     $stateRows = old('states', $states->map(fn ($state) => ['id' => $state->id, 'code' => $state->code, 'name' => $state->name, 'active' => $state->active, 'locked' => $state->sites_count > 0])->all());
     $siteRows = old('sites', $sites->map(fn ($site) => ['id' => $site->id, 'state' => $site->state->code, 'code' => $site->code, 'name' => $site->name(), 'active' => $site->active])->all());
-    $savedScopes = $sites->mapWithKeys(fn ($site) => [$site->id => $site->scope()]);
+    $savedScopes = $sites->mapWithKeys(fn ($site) => [$site->id => $site->prefix()]);
     $lockedStates = $states->where('sites_count', '>', 0)->pluck('id')->all();
 @endphp
 

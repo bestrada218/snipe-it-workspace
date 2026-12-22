@@ -98,9 +98,9 @@ snipe-it-workspace auto-update on
 
 Everything in Snipe-IT is still there. On top of it:
 
-### Asset tags: `XX-LL-KKK-PP`
+### Asset tags: `XX-LL-PP-KKK`
 
-- **Tags per location**, for example `CA-NC-001-LP`: state (`XX`), location (`LL`), number (`KKK`) and type (`PP`). Each location has its own numbers. The record and its number are saved together, so two people saving at the same time never get the same tag; whoever saves second gets the next free one automatically.
+- **Tags per location**, for example `CA-NC-LP-001`: state (`XX`), location (`LL`), type (`PP`) and number (`KKK`). Each type has its own numbers at each location. The record and its number are saved together, so two people saving at the same time never get the same tag; whoever saves second gets the next free one automatically.
 - **Tag builder** in every create form (assets, accessories, consumables, components, licenses): pick the state, the location and the type.
 - **States and locations managed in Settings**, where codes can be added, renamed or turned off.
 - **Moving from the previous format** (`XX-KKK-PP[-TTT]`, one global sequence), which still works: updates every tag at once after a preview and a backup. The move is permanent. Previous tags can still be searched and scanned.

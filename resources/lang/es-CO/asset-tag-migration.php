@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Pasar a placas por ubicación',
-    'intro' => 'Actualiza las placas existentes de XX-KKK-PP[-TTT] a XX-LL-KKK-PP, todas a la vez y en todos los módulos.',
+    'intro' => 'Actualiza las placas existentes de XX-KKK-PP[-TTT] a XX-LL-PP-KKK, todas a la vez y en todos los módulos.',
     'safe' => 'Lo demás no cambia: asignaciones, historial, notas, archivos, seriales y fechas quedan igual. Cada elemento conserva su placa anterior, así que una etiqueta vieja se puede seguir buscando o escaneando. Antes se hace una copia de seguridad.',
     'nothing_left' => 'No quedan placas en el formato anterior.',
     'no_sites' => 'Primero agrega los estados y las ubicaciones.',
@@ -17,9 +17,9 @@ return [
     'keep_tags' => 'Conservar las placas actuales',
     'step_numbering' => '2. Elige la numeración',
     'keep' => 'Conservar los números',
-    'keep_help' => 'CA-014-LP pasa a CA-NC-014-LP.',
-    'restart' => 'Empezar de nuevo en cada ubicación',
-    'restart_help' => 'CA-014-LP pasa a CA-NC-001-LP, en el orden de los números anteriores.',
+    'keep_help' => 'CA-014-LP pasa a CA-NC-LP-014.',
+    'restart' => 'Empezar de nuevo en 001',
+    'restart_help' => 'CA-014-LP pasa a CA-NC-LP-001, en el orden de los números anteriores. Cada tipo empieza en 001 en cada ubicación.',
     'suffix_help' => 'El W11, MAC o LNX del final se guarda en el campo Sistema operativo de cada activo.',
     'preview' => 'Vista previa',
     'preview_intro' => '{1} Cambiará 1 placa.|[2,*] Cambiarán :count placas.',

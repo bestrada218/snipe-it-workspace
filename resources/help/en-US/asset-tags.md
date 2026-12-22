@@ -2,18 +2,18 @@
 
 How each tag is made, how it is built when creating an item and how its codes are managed.
 
-## Tags per location: XX-LL-KKK-PP
+## Tags per location: XX-LL-PP-KKK
 
-Each location has its own numbering, so several people can register items at the same time:
+Each type has its own numbering at each location, so several people can register items at the same time:
 
 | Part | What it is | Example |
 | --- | --- | --- |
 | **XX** | State, two letters. | CA |
 | **LL** | Location inside that state, letters only. | NC |
-| **KKK** | Number of the item at that location. | 001 |
 | **PP** | Item type. | LP (laptop), AP (access point) |
+| **KKK** | Number of the item among those of its type at that location. | 001 |
 
-`CA-NC-001-LP` and `CA-SJ-001-AP` can exist at the same time because the location is different. Within one location a number is never repeated, whatever the module or type.
+`CA-NC-LP-001` is laptop 001 of location NC. `CA-NC-AP-001` (access point 001 of the same location) and `CA-SJ-LP-001` (laptop 001 of another location) can exist at the same time. The complete tag is never repeated, whatever the module.
 
 - When creating an item, choose the **state**, the **location** and the **type**. The number fills itself in.
 - If two people save the same number at once, whoever saves second gets the next one and sees a notice.
@@ -70,14 +70,14 @@ They are managed in **Settings → Asset Tags → States and locations** ([open]
 - **Change a code**: every tag that uses it is updated. Print those labels again.
 - **Deactivate** a code to stop offering it. A code that tags use cannot be removed.
 
-Then choose **XX-LL-KKK-PP** as the format for new items in **Settings → Asset Tags** ([open](route:settings.asset_tags.index)). Existing tags do not change, but the choice is permanent: no item can get a tag in the previous format afterwards.
+Then choose **XX-LL-PP-KKK** as the format for new items in **Settings → Asset Tags** ([open](route:settings.asset_tags.index)). Existing tags do not change, but the choice is permanent: no item can get a tag in the previous format afterwards.
 
 ## Moving existing tags
 
 **Settings → Asset Tags → Move to tags per location** ([open](route:settings.asset_tag_migration.index)) updates all tags at once:
 
 1. Check the code suggested for each group of items.
-2. Keep the current numbers, or start again at 001 in each location.
+2. Keep the current numbers, or start again at 001 for each type at each location.
 3. Review the list of current and new tags.
 4. Confirm that the change is permanent. A backup is made first, and nothing changes if it fails.
 5. Print the new labels from the same page.

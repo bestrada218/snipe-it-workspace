@@ -6,9 +6,9 @@ Basada en **Snipe-IT v8.8.6**.
 
 ### Placas por ubicación
 
-- Las placas nuevas pueden ser `XX-LL-KKK-PP`, por ejemplo `CA-NC-001-LP`: estado, ubicación, número y tipo. Cada ubicación tiene sus propios números, así que varias personas pueden registrar elementos al mismo tiempo.
+- Las placas nuevas pueden ser `XX-LL-PP-KKK`, por ejemplo `CA-NC-LP-001`: estado, ubicación, tipo y número. Cada tipo tiene sus propios números en cada ubicación, así que varias personas pueden registrar elementos al mismo tiempo.
 - Los estados y las ubicaciones se administran en Configuraciones, cada uno con su nombre y sus letras.
-- Las placas existentes no cambian al actualizar. *Pasar a placas por ubicación* las actualiza todas a la vez, conservando los números o empezando de nuevo en cada ubicación, después de una vista previa y una copia de seguridad.
+- Las placas existentes no cambian al actualizar. *Pasar a placas por ubicación* las actualiza todas a la vez, conservando los números o empezando de nuevo en 001, después de una vista previa y una copia de seguridad.
 - Cada elemento conserva su placa anterior, que se puede seguir buscando y escaneando.
 - La guía de placas explica el formato nuevo, muestra los códigos en uso y enseña a los administradores los pasos para pasar a él. La sugerencia desaparece cuando el formato nuevo está en uso, y antes de eso se puede ocultar.
 - Pasar a placas por ubicación es definitivo y pide confirmación. Desde ese momento ningún elemento puede recibir una placa en el formato anterior; la única forma de volver es restaurar una copia de seguridad anterior.

@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Moves XX-KKK-PP[-TTT] tags to XX-LL-KKK-PP, for every module at once.
+ * Moves XX-KKK-PP[-TTT] tags to XX-LL-PP-KKK, for every module at once.
  *
  * Items are grouped by location and old prefix, and the administrator says
  * which location code each group takes. The plan is computed again when it is
@@ -24,10 +24,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class AssetTagMigration
 {
-    /** CA-014-LP becomes CA-NC-014-LP. */
+    /** CA-014-LP becomes CA-NC-LP-014. */
     public const KEEP = 'keep';
 
-    /** CA-014-LP becomes CA-NC-001-LP, in the order of the old numbers. */
+    /** CA-014-LP becomes CA-NC-LP-001, in the order of the old numbers. */
     public const RESTART = 'restart';
 
     /**
@@ -160,9 +160,12 @@ final class AssetTagMigration
             ->sortKeys();
 
         $changes = [];
-        foreach ($bySite as $siteId => $group) {
-            $site = $sites->get($siteId);
-            $taken = DB::table('asset_tag_sequences')->where('scope', $site->scope())->pluck('sequence')
+        // Each type has its own numbers at each location.
+        $byNumbering = $bySite->flatMap(fn (Collection $group, int $siteId) => $group
+            ->groupBy(fn (array $item) => $item['parts']['type'])->sortKeys()
+            ->map(fn (Collection $items, string $type) => [$sites->get($siteId), $type, $items])->values());
+        foreach ($byNumbering as [$site, $type, $group]) {
+            $taken = DB::table('asset_tag_sequences')->where('scope', $site->scope($type))->pluck('sequence')
                 ->mapWithKeys(fn ($sequence) => [(int) $sequence => true])->all();
             $highest = $taken === [] ? 0 : max(array_keys($taken));
 
@@ -240,15 +243,15 @@ final class AssetTagMigration
      * Assets whose printed label shows an old tag, per site, in batches the
      * label page can take.
      *
-     * @return list<array{scope: string, ids: list<int>}>
+     * @return list<array{place: string, ids: list<int>}>
      */
     public static function labelBatches(): array
     {
         return Asset::whereIn('id', DB::table('asset_tag_aliases')->where('item_type', Asset::class)->select('item_id'))
             ->orderBy('asset_tag')->get(['id', 'asset_tag'])
-            ->groupBy(fn (Asset $asset) => AssetTagSequence::parse($asset->asset_tag)['scope'] ?? '')
-            ->flatMap(fn (Collection $assets, string $scope) => $assets->pluck('id')->chunk(300)
-                ->map(fn (Collection $ids) => ['scope' => $scope, 'ids' => $ids->values()->all()]))
+            ->groupBy(fn (Asset $asset) => AssetTagSequence::parse($asset->asset_tag)['place'] ?? '')
+            ->flatMap(fn (Collection $assets, string $place) => $assets->pluck('id')->chunk(300)
+                ->map(fn (Collection $ids) => ['place' => $place, 'ids' => $ids->values()->all()]))
             ->values()->all();
     }
 }

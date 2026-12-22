@@ -88,11 +88,15 @@
 
                 function summary() {
                     const site = sites.find(entry => String(entry.id) === place.value);
-                    const units = [...rows.querySelectorAll('[data-batch-row]')].map(row => ({
-                        quantity: Number(row.querySelector('[data-quantity]').value) || 0,
-                        type: row.querySelector('[data-type]').value,
-                    })).filter(row => row.quantity > 0 && row.type);
-                    const total = units.reduce((sum, row) => sum + row.quantity, 0);
+                    const units = new Map();
+                    rows.querySelectorAll('[data-batch-row]').forEach(row => {
+                        const quantity = Number(row.querySelector('[data-quantity]').value) || 0;
+                        const type = row.querySelector('[data-type]').value;
+                        if (quantity > 0 && type) {
+                            units.set(type, (units.get(type) || 0) + quantity);
+                        }
+                    });
+                    const total = [...units.values()].reduce((sum, quantity) => sum + quantity, 0);
                     const output = form.querySelector('[data-batch-summary]');
                     if (!site || !total) {
                         output.textContent = form.dataset.summaryEmpty;
@@ -100,12 +104,18 @@
                     }
 
                     const perLocation = form.dataset.perLocation === '1';
-                    const start = Number(perLocation ? site.next : form.dataset.globalNext);
-                    const tag = (number, type) => (perLocation ? [site.state, site.code] : [site.state]).concat(String(number).padStart(3, '0'), type).join('-');
+                    const tag = (number, type) => (perLocation
+                        ? [site.state, site.code, type, String(number).padStart(3, '0')]
+                        : [site.state, String(number).padStart(3, '0'), type]).join('-');
+                    let global = Number(form.dataset.globalNext);
+                    const tags = [...units].map(([type, quantity]) => {
+                        const start = perLocation ? Number(site.next[type] || 1) : global;
+                        global += quantity;
+                        return quantity === 1 ? tag(start, type) : tag(start, type) + ' – ' + tag(start + quantity - 1, type);
+                    });
                     output.textContent = (total === 1 ? form.dataset.summaryOne : form.dataset.summary)
                         .replace(':count', total)
-                        .replace(':first', tag(start, units[0].type))
-                        .replace(':last', tag(start + total - 1, units[units.length - 1].type));
+                        .replace(':tags', tags.join(', '));
                 }
 
                 function syncRemove() {

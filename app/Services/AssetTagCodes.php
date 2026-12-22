@@ -9,10 +9,11 @@ use App\Models\LocationGroupScope;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The XX (state) and LL (location) codes of XX-LL-KKK-PP tags, managed in
+ * The XX (state) and LL (location) codes of XX-LL-PP-KKK tags, managed in
  * Settings > Asset Tags > States and locations.
  */
 final class AssetTagCodes
@@ -45,14 +46,18 @@ final class AssetTagCodes
 
     /**
      * The same sites as the tag builder needs them, with the next number of
-     * each one.
+     * each type. Types that are not listed start at 001.
      *
-     * @return list<array{id: int, state: string, state_name: string, code: string, name: string, location_id: int, next: string}>
+     * @return list<array{id: int, state: string, state_name: string, code: string, name: string, location_id: int, next: object}>
      */
     public static function builderSites(): array
     {
+        $next = [];
         $highest = DB::table('asset_tag_sequences')->where('scope', '!=', '')
             ->groupBy('scope')->selectRaw('scope, MAX(sequence) AS highest')->pluck('highest', 'scope');
+        foreach ($highest as $scope => $sequence) {
+            $next[Str::beforeLast($scope, '-')][Str::afterLast($scope, '-')] = sprintf('%03d', $sequence + 1);
+        }
 
         return self::offered()->map(fn (AssetTagSite $site) => [
             'id' => $site->id,
@@ -61,7 +66,7 @@ final class AssetTagCodes
             'code' => $site->code,
             'name' => $site->name(),
             'location_id' => $site->location_id,
-            'next' => sprintf('%03d', ((int) ($highest[$site->scope()] ?? 0)) + 1),
+            'next' => (object) ($next[$site->prefix()] ?? []),
         ])->all();
     }
 
@@ -74,7 +79,8 @@ final class AssetTagCodes
     {
         return DB::table('asset_tag_sequences')->where('scope', '!=', '')
             ->groupBy('scope')->selectRaw('scope, COUNT(*) AS total')->pluck('total', 'scope')
-            ->map(fn ($total) => (int) $total)->all();
+            ->groupBy(fn ($total, string $scope) => Str::beforeLast($scope, '-'))
+            ->map(fn (Collection $totals) => (int) $totals->sum())->all();
     }
 
     /**
@@ -91,14 +97,14 @@ final class AssetTagCodes
             $usage = self::usage();
             $savedStates = AssetTagState::lockForUpdate()->get()->keyBy('id');
             $savedSites = AssetTagSite::with('state')->lockForUpdate()->get()->keyBy('id');
-            $scopes = $savedSites->map(fn (AssetTagSite $site) => $site->scope());
+            $prefixes = $savedSites->map(fn (AssetTagSite $site) => $site->prefix());
 
             foreach ($sites as $index => $row) {
                 $site = $savedSites->get($row['id']);
                 if ($row['remove'] && $site) {
-                    $count = $usage[$scopes[$site->id]] ?? 0;
+                    $count = $usage[$prefixes[$site->id]] ?? 0;
                     if ($count > 0) {
-                        throw ValidationException::withMessages(["sites.$index.remove" => trans('asset-tag-codes.in_use', ['code' => $scopes[$site->id], 'count' => $count])]);
+                        throw ValidationException::withMessages(["sites.$index.remove" => trans('asset-tag-codes.in_use', ['code' => $prefixes[$site->id], 'count' => $count])]);
                     }
                     $site->delete();
                 }
@@ -150,9 +156,9 @@ final class AssetTagCodes
                 $site->save();
                 DB::table('asset_tag_sites')->where('id', $site->id)->update(['code' => $row['code']]);
 
-                $scope = $row['state'].'-'.$row['code'];
-                if (isset($scopes[$site->id]) && $scopes[$site->id] !== $scope) {
-                    $renames[$scopes[$site->id]] = $scope;
+                $prefix = $row['state'].'-'.$row['code'];
+                if (isset($prefixes[$site->id]) && $prefixes[$site->id] !== $prefix) {
+                    $renames[$prefixes[$site->id]] = $prefix;
                 }
             }
 
@@ -193,21 +199,21 @@ final class AssetTagCodes
     {
         $changes = [];
         foreach (AssetTagSequence::MODULE_TABLES as $class => $table) {
-            $rows = DB::table($table)->where('asset_tag', 'like', '__-%-%-__')->lockForUpdate()->get(['id', 'asset_tag']);
+            $rows = DB::table($table)->where('asset_tag', 'like', '__-%-__-%')->lockForUpdate()->get(['id', 'asset_tag']);
             foreach ($rows as $row) {
                 $parts = AssetTagSequence::parse($row->asset_tag);
-                if ($parts === null || ! isset($renames[$parts['scope']])) {
+                if ($parts === null || ! isset($renames[$parts['place']])) {
                     continue;
                 }
 
-                $new = $renames[$parts['scope']];
+                $new = $renames[$parts['place']];
                 [$prefix, $code] = explode('-', $new);
                 $changes[] = [
                     'class' => $class,
                     'id' => (int) $row->id,
                     'old' => $row->asset_tag,
                     'new' => AssetTagSequence::format(['prefix' => $prefix, 'site' => $code] + $parts),
-                    'note' => trans('asset-tag-codes.history_note', ['old' => $parts['scope'], 'new' => $new]),
+                    'note' => trans('asset-tag-codes.history_note', ['old' => $parts['place'], 'new' => $new]),
                 ];
             }
         }

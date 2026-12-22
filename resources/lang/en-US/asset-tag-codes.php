@@ -2,7 +2,7 @@
 
 return [
     'title' => 'States and locations (XX and LL)',
-    'intro' => 'These codes make the first two parts of tags such as CA-NC-001-LP. Each location has its own numbering, so several people can register items at the same time.',
+    'intro' => 'These codes make the first two parts of tags such as CA-NC-LP-001. Each type has its own numbering at each location, so several people can register items at the same time.',
     'rename_warning' => 'Changing a code updates every tag that uses it, in every module. Each item keeps its previous tag, which can still be searched, but its printed label will need to be replaced.',
     'states' => 'States (XX)',
     'sites' => 'Locations (LL)',
@@ -39,7 +39,7 @@ return [
     'history_note' => 'Asset tag location code changed from :old to :new',
     'format' => 'Tag format for new items',
     'format_global' => 'XX-KKK-PP[-TTT] · one numbering for the whole inventory',
-    'format_location' => 'XX-LL-KKK-PP · one numbering per location',
+    'format_location' => 'XX-LL-PP-KKK · one numbering per type at each location',
     'format_help' => 'Existing tags do not change. To update them, use "Move to tags per location".',
     'format_warning' => 'This cannot be undone. The only way back is to restore an earlier backup, and everything recorded after that backup is lost. Make one first in Settings > Backups and download it.',
     'format_is_permanent' => 'This installation uses tags per location. The change is permanent.',

@@ -63,11 +63,11 @@ class FixedAssetBatchController extends Controller
         $created = FixedAssetBatch::create($site, array_map(fn (array $row) => ['quantity' => (int) $row['quantity'], 'type' => $row['type']], $data['rows']), $request->user());
 
         return redirect()->route('hardware.index', ['pending_details' => 1, 'locations' => [$site->location_id]])
+            ->with('forget_table_search', true)
             ->with('success', trans_choice('asset-batch.created', $created->count(), [
                 'count' => $created->count(),
                 'location' => $site->name(),
-                'first' => $created->first()->asset_tag,
-                'last' => $created->last()->asset_tag,
+                'tags' => AssetTagSequence::summarize($created->pluck('asset_tag')),
             ]));
     }
 

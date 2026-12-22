@@ -266,8 +266,12 @@ final class AssetCsvImport
                     $duplicates[] = trans('asset-csv.repeated_tag', ['tag' => $tag, 'line' => $seen['tag'][$tag]]);
                 } elseif ($lookup['tags']->has($tag) || ($parts !== null && isset($lookup['numbers'][$parts['scope'].'#'.$parts['sequence']]))) {
                     $duplicates[] = trans('asset-csv.duplicate_tag', ['tag' => $tag]);
-                } elseif ($site && $parts !== null && $parts['site'] !== null && $parts['scope'] !== $site->scope()) {
-                    $errors[] = trans('asset-csv.errors.tag_elsewhere', ['tag' => $tag, 'site' => $site->scope()]);
+                } elseif ($site && $parts !== null && $parts['site'] !== null && $parts['place'] !== $site->prefix()) {
+                    $errors[] = trans('asset-csv.errors.tag_elsewhere', ['tag' => $tag, 'site' => $site->prefix()]);
+                } elseif ($type && $parts !== null && $parts['type'] !== $type['code']) {
+                    $errors[] = trans('asset-csv.errors.tag_other_type', ['tag' => $tag, 'type' => $type['code']]);
+                } elseif ($parts !== null && $parts['scope'] === '' && AssetTagSequence::usesLocations()) {
+                    $errors[] = trans('asset-tags.old_format_rejected');
                 }
             }
 
@@ -302,7 +306,7 @@ final class AssetCsvImport
             }
             $site = $item['data']['site'];
             $perLocation = AssetTagSequence::usesLocations();
-            $scope = $perLocation ? $site->scope() : '';
+            $scope = $perLocation ? $site->scope($item['data']['type']['code']) : '';
             $next[$scope] ??= (int) (AssetTagSequence::next($scope) ?? 0);
             while ($next[$scope] > 0 && isset($lookup['numbers'][$scope.'#'.$next[$scope]])) {
                 $next[$scope]++;
@@ -329,7 +333,7 @@ final class AssetCsvImport
      * Adds the rows that can be added, all of them or none.
      *
      * @param  array<int, array<string, string>>  $rows
-     * @return array{added: int, left_out: int, first: ?string, last: ?string}
+     * @return array{added: int, left_out: int, tags: string}
      */
     public static function run(array $rows, User $actor): array
     {
@@ -372,7 +376,7 @@ final class AssetCsvImport
 
     /**
      * @param  list<array{line: int, result: string, reasons: list<string>, creates: list<string>, tag: ?string, row: array<string, string>, data: array<string, mixed>}>  $results
-     * @return array{added: int, left_out: int, first: ?string, last: ?string}
+     * @return array{added: int, left_out: int, tags: string}
      */
     private static function addAll(array $results, User $actor): array
     {
@@ -411,7 +415,7 @@ final class AssetCsvImport
             $tags[] = $asset->asset_tag;
         }
 
-        return ['added' => count($tags), 'left_out' => count($results) - count($tags), 'first' => $tags[0] ?? null, 'last' => $tags === [] ? null : end($tags)];
+        return ['added' => count($tags), 'left_out' => count($results) - count($tags), 'tags' => AssetTagSequence::summarize($tags)];
     }
 
     /**

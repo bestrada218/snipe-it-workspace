@@ -120,7 +120,7 @@ class AssetCsvController extends Controller
             $lock->release();
         }
 
-        $response = redirect()->route('hardware.index')->with('success', trans_choice('asset-csv.added', $result['added'], ['count' => $result['added'], 'first' => $result['first'], 'last' => $result['last']]));
+        $response = redirect()->route('hardware.index')->with('forget_table_search', true)->with('success', trans_choice('asset-csv.added', $result['added'], ['count' => $result['added'], 'tags' => $result['tags']]));
 
         return $result['left_out'] === 0 ? $response : $response->with('warning', trans_choice('asset-csv.left_out', $result['left_out'], ['count' => $result['left_out']]));
     }

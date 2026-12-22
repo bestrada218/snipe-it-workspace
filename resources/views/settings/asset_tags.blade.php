@@ -34,7 +34,7 @@
                 @if ($perLocation)
                     <x-form.row :label="trans('asset-tag-codes.format')" name="asset_tag_format_in_use" :help_text="trans('asset-tag-codes.format_is_permanent')">
                         <x-slot:input>
-                            <p class="form-control-static"><code class="tag-format">XX-LL-KKK-PP</code></p>
+                            <p class="form-control-static"><code class="tag-format">XX-LL-PP-KKK</code></p>
                         </x-slot:input>
                     </x-form.row>
                 @else

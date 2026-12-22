@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Asset tags numbered per location (XX-LL-KKK-PP). Nothing changes for
+     * Asset tags numbered per location (XX-LL-PP-KKK). Nothing changes for
      * existing tags: they keep their numbers in the empty scope, and the
      * format stays "global" until an administrator switches it.
      */
@@ -53,9 +53,9 @@ return new class extends Migration
             $table->unique(['scope', 'sequence']);
         });
 
-        // Tags that already happened to be written as XX-LL-KKK-PP.
+        // Tags that already happened to be written as XX-LL-PP-KKK.
         foreach (AssetTagSequence::MODULE_TABLES as $class => $table) {
-            DB::table($table)->where('asset_tag', 'like', '__-%-%-__')->orderBy('id')->select('id', 'asset_tag')
+            DB::table($table)->where('asset_tag', 'like', '__-%-__-%')->orderBy('id')->select('id', 'asset_tag')
                 ->chunkById(500, function ($rows) use ($class): void {
                     foreach ($rows as $row) {
                         $parts = AssetTagSequence::parse($row->asset_tag);

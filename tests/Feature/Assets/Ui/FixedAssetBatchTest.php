@@ -47,14 +47,14 @@ class FixedAssetBatchTest extends TestCase
     {
         $this->settings->set(['asset_tag_format' => 'location']);
         $site = $this->site('NC');
-        Asset::factory()->create(['asset_tag' => 'CA-NC-004-LP']);
+        Asset::factory()->create(['asset_tag' => 'CA-NC-VC-004']);
 
-        $this->add($site, [['quantity' => 2, 'type' => 'VC'], ['quantity' => 1, 'type' => 'AP'], ['quantity' => '', 'type' => '']])
-            ->assertSessionHasNoErrors()
+        $this->add($site, [['quantity' => 1, 'type' => 'VC'], ['quantity' => 1, 'type' => 'AP'], ['quantity' => 1, 'type' => 'VC'], ['quantity' => '', 'type' => '']])
+            ->assertSessionHasNoErrors()->assertSessionHas('forget_table_search')
             ->assertRedirect(route('hardware.index', ['pending_details' => 1, 'locations' => [$site->location_id]]));
 
         $added = Asset::where('details_pending', true)->orderBy('asset_tag')->get();
-        $this->assertSame(['CA-NC-005-VC', 'CA-NC-006-VC', 'CA-NC-007-AP'], $added->pluck('asset_tag')->all());
+        $this->assertSame(['CA-NC-AP-001', 'CA-NC-VC-005', 'CA-NC-VC-006'], $added->pluck('asset_tag')->all());
         foreach ($added as $asset) {
             $this->assertSame($site->location_id, (int) $asset->location_id);
             $this->assertTrue($asset->checkedOutToLocation());

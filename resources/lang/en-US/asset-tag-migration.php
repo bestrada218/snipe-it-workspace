@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Move to tags per location',
-    'intro' => 'Updates existing tags from XX-KKK-PP[-TTT] to XX-LL-KKK-PP, all at once and in every module.',
+    'intro' => 'Updates existing tags from XX-KKK-PP[-TTT] to XX-LL-PP-KKK, all at once and in every module.',
     'safe' => 'Nothing else changes: assignments, history, notes, files, serials and dates stay as they are. Each item keeps its previous tag, so an old label can still be searched or scanned. A backup is made first.',
     'nothing_left' => 'There are no tags in the old format.',
     'no_sites' => 'First add the states and locations.',
@@ -17,9 +17,9 @@ return [
     'keep_tags' => 'Keep current tags',
     'step_numbering' => '2. Choose the numbering',
     'keep' => 'Keep the numbers',
-    'keep_help' => 'CA-014-LP becomes CA-NC-014-LP.',
-    'restart' => 'Start again at each location',
-    'restart_help' => 'CA-014-LP becomes CA-NC-001-LP, in the order of the old numbers.',
+    'keep_help' => 'CA-014-LP becomes CA-NC-LP-014.',
+    'restart' => 'Start again at 001',
+    'restart_help' => 'CA-014-LP becomes CA-NC-LP-001, in the order of the old numbers. Each type starts at 001 at each location.',
     'suffix_help' => 'The final W11, MAC or LNX is saved in the Operating system field of each asset.',
     'preview' => 'Preview',
     'preview_intro' => '{1} 1 tag will change.|[2,*] :count tags will change.',

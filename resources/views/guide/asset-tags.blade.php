@@ -14,13 +14,13 @@
     <x-container>
         @if ($showNew)
             <x-box :header="trans('asset-tags.format')">
-                <p><code class="tag-format">XX-LL-KKK-PP</code></p>
+                <p><code class="tag-format">XX-LL-PP-KKK</code></p>
                 @include('guide.asset-tag-parts', ['parts' => trans('asset-tags.location_parts')])
                 <h3 class="tag-codes-heading">{{ trans('asset-tags.examples') }}</h3>
                 <dl class="tag-examples">
-                    <dt><code>CA-NC-001-LP</code></dt>
+                    <dt><code>CA-NC-LP-001</code></dt>
                     <dd>{{ trans('asset-tags.location_example') }}</dd>
-                    <dt><code>CA-SJ-001-AP</code></dt>
+                    <dt><code>CA-NC-AP-001</code></dt>
                     <dd>{{ trans('asset-tags.location_example_same_number') }}</dd>
                 </dl>
                 <p class="callout callout-info">{{ trans('asset-tags.location_moves') }}</p>
@@ -43,7 +43,7 @@
             @if ($showNew)
                 <h3 class="tag-codes-heading">{{ trans('asset-tags.codes_sites') }}</h3>
                 @forelse ($sites as $site)
-                    <span class="csv-code"><code>{{ $site->scope() }}</code> {{ $site->name() }}</span>
+                    <span class="csv-code"><code>{{ $site->prefix() }}</code> {{ $site->name() }}</span>
                 @empty
                     <p class="cell-empty">{{ trans('asset-tags.codes_none') }}
                         @can('superuser')

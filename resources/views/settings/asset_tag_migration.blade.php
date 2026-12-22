@@ -48,7 +48,7 @@
                                             <select class="form-control" name="groups[{{ $index }}][site]" aria-label="{{ trans('asset-tag-migration.new_code') }}">
                                                 <option value="">{{ trans('asset-tag-migration.keep_tags') }}</option>
                                                 @foreach ($sites as $site)
-                                                    <option value="{{ $site->id }}" @selected((int) $chosen === $site->id)>{{ $site->scope() }} · {{ $site->name() }}</option>
+                                                    <option value="{{ $site->id }}" @selected((int) $chosen === $site->id)>{{ $site->prefix() }} · {{ $site->name() }}</option>
                                                 @endforeach
                                             </select>
                                         </td>
@@ -86,7 +86,7 @@
                             <input type="hidden" name="ids[]" value="{{ $id }}">
                         @endforeach
                         <button type="submit" class="btn btn-default">
-                            <code>{{ $batch['scope'] ?: 'XX' }}</code> {{ trans('asset-tag-migration.print_labels', ['count' => count($batch['ids'])]) }}
+                            <code>{{ $batch['place'] ?: 'XX' }}</code> {{ trans('asset-tag-migration.print_labels', ['count' => count($batch['ids'])]) }}
                         </button>
                     </form>
                 @endforeach

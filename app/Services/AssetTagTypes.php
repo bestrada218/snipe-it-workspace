@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The PP part of an asset tag (XX-KKK-PP[-TTT]): which item types exist,
+ * The PP part of an asset tag (XX-LL-PP-KKK or XX-KKK-PP[-TTT]): which item types exist,
  * what each code means and which ones take a TTT suffix. Managed in
  * Settings > Asset Tags > Tag types.
  */

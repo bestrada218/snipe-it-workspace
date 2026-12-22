@@ -68,15 +68,15 @@ class AssetCsvImportTest extends TestCase
     public function test_importing_adds_to_what_exists_and_changes_nothing(): void
     {
         AssetModel::factory()->create(['name' => 'Latitude 5450', 'require_serial' => 0]);
-        $existing = Asset::factory()->create(['asset_tag' => 'CA-NC-001-LP', 'serial' => 'SN-1', 'notes' => 'Original']);
+        $existing = Asset::factory()->create(['asset_tag' => 'CA-NC-LP-001', 'serial' => 'SN-1', 'notes' => 'Original']);
         $before = $existing->fresh()->getAttributes();
 
         $this->upload(implode("\n", [
             'State,Location,Type,Model,Asset tag,Serial number,Manufacturer,Notes,Supplier,Purchase date,Purchase cost,Warranty in months,Operating system',
             'CA,NC,LP,Latitude 5450,,SN-2,,First,,2026-05-31,"1,250.50",36,Windows 11',
-            'california,north office,Laptop,latitude 5450,CA-NC-010-LP,SN-3,,,,,,,',
+            'california,north office,Laptop,latitude 5450,CA-NC-LP-010,SN-3,,,,,,,',
             'CA,NC,AP,U6 Pro,,,Ubiquiti,,Local supplier,,,,',
-            'CA,NC,LP,Latitude 5450,CA-NC-001-LP,SN-9,,Replaced?,,,,,',
+            'CA,NC,LP,Latitude 5450,CA-NC-LP-001,SN-9,,Replaced?,,,,,',
             'CA,NC,LP,Latitude 5450,,sn-1,,,,,,,',
             'CA,NC,LP,Latitude 5450,,SN-2,,,,,,,',
         ]))->assertSessionHasNoErrors()->assertRedirect();
@@ -87,7 +87,7 @@ class AssetCsvImportTest extends TestCase
         $this->get(route('hardware.csv.preview', $token))->assertOk()
             ->assertSee(trans_choice('asset-csv.will_add', 3, ['count' => 3]))
             ->assertSee(trans_choice('asset-csv.will_skip', 3, ['count' => 3]))
-            ->assertSee('CA-NC-002-LP')->assertSee('CA-NC-003-AP');
+            ->assertSee('CA-NC-LP-002')->assertSee('CA-NC-AP-001');
         $this->get(route('hardware.csv.left_out', $token))->assertOk();
 
         $this->post(route('hardware.csv.store', $token))->assertRedirect(route('hardware.index'))->assertSessionHas('success')->assertSessionHas('warning');
@@ -101,7 +101,7 @@ class AssetCsvImportTest extends TestCase
         $this->assertEquals(1250.5, $added->purchase_cost);
         $this->assertSame($this->site->location_id, (int) $added->location_id);
         $this->assertNull($added->assigned_to);
-        $this->assertTrue(Asset::where('asset_tag', 'CA-NC-010-LP')->exists());
+        $this->assertTrue(Asset::where('asset_tag', 'CA-NC-LP-010')->exists());
         $this->assertSame('Ubiquiti', AssetModel::where('name', 'U6 Pro')->firstOrFail()->manufacturer->name);
         $this->assertSame(1, Supplier::where('name', 'Local supplier')->count());
 
@@ -113,11 +113,21 @@ class AssetCsvImportTest extends TestCase
     public function test_generated_tags_follow_the_highest_number(): void
     {
         AssetModel::factory()->create(['name' => 'Latitude', 'require_serial' => 0]);
-        Asset::factory()->create(['asset_tag' => 'CA-NC-004-LP']);
+        Asset::factory()->create(['asset_tag' => 'CA-NC-LP-004']);
 
-        $results = $this->results(['CA,NC,LP,Latitude,,,', 'CA,NC,LP,Latitude,CA-NC-006-LP,,', 'CA,NC,AP,Latitude,,,']);
+        $results = $this->results(['CA,NC,LP,Latitude,,,', 'CA,NC,LP,Latitude,CA-NC-LP-006,,', 'CA,NC,AP,Latitude,,,']);
 
-        $this->assertSame(['CA-NC-005-LP', 'CA-NC-006-LP', 'CA-NC-007-AP'], array_column($results, 'tag'));
+        $this->assertSame(['CA-NC-LP-005', 'CA-NC-LP-006', 'CA-NC-AP-001'], array_column($results, 'tag'));
+    }
+
+    public function test_a_tag_must_match_the_format_and_the_type_of_its_row(): void
+    {
+        AssetModel::factory()->create(['name' => 'Latitude', 'require_serial' => 0]);
+
+        $results = $this->results(['CA,NC,LP,Latitude,CA-NC-AP-003,,', 'CA,NC,LP,Latitude,CA-003-LP,,', 'CA,NC,LP,Latitude,CA-NC-LP-003,,']);
+
+        $this->assertSame([AssetCsvImport::ERROR, AssetCsvImport::ERROR, AssetCsvImport::ADD], array_column($results, 'result'));
+        $this->assertSame([trans('asset-tags.old_format_rejected')], $results[1]['reasons']);
     }
 
     public function test_wrong_rows_say_what_to_fix(): void
@@ -129,7 +139,7 @@ class AssetCsvImportTest extends TestCase
             'CA,NC,XX,Needs serial,,S2,',
             'CA,NC,LP,Needs serial,,,',
             'CA,NC,LP,Brand new,,,',
-            'CA,NC,LP,Needs serial,TX-NC-001-LP,S5,',
+            'CA,NC,LP,Needs serial,TX-NC-LP-001,S5,',
             ',,,,,S6,',
         ]);
 
@@ -173,7 +183,7 @@ class AssetCsvImportTest extends TestCase
     public function test_everything_is_undone_when_a_row_fails_or_something_existing_changes(): void
     {
         AssetModel::factory()->create(['name' => 'Latitude', 'require_serial' => 0]);
-        $existing = Asset::factory()->create(['asset_tag' => 'CA-NC-001-LP', 'serial' => 'SN-1']);
+        $existing = Asset::factory()->create(['asset_tag' => 'CA-NC-LP-001', 'serial' => 'SN-1']);
         $rows = AssetCsvImport::parse("State,Location,Type,Model,Serial number,Supplier\nCA,NC,LP,Latitude,SN-2,New supplier\nCA,NC,LP,Latitude,SN-3,\n");
         $attempts = [
             fn (Asset $asset) => $asset->serial === 'SN-3' ? throw ValidationException::withMessages(['serial' => 'Refused']) : null,

@@ -22,10 +22,10 @@ use Illuminate\Validation\ValidationException;
  * from the first to the second, but not back; items may keep an old tag:
  *
  * - XX-KKK-PP[-TTT] ("global"): one numbering for the whole inventory.
- * - XX-LL-KKK-PP ("location"): one numbering per state and location (XX-LL).
+ * - XX-LL-PP-KKK ("location"): one numbering per type at each location.
  *
  * Each number in use is reserved in asset_tag_sequences together with its
- * scope: '' for the global numbering, 'XX-LL' for a location. The unique index
+ * scope: '' for the global numbering, otherwise 'XX-LL-PP'. The unique index
  * on both rejects a second record with the same number, in any module.
  */
 final class AssetTagSequence
@@ -51,21 +51,25 @@ final class AssetTagSequence
     private const GLOBAL_PATTERN = '/^([A-Z0-9]{2})-(\d{3})-([A-Z0-9]{2})(?:-([A-Z0-9]{3}))?$/D';
 
     /** LL is always letters, so it can never be read as a KKK number. */
-    private const LOCATION_PATTERN = '/^([A-Z]{2})-([A-Z]+)-(\d{3,4})-([A-Z0-9]{2})$/D';
+    private const LOCATION_PATTERN = '/^([A-Z]{2})-([A-Z]+)-([A-Z0-9]{2})-(\d{3,4})$/D';
 
     /**
-     * @return array{scope: string, prefix: string, site: ?string, sequence: int, type: string, suffix: ?string}|null
+     * "place" is XX-LL, empty in the previous format.
+     *
+     * @return array{scope: string, place: string, prefix: string, site: ?string, sequence: int, type: string, suffix: ?string}|null
      */
     public static function parse(?string $tag): ?array
     {
         $tag = strtoupper(trim((string) $tag));
 
         if (preg_match(self::GLOBAL_PATTERN, $tag, $parts)) {
-            return ['scope' => '', 'prefix' => $parts[1], 'site' => null, 'sequence' => (int) $parts[2], 'type' => $parts[3], 'suffix' => $parts[4] ?? null];
+            return ['scope' => '', 'place' => '', 'prefix' => $parts[1], 'site' => null, 'sequence' => (int) $parts[2], 'type' => $parts[3], 'suffix' => $parts[4] ?? null];
         }
 
         if (preg_match(self::LOCATION_PATTERN, $tag, $parts)) {
-            return ['scope' => $parts[1].'-'.$parts[2], 'prefix' => $parts[1], 'site' => $parts[2], 'sequence' => (int) $parts[3], 'type' => $parts[4], 'suffix' => null];
+            $place = $parts[1].'-'.$parts[2];
+
+            return ['scope' => $place.'-'.$parts[3], 'place' => $place, 'prefix' => $parts[1], 'site' => $parts[2], 'sequence' => (int) $parts[4], 'type' => $parts[3], 'suffix' => null];
         }
 
         return null;
@@ -76,9 +80,33 @@ final class AssetTagSequence
      */
     public static function format(array $parts): string
     {
-        return implode('-', array_filter([
-            $parts['prefix'], $parts['site'], sprintf('%03d', $parts['sequence']), $parts['type'], $parts['suffix'],
-        ], fn (?string $part) => $part !== null));
+        $sequence = sprintf('%03d', $parts['sequence']);
+
+        return $parts['site'] !== null
+            ? implode('-', [$parts['prefix'], $parts['site'], $parts['type'], $sequence])
+            : implode('-', array_filter([$parts['prefix'], $sequence, $parts['type'], $parts['suffix']], fn (?string $part) => $part !== null));
+    }
+
+    /**
+     * A short text for several tags: consecutive ones become "first – last".
+     *
+     * @param  iterable<string>  $tags
+     */
+    public static function summarize(iterable $tags, int $limit = 8): string
+    {
+        $runs = [];
+        foreach ($tags as $tag) {
+            $last = array_key_last($runs);
+            $previous = $last === null ? null : self::parse($runs[$last][1]);
+            if ($previous !== null && self::withSequence($runs[$last][1], $previous['sequence'] + 1) === $tag) {
+                $runs[$last][1] = $tag;
+            } else {
+                $runs[] = [$tag, $tag];
+            }
+        }
+        $text = implode(', ', array_map(fn (array $run) => implode(' – ', array_unique($run)), array_slice($runs, 0, $limit)));
+
+        return count($runs) > $limit ? $text.'…' : $text;
     }
 
     public static function extract(?string $tag): ?int
@@ -163,9 +191,9 @@ final class AssetTagSequence
                     'asset_tag' => trans('asset-tag-types.unknown_code', ['code' => $parts['type']]),
                 ]);
             }
-            if ($parts['site'] !== null && ! AssetTagCodes::offered()->contains(fn (AssetTagSite $site) => $site->scope() === $parts['scope'])) {
+            if ($parts['site'] !== null && ! AssetTagCodes::offered()->contains(fn (AssetTagSite $site) => $site->prefix() === $parts['place'])) {
                 throw ValidationException::withMessages([
-                    'asset_tag' => trans('asset-tag-codes.unknown_site', ['code' => $parts['scope']]),
+                    'asset_tag' => trans('asset-tag-codes.unknown_site', ['code' => $parts['place']]),
                 ]);
             }
             if ($parts['suffix'] !== null && ! in_array($parts['type'], AssetTagTypes::suffixCodes(), true)) {
@@ -182,7 +210,7 @@ final class AssetTagSequence
             if (! $model->exists && self::takeNextFree($model)) {
                 return;
             }
-            self::taken($parts['sequence'], $holder);
+            self::taken($parts, $holder);
         }
     }
 
@@ -280,7 +308,7 @@ final class AssetTagSequence
             DB::table('asset_tag_sequences')->updateOrInsert($key, ['scope' => $parts['scope'], 'sequence' => $parts['sequence'], 'updated_at' => now(), 'created_at' => now()]);
         } catch (UniqueConstraintViolationException) {
             // Someone else claimed the number between the check and the write.
-            self::taken($parts['sequence'], self::holder($parts['scope'], $parts['sequence']));
+            self::taken($parts, self::holder($parts['scope'], $parts['sequence']));
         }
     }
 
@@ -288,7 +316,8 @@ final class AssetTagSequence
      * Changes many tags at once (a renamed code, or the move to per-location
      * tags) without loading the models. Every change keeps the old tag as an
      * alias and is written to the item's history. Works when tags swap
-     * numbers or codes among themselves. Call it inside a transaction.
+     * numbers or codes among themselves, and stops if another item already has
+     * one of the new tags. Call it inside a transaction.
      *
      * @param  list<array{class: class-string<Model>, id: int, old: string, new: string, note: string, values?: array<string, mixed>}>  $changes
      */
@@ -310,6 +339,9 @@ final class AssetTagSequence
                     ->update(['asset_tag' => $change['new'], 'updated_at' => $now] + ($change['values'] ?? []));
 
                 $parts = self::parse($change['new']);
+                if ($parts !== null && $parts['scope'] !== '' && $holder = self::holder($parts['scope'], $parts['sequence'])) {
+                    self::taken($parts, $holder);
+                }
                 if ($parts !== null) {
                     $sequences[] = ['scope' => $parts['scope'], 'sequence' => $parts['sequence'], 'item_type' => $change['class'], 'item_id' => $change['id'], 'created_at' => $now, 'updated_at' => $now];
                 }
@@ -333,7 +365,7 @@ final class AssetTagSequence
 
     /**
      * Numbers used by more than one record, read from the module tables
-     * themselves (deleted records included). Keyed by '017' or 'XX-LL-017'.
+     * themselves (deleted records included). Keyed by '017' or 'XX-LL-PP-017'.
      *
      * @return Collection<string, Collection<int, array{type: string, id: int, tag: string, deleted: bool}>>
      */
@@ -359,7 +391,10 @@ final class AssetTagSequence
         return $model->exists && $holder->item_type === $model::class && (int) $holder->item_id === (int) $model->getKey();
     }
 
-    private static function taken(int $sequence, ?object $holder): never
+    /**
+     * @param  array{scope: string, sequence: int}  $parts
+     */
+    private static function taken(array $parts, ?object $holder): never
     {
         $tag = null;
         if ($holder && isset(self::MODULE_TABLES[$holder->item_type])) {
@@ -367,9 +402,9 @@ final class AssetTagSequence
         }
 
         throw ValidationException::withMessages([
-            'asset_tag' => trans('asset-tags.sequence_taken', [
-                'sequence' => sprintf('%03d', $sequence),
-                'tag' => $tag ?? sprintf('%03d', $sequence),
+            'asset_tag' => trans($parts['scope'] === '' ? 'asset-tags.sequence_taken' : 'asset-tags.location_sequence_taken', [
+                'sequence' => sprintf('%03d', $parts['sequence']),
+                'tag' => $tag ?? ltrim($parts['scope'].'-'.sprintf('%03d', $parts['sequence']), '-'),
             ]),
         ]);
     }

@@ -6,8 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * LL of the asset tag XX-LL-KKK-PP: the letters of one location. Each site
- * has its own KKK numbering.
+ * LL of the asset tag XX-LL-PP-KKK: the letters of one location. Each type
+ * has its own KKK numbering there.
  *
  * @property int $id
  * @property int $state_id
@@ -46,10 +46,16 @@ class AssetTagSite extends Model
         return $this->belongsTo(Location::class, 'location_id')->withoutGlobalScopes();
     }
 
-    /** Key of this site's numbering in asset_tag_sequences. */
-    public function scope(): string
+    /** XX-LL, the start of every tag of this location. */
+    public function prefix(): string
     {
         return $this->state->code.'-'.$this->code;
+    }
+
+    /** Key of a type's numbering at this location in asset_tag_sequences. */
+    public function scope(string $type): string
+    {
+        return $this->prefix().'-'.$type;
     }
 
     public function name(): string

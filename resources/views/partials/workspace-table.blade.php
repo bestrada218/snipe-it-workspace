@@ -17,6 +17,18 @@
         }
     });
 
+    @if (session('forget_table_search'))
+        // Items were just added: a search from before would hide them.
+        document.querySelectorAll('table[data-cookie-id-table]').forEach(table => {
+            try {
+                const storage = window[@json(config('session.bs_table_storage'))];
+                ['searchText', 'pageNumber'].forEach(name => storage.removeItem(table.dataset.cookieIdTable + '.bs.table.' + name));
+            } catch (error) {
+                // Nothing was remembered.
+            }
+        });
+    @endif
+
     function workspaceStatusPill(value, url) {
         const type = value.status_type || value.status_meta;
         const assigned = value.status_meta === 'deployed' && (type === 'deployable' || type === 'deployed');

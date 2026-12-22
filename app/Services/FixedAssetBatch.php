@@ -61,23 +61,29 @@ final class FixedAssetBatch
     private static function createAll(AssetTagSite $site, array $rows, User $actor): Collection
     {
         $perLocation = AssetTagSequence::usesLocations();
-        $scope = $perLocation ? $site->scope() : '';
-        $sequence = (int) (AssetTagSequence::next($scope) ?? throw ValidationException::withMessages(['rows' => trans('asset-tags.sequence_exhausted')]));
+        $next = [];
+        // Rows with the same type are numbered together.
+        $quantities = [];
+        foreach ($rows as $row) {
+            $quantities[$row['type']] = ($quantities[$row['type']] ?? 0) + $row['quantity'];
+        }
         $types = collect(AssetTagTypes::all())->pluck('name', 'code');
         $status = Statuslabel::where('workflow_key', 'details')->firstOrFail();
         $created = collect();
 
-        foreach ($rows as $row) {
-            $model = self::placeholderModel($types[$row['type']]);
-            for ($unit = 0; $unit < $row['quantity']; $unit++) {
+        foreach ($quantities as $type => $quantity) {
+            $model = self::placeholderModel($types[$type]);
+            $scope = $perLocation ? $site->scope($type) : '';
+            $next[$scope] ??= (int) (AssetTagSequence::next($scope) ?? throw ValidationException::withMessages(['rows' => trans('asset-tags.sequence_exhausted')]));
+            for ($unit = 0; $unit < $quantity; $unit++) {
                 $asset = new Asset;
                 $asset->forceFill([
-                    'name' => $types[$row['type']],
+                    'name' => $types[$type],
                     'asset_tag' => AssetTagSequence::format([
                         'prefix' => $site->state->code,
                         'site' => $perLocation ? $site->code : null,
-                        'sequence' => $sequence++,
-                        'type' => $row['type'],
+                        'sequence' => $next[$scope]++,
+                        'type' => $type,
                         'suffix' => null,
                     ]),
                     'model_id' => $model->id,

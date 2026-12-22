@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * XX of the asset tag XX-LL-KKK-PP: a state and its two letters.
+ * XX of the asset tag XX-LL-PP-KKK: a state and its two letters.
  *
  * @property int $id
  * @property string $code

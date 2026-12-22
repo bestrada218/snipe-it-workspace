@@ -1,4 +1,4 @@
-{{-- The way to XX-LL-KKK-PP tags, with what is already done. Shown to
+{{-- The way to XX-LL-PP-KKK tags, with what is already done. Shown to
      superadministrators while AssetTagMigration::isSuggested(). --}}
 @php
     $siteCount = \App\Services\AssetTagCodes::offered()->count();

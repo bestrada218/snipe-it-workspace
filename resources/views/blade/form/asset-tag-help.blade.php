@@ -13,7 +13,7 @@
         <p>{{ \App\Services\AssetTagSequence::hint() }}</p>
     @endif
     <p>
-        <code>{{ $perLocation ? 'XX-LL-KKK-PP' : 'XX-KKK-PP[-TTT]' }}</code>
+        <code>{{ $perLocation ? 'XX-LL-PP-KKK' : 'XX-KKK-PP[-TTT]' }}</code>
         <span>{{ trans($perLocation ? 'asset-tags.location_quick_structure' : 'asset-tags.quick_structure') }}</span>
         <a href="{{ route('guide.asset-tags') }}" target="_blank" rel="noopener">{{ trans('asset-tags.full_guide') }}</a>
     </p>
@@ -66,10 +66,12 @@
                         </datalist>
                     </label>
                 @endif
-                <label>
-                    <span>{{ trans('asset-tags.builder_sequence') }}</span>
-                    <input type="text" class="form-control tag-builder-sequence" data-part="sequence" value="{{ $nextSequence }}" readonly tabindex="-1">
-                </label>
+                @if (! $perLocation)
+                    <label>
+                        <span>{{ trans('asset-tags.builder_sequence') }}</span>
+                        <input type="text" class="form-control tag-builder-sequence" data-part="sequence" value="{{ $nextSequence }}" readonly tabindex="-1">
+                    </label>
+                @endif
                 <label>
                     <span>{{ trans('asset-tags.builder_type') }}</span>
                     <select class="form-control" data-part="type">
@@ -82,7 +84,12 @@
                         <a class="tag-builder-note" href="{{ route('settings.asset_tag_types.index') }}" target="_blank" rel="noopener">{{ trans('asset-tags.manage_types') }}</a>
                     @endcan
                 </label>
-                @if (! $perLocation)
+                @if ($perLocation)
+                    <label>
+                        <span>{{ trans('asset-tags.builder_sequence') }}</span>
+                        <input type="text" class="form-control tag-builder-sequence" data-part="sequence" value="{{ $nextSequence }}" readonly tabindex="-1">
+                    </label>
+                @else
                     <label>
                         <span>{{ trans('asset-tags.builder_suffix') }}</span>
                         <select class="form-control" data-part="suffix" disabled aria-describedby="{{ $id }}-suffix-help">
@@ -111,7 +118,7 @@
                 const part = name => builder.querySelector('[data-part="' + name + '"]');
                 const sites = builder.dataset.sites ? JSON.parse(builder.dataset.sites) : null;
                 const pattern = sites
-                    ? /^([A-Z]{2})-([A-Z]+)-(\d{3,4})-([A-Z0-9]{2})$/
+                    ? /^([A-Z]{2})-([A-Z]+)-([A-Z0-9]{2})-(\d{3,4})$/
                     : /^([A-Z0-9]{2})-(\d{3})-([A-Z0-9]{2})(?:-([A-Z0-9]{3}))?$/;
                 const suffixTypes = builder.dataset.suffixTypes.split(',');
 
@@ -137,7 +144,7 @@
                 if (kept && sites) {
                     part('prefix').value = kept[1];
                     syncSites(kept[2]);
-                    part('type').value = kept[4];
+                    part('type').value = kept[3];
                 } else if (kept) {
                     part('prefix').value = kept[1];
                     part('type').value = kept[3];
@@ -160,8 +167,9 @@
                     const type = part('type').value;
                     if (sites) {
                         const site = chosenSite();
-                        part('sequence').value = site ? site.next : '';
-                        field.value = site && type ? [site.state, site.code, site.next, type].join('-') : '';
+                        const next = site && type ? site.next[type] || '001' : '';
+                        part('sequence').value = next;
+                        field.value = next && [site.state, site.code, type, next].join('-');
                         builder.dispatchEvent(new CustomEvent('tag-site', {bubbles: true, detail: site || null}));
                     } else {
                         syncSuffix();

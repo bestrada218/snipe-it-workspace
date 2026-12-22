@@ -2,18 +2,18 @@
 
 Cómo se forma cada placa, cómo se arma al crear un elemento y cómo se administran sus códigos.
 
-## Placas por ubicación: XX-LL-KKK-PP
+## Placas por ubicación: XX-LL-PP-KKK
 
-Cada ubicación tiene su propio consecutivo, así que varias personas pueden registrar elementos al mismo tiempo:
+Cada tipo tiene su propio consecutivo en cada ubicación, así que varias personas pueden registrar elementos al mismo tiempo:
 
 | Parte | Qué es | Ejemplo |
 | --- | --- | --- |
 | **XX** | Estado, con dos letras. | CA |
 | **LL** | Ubicación dentro de ese estado, solo con letras. | NC |
-| **KKK** | Número del elemento en esa ubicación. | 001 |
 | **PP** | Tipo de elemento. | LP (portátil), AP (access point) |
+| **KKK** | Número del elemento entre los de su tipo en esa ubicación. | 001 |
 
-`CA-NC-001-LP` y `CA-SJ-001-AP` pueden existir a la vez porque la ubicación es distinta. Dentro de una misma ubicación un número nunca se repite, sin importar el módulo o el tipo.
+`CA-NC-LP-001` es el portátil 001 de la ubicación NC. `CA-NC-AP-001` (access point 001 de la misma ubicación) y `CA-SJ-LP-001` (portátil 001 de otra ubicación) pueden existir a la vez. La placa completa nunca se repite, sin importar el módulo.
 
 - Al crear un elemento, elige el **estado**, la **ubicación** y el **tipo**. El número se llena solo.
 - Si dos personas guardan el mismo número a la vez, quien guarda segundo recibe el siguiente y ve un aviso.
@@ -70,14 +70,14 @@ Se administran en **Configuraciones → Placas de activos → Estados y ubicacio
 - **Cambiar un código**: se actualizan todas las placas que lo usan. Vuelve a imprimir esas etiquetas.
 - **Desactivar** un código hace que deje de ofrecerse. Un código que usan algunas placas no se puede quitar.
 
-Después elige **XX-LL-KKK-PP** como formato para los elementos nuevos en **Configuraciones → Placas de activos** ([abrir](route:settings.asset_tags.index)). Las placas existentes no cambian, pero la elección es definitiva: después ningún elemento puede recibir una placa en el formato anterior.
+Después elige **XX-LL-PP-KKK** como formato para los elementos nuevos en **Configuraciones → Placas de activos** ([abrir](route:settings.asset_tags.index)). Las placas existentes no cambian, pero la elección es definitiva: después ningún elemento puede recibir una placa en el formato anterior.
 
 ## Actualizar las placas existentes
 
 **Configuraciones → Placas de activos → Pasar a placas por ubicación** ([abrir](route:settings.asset_tag_migration.index)) actualiza todas las placas a la vez:
 
 1. Revisa el código sugerido para cada grupo de elementos.
-2. Conserva los números actuales o empieza de nuevo en 001 en cada ubicación.
+2. Conserva los números actuales o empieza de nuevo en 001 con cada tipo en cada ubicación.
 3. Revisa la lista de placas actuales y nuevas.
 4. Confirma que el cambio es definitivo. Antes se hace una copia de seguridad, y si falla no cambia nada.
 5. Imprime las etiquetas nuevas desde la misma página.

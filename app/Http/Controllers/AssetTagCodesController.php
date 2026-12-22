@@ -21,7 +21,7 @@ class AssetTagCodesController extends Controller
     {
         return view('settings.asset_tag_codes', [
             'states' => AssetTagState::withCount('sites')->orderBy('name')->get(),
-            'sites' => AssetTagSite::with(['state', 'location'])->get()->sortBy(fn (AssetTagSite $site) => $site->scope())->values(),
+            'sites' => AssetTagSite::with(['state', 'location'])->get()->sortBy(fn (AssetTagSite $site) => $site->prefix())->values(),
             'usage' => AssetTagCodes::usage(),
             'locations' => Location::orderBy('name')->pluck('name')->unique()->values(),
         ]);
