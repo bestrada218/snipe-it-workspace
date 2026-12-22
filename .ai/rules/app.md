@@ -5,10 +5,5 @@ paths:
 
 # App
 
-## Translations
-
-UI strings are translation keys in `resources/lang/en-US/general.php` and its sibling files. Always add a new key rather
-than hard-coding English in a view.
-
-## Use trans(), never __()
-Translate with `trans('admin/hardware/message.some_key')` using short dotted keys from `resources/lang/<locale>/`. Never use `__()` — it appears nowhere in this codebase. Add a new key rather than hard-coding English.
+## Translate with trans(), in both languages
+Interface strings are short dotted keys, such as `trans('admin/hardware/message.some_key')`, in `resources/lang/<locale>/`. Add each new key to `en-US` and `es-CO`: a key missing in Spanish shows up in English. The codebase does not use `__()`.

@@ -9,6 +9,10 @@ paths:
 
 Feature tests hit the database. The test environment uses `array` drivers for cache, session, and mail.
 
+## Build models with factories
+
+Check the factory for an existing state before setting attributes by hand. Random factory dates and names must be valid in every combination: a rare invalid one fails CI at random.
+
 ## Database refresh comes from the base TestCase
 `Tests\TestCase` already applies `LazilyRefreshDatabase` and seeds settings via `InitializesSettings`. Do not add `RefreshDatabase`, `DatabaseTransactions`, or `DatabaseMigrations` to an individual test.
 

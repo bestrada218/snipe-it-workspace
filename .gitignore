@@ -83,7 +83,9 @@ storage/ldap_client_tls.key
 /.mcp.json
 /.agents
 /.amp
-/.claude
+/.claude/*
+!/.claude/rules
+!/.claude/settings.json
 /.codex
 /.cursor
 /.factory

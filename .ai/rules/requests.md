@@ -13,4 +13,4 @@ Extend `App\Http\Requests\Request` and declare rules in the `protected $rules` p
 ## Always call parent::prepareForValidation()
 `ImageUploadRequest` inherits `prepareForValidation()` from the `ConvertsBase64ToFiles` trait, which turns base64 payloads into `UploadedFile` instances before rules run.
 
-If a child request overrides `prepareForValidation()`, it MUST call `parent::prepareForValidation()` — usually first. Forgetting it silently breaks base64 image uploads with no validation error to point at. This has bitten us before.
+If a child request overrides `prepareForValidation()`, call `parent::prepareForValidation()` in it, usually first. Without that call, base64 image uploads break with no validation error to point at.

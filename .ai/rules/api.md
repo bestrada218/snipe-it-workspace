@@ -5,12 +5,15 @@ paths:
 
 # Api
 
+## Shape models with a transformer
+Do not return raw model attributes: they skip the permission checks and formatting the interface relies on. Use the class in `app/Http/Transformers/`, e.g. `(new AssetsTransformer)->transformAssets($assets, $total)`, where `$total` is the count before paging.
+
 ## Wrap API responses in the standard envelope
 Every API response goes through the shared envelope:
 
 `return response()->json(Helper::formatStandardApiResponse('success', $payload, trans('...')));`
 
-Use `'error'` with a `null` payload for failures, and a translation key for the message. There are no Eloquent API Resources in this project.
+Use `'error'` with a `null` payload for failures, and a translation key for the message. The project has no Eloquent API Resources.
 
 ## Page API lists with offset and limit
 API list endpoints (`index()`) page with `offset`/`limit` request params, resolved through the container as `app('api_offset_value')` and `app('api_limit_value')`, then applied with `->skip($offset)->take($limit)->get()`.
@@ -35,4 +38,13 @@ $companies = $companies->orderBy('name', 'ASC')->get();
 // ...sorting/formatting...
 
 return (new SelectlistTransformer)->transformSelectlist(Helper::paginateCollection($sorted));
+```
+
+## Company filter in selectlist()
+With full multiple company support on, `selectlist()` endpoints narrow the results to the `companyId` parameter, which `snipeit.js` sends from the `data-company-id` attribute of the select:
+
+```php
+if ((Setting::getSettings()->full_multiple_companies_support == '1') && ($request->filled('companyId'))) {
+    $query->where('table.company_id', $request->input('companyId'));
+}
 ```
