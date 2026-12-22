@@ -4698,6 +4698,7 @@
             'quantity' => trans('general.quantity'),
             'purchase_date' => trans('general.purchase_date'),
             'order_number' => trans('general.order_number'),
+            'operating_system' => trans('asset-tag-migration.operating_system'),
             'first_name' => trans('general.first_name'),
             'last_name' => trans('general.last_name'),
             'email' => trans('general.email'),
@@ -4747,6 +4748,10 @@
         };
 
         for (const [field, change] of Object.entries(value || {})) {
+            // An internal mark: the new model and status already tell the change.
+            if (field === 'details_pending') {
+                continue;
+            }
             if (!change || typeof change !== 'object' || (!Object.hasOwn(change, 'old') && !Object.hasOwn(change, 'new'))) {
                 continue;
             }

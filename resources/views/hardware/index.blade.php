@@ -10,7 +10,9 @@
       $requestPastEol = request()->boolean('past_eol');
   @endphp
 
-  @if ($inventoryView)
+  @if ($filters['pending_details'])
+    {{ trans('asset-batch.pending_title') }}
+  @elseif ($inventoryView)
     {{ \App\Models\Setting::inventoryLocationModuleLabel($inventoryView) }}
   @else
 
@@ -52,6 +54,9 @@
 @section('header_right')
     @can('create', \App\Models\Asset::class)
         <div class="page-actions">
+            @can('checkout', \App\Models\Asset::class)
+                <a class="btn btn-default" href="{{ route('hardware.batch.create') }}">{{ trans('asset-batch.title') }}</a>
+            @endcan
             @if (! $inventoryView)
                 <a class="btn btn-primary" href="{{ route('hardware.create') }}"><x-icon type="plus" /> {{ trans('general.new_asset') }}</a>
             @elseif (Gate::allows('checkout', \App\Models\Asset::class))
@@ -93,6 +98,7 @@
                     'status_id' => is_scalar($requestStatusTypeId) ? $requestStatusTypeId : null,
                     'past_eol' => $requestPastEol ? 1 : null,
                     'inventory_view' => $inventoryViewKey,
+                    'pending_details' => $filters['pending_details'] ? 1 : null,
                     'exclude_fixed' => $filters['can_include_fixed'] && ! $filters['include_fixed'] ? 1 : null,
                     'states' => $filters['states'] ?: null,
                     'locations' => $filters['locations'] ?: null,

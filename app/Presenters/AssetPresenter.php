@@ -542,7 +542,7 @@ class AssetPresenter extends Presenter
             'switchable' => false,
             'title' => trans('general.checkin').'/'.trans('general.checkout'),
             'visible' => true,
-            'formatter' => 'hardwareInOutFormatter',
+            'formatter' => 'assetMainActionFormatter',
             'printIgnore' => true,
             'class' => 'hidden-print',
         ];

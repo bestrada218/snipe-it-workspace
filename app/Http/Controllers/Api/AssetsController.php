@@ -251,6 +251,10 @@ class AssetsController extends Controller
             $assets->outsideInventoryLocationModules();
         }
 
+        if ($request->boolean('pending_details')) {
+            $assets->where('assets.details_pending', true);
+        }
+
         if ($request->filled('states')) {
             $assets->inStates(array_filter((array) $request->input('states'), 'is_scalar'));
         }

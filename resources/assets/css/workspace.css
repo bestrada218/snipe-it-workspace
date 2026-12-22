@@ -3923,3 +3923,37 @@ body.workspace-ui,
 .workspace-ui #section-assignment:has(#assignto_selector[style*="none"]) .assignment-hint {
     display: block;
 }
+
+/* Add in bulk: a place and rows of quantity + type. */
+.workspace-ui .batch-box {
+    max-width: 820px;
+}
+
+.workspace-ui .batch-place {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 14px;
+}
+
+.workspace-ui .batch-row {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 12px;
+}
+
+.workspace-ui .batch-row [data-remove-batch-row] {
+    height: 34px;
+}
+
+.workspace-ui .batch-summary {
+    margin: 20px 0;
+    padding: 14px 16px;
+    border-radius: var(--workspace-radius-sm);
+    background: var(--workspace-navigation);
+}
+
+.workspace-ui .batch-summary .help-block {
+    margin: 4px 0 0;
+}

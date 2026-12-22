@@ -66,6 +66,7 @@ class SidebarComposer
 
         return [
             'total_assets' => Asset::AssetsForShow()->outsideInventoryLocationModules()->count(),
+            'total_pending_details' => Asset::where('details_pending', true)->count(),
             'total_due_for_audit' => $due_for_audit,
             'total_overdue_for_audit' => $overdue_for_audit,
             'total_due_for_checkin' => $due_for_checkin,

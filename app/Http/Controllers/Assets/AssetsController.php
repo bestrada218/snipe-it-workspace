@@ -79,7 +79,9 @@ class AssetsController extends Controller
         $inventoryView = $inventoryViewKey === null ? null : Setting::inventoryLocationModule($request->input('inventory_view'));
 
         $filters = $this->listFilters($request, $inventoryView !== null);
-        $statusFilters = $inventoryView === null ? $this->statusFilters($request, $filters) : [];
+        $statusFilters = $inventoryView === null && ! $filters['pending_details']
+            ? $this->statusFilters($request, $filters)
+            : $this->fixedAssetTabs($inventoryViewKey, $filters);
 
         return view('hardware/index', compact('company', 'inventoryViewKey', 'inventoryView', 'statusFilters', 'filters'));
     }
@@ -88,7 +90,7 @@ class AssetsController extends Controller
      * What the Filters panel has chosen. Fixed assets have their own page, so
      * the general list leaves them out unless someone asks to include them.
      *
-     * @return array{states: list<string>, locations: list<int>, past_eol: bool, include_fixed: bool, can_include_fixed: bool}
+     * @return array{states: list<string>, locations: list<int>, past_eol: bool, pending_details: bool, include_fixed: bool, can_include_fixed: bool}
      */
     private function listFilters(Request $request, bool $isInventoryView): array
     {
@@ -99,9 +101,43 @@ class AssetsController extends Controller
             'states' => array_map('strval', $list('states')),
             'locations' => array_map('intval', $list('locations')),
             'past_eol' => $request->boolean('past_eol'),
+            'pending_details' => $request->boolean('pending_details'),
             'include_fixed' => $request->boolean('include_fixed'),
-            'can_include_fixed' => ! $isInventoryView && $hasFixedPage,
+            'can_include_fixed' => ! $isInventoryView && $hasFixedPage && ! $request->boolean('pending_details'),
         ];
+    }
+
+    /**
+     * Fixed assets have two tabs: all of them, and the ones added in bulk that
+     * still lack their details.
+     *
+     * @param  array{states: list<string>, locations: list<int>, past_eol: bool, pending_details: bool, include_fixed: bool, can_include_fixed: bool}  $filters
+     * @return list<array{label: string, url: string, count: ?int, active: bool}>
+     */
+    private function fixedAssetTabs(?string $inventoryViewKey, array $filters): array
+    {
+        $enabled = array_filter(Setting::inventoryLocationModules(), fn (array $module) => $module['enabled'] ?? true);
+        $key = $inventoryViewKey ?? array_key_first($enabled);
+        $keep = array_filter(['locations' => $filters['locations']]);
+        $count = fn ($query): int => $query->when($filters['locations'] !== [], fn ($assets) => $assets->atLocations($filters['locations']))->count();
+        $tabs = [];
+
+        if ($key !== null) {
+            $module = $enabled[$key];
+            $tabs[] = [
+                'label' => trans('asset-batch.all_fixed'),
+                'url' => route('hardware.index', ['inventory_view' => $key] + $keep),
+                'count' => $count(Asset::query()->inInventoryLocationModule($module['location_id'] ?? null, $module['category_ids'] ?? [])),
+                'active' => ! $filters['pending_details'],
+            ];
+        }
+
+        return [...$tabs, [
+            'label' => trans('asset-batch.pending_title'),
+            'url' => route('hardware.index', ['pending_details' => 1] + $keep),
+            'count' => $count(Asset::where('assets.details_pending', true)),
+            'active' => $filters['pending_details'],
+        ]];
     }
 
     /**
@@ -109,7 +145,7 @@ class AssetsController extends Controller
      * menu, where their counts ran on every page). Statuses without assets are
      * left out, except the chosen one.
      *
-     * @param  array{states: list<string>, locations: list<int>, past_eol: bool, include_fixed: bool, can_include_fixed: bool}  $filters
+     * @param  array{states: list<string>, locations: list<int>, past_eol: bool, pending_details: bool, include_fixed: bool, can_include_fixed: bool}  $filters
      * @return list<array{label: string, url: string, count: ?int, active: bool}>
      */
     private function statusFilters(Request $request, array $filters): array
@@ -338,7 +374,6 @@ class AssetsController extends Controller
                 $asset->company_id = $companyId;
                 $asset->model_id = $request->input('model_id');
                 $asset->order_number = $request->input('order_number');
-                $asset->operating_system = $request->input('operating_system', $asset->operating_system);
                 $asset->operating_system = $request->input('operating_system');
                 $asset->notes = $request->input('notes');
                 $asset->created_by = auth()->id();
@@ -704,8 +739,12 @@ class AssetsController extends Controller
 
         $asset->name = $request->input('name');
         $asset->company_id = Company::getIdForCurrentUser($request->input('company_id'));
-        $asset->model_id = $request->input('model_id');
+        // An item added in bulk may be saved before its model is known.
+        if ($request->filled('model_id') || ! $asset->details_pending) {
+            $asset->model_id = $request->input('model_id');
+        }
         $asset->order_number = $request->input('order_number');
+        $asset->operating_system = $request->input('operating_system', $asset->operating_system);
 
         $asset_tags = $request->input('asset_tags');
         $asset->asset_tag = $request->input('asset_tags');
@@ -721,7 +760,7 @@ class AssetsController extends Controller
         // Update custom fields in the database.
         // FIXME: No idea why this is returning a Builder error on db_column_name.
         // Need to investigate and fix. Using static method for now.
-        $model = AssetModel::find($request->input('model_id'));
+        $model = AssetModel::find($asset->model_id);
         $asset->custom_fill($request, only_present: false);
         session()->put([
             'redirect_option' => $request->input('redirect_option'),

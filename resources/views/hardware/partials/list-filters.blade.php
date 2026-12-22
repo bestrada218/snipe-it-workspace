@@ -3,7 +3,7 @@
 @php
     $statusLabels = \App\Models\Statuslabel::orderBy('name')->get(['id', 'name', 'deployable', 'pending', 'archived']);
     $chosenLocations = $filters['locations'] === [] ? collect() : \App\Models\Location::whereIn('id', $filters['locations'])->orderBy('name')->get(['id', 'name']);
-    $keep = array_filter(request()->only(['status_type', 'status_id', 'company_id', 'order_number', 'inventory_view']), 'is_scalar');
+    $keep = array_filter(request()->only(['status_type', 'status_id', 'company_id', 'order_number', 'inventory_view', 'pending_details']), 'is_scalar');
     $current = array_filter([
         'states' => $filters['states'],
         'locations' => $filters['locations'],

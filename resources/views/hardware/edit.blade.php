@@ -20,6 +20,10 @@
             <x-slot:header>{{ $item->id ? collect([$item->asset_tag, $item->name])->filter()->implode(' · ') : trans('general.asset_information') }}</x-slot:header>
 
 
+  @if ($item->details_pending)
+      <p class="callout callout-info">{{ trans('asset-batch.complete_notice') }}</p>
+  @endif
+
   <!-- Asset Tag -->
     <div class="form-group {{ ($errors->has('asset_tag') || $errors->has('asset_tags.1')) ? ' has-error' : '' }}">
       <label for="asset_tag" class="col-md-3 control-label">{{ trans('admin/hardware/form.tag') }}</label>
@@ -92,7 +96,13 @@
         />
     @endif
 
-    @include ('partials.forms.edit.model-select', ['translated_name' => trans('admin/hardware/form.model'), 'fieldname' => 'model_id', 'field_req' => true])
+    @if ($item->details_pending)
+        {{-- Added in bulk: its placeholder model is not offered as a real one. --}}
+        @include ('partials.forms.edit.model-select', ['translated_name' => trans('admin/hardware/form.model'), 'fieldname' => 'model_id', 'item' => null])
+        <div class="col-md-7 col-md-offset-3"><p class="help-block">{{ trans('asset-batch.choose_model_later') }}</p></div>
+    @else
+        @include ('partials.forms.edit.model-select', ['translated_name' => trans('admin/hardware/form.model'), 'fieldname' => 'model_id', 'field_req' => true])
+    @endif
 
 
     {{-- Only computers have one: it follows the type chosen in the tag builder. --}}

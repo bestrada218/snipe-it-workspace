@@ -49,6 +49,14 @@
             + (details ? '<div class="cell-sub">' + details + '</div>' : '') + '</div>';
     }
 
+    // Assign or return, unless the item was added in bulk and lacks its details.
+    function assetMainActionFormatter(value, row) {
+        if (row.details_pending && row.available_actions && row.available_actions.update === true) {
+            return '<a class="btn btn-sm btn-default" href="' + assetUrl(row) + '/edit">' + @json(trans('asset-batch.complete')) + '</a>';
+        }
+        return hardwareInOutFormatter(value, row);
+    }
+
     // Who or where it is, with a link to everything that person or location has.
     function assetHolderFormatter(value, row) {
         const place = row && (row.location || row.rtd_location);

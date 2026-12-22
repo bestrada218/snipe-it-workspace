@@ -57,10 +57,10 @@ class AssetQueryBuilder extends Builder
             // Assets kept in a storage location are stored, not installed.
             ->whereNotIn('assets.assigned_to', Location::where('is_storage', true)->pluck('id')->whenEmpty(fn ($ids) => $ids->push(0)))
             // Pluck then whereIn, as pending() does: no correlated EXISTS per row.
-            ->when($categoryIds !== [], fn (self $query) => $query->whereIn(
-                'assets.model_id',
-                AssetModel::whereIn('category_id', $categoryIds)->pluck('id')->whenEmpty(fn ($ids) => $ids->push(0))
-            ));
+            // Items to complete have no real category yet, but they are installed.
+            ->when($categoryIds !== [], fn (self $query) => $query->where(fn (self $query) => $query
+                ->whereIn('assets.model_id', AssetModel::whereIn('category_id', $categoryIds)->pluck('id')->whenEmpty(fn ($ids) => $ids->push(0)))
+                ->orWhere('assets.details_pending', true)));
     }
 
     /**

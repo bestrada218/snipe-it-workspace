@@ -405,14 +405,14 @@
                         @endcan
                         <x-nav.group :label="trans('navigation.inventory')">
                         @canBrowse('index', \App\Models\Asset::class)
-                            <li class="treeview{{ (request()->is('hardware*') || request()->is('statuslabels/*')) && ! request()->query('inventory_view') && ! request()->routeIs('hardware.replacement-alerts', 'assets.audit.due', 'assets.checkins.due') ? ' active' : '' }}">
+                            <li class="treeview{{ (request()->is('hardware*') || request()->is('statuslabels/*')) && ! request()->query('inventory_view') && ! request()->boolean('pending_details') && ! request()->routeIs('hardware.replacement-alerts', 'assets.audit.due', 'assets.checkins.due') ? ' active' : '' }}">
                                 <a href="#">
                                     <x-icon type="assets" class="fa-fw" />
                                     <span>{{ \App\Models\Setting::inventoryModuleLabel('assets') }}</span>
                                     <x-icon type="angle-left" class="pull-right fa-fw"/>
                                 </a>
                                 <ul class="treeview-menu">
-                                    <li @class(['active' => request()->routeIs('hardware.index') && ! request()->query('inventory_view')])>
+                                    <li @class(['active' => request()->routeIs('hardware.index') && ! request()->query('inventory_view') && ! request()->boolean('pending_details')])>
                                         <a href="{{ route('hardware.index') }}">
                                             {{ trans('navigation.all_assets') }}
                                             <x-nav.count :value="$total_assets ?? null" />
@@ -446,6 +446,15 @@
                                     </a>
                                 </li>
                             @endforeach
+                            @if (($total_pending_details ?? 0) > 0 || request()->boolean('pending_details'))
+                                <li @class(['active' => request()->routeIs('hardware.index') && request()->boolean('pending_details')])>
+                                    <a href="{{ route('hardware.index', ['pending_details' => 1]) }}">
+                                        <x-icon type="edit" class="fa-fw" />
+                                        <span>{{ trans('asset-batch.pending_title') }}</span>
+                                        <x-nav.count :value="($total_pending_details ?? 0) ?: null" tone="warn" />
+                                    </a>
+                                </li>
+                            @endif
                         @endcanBrowse
                         @canBrowse('view', \App\Models\License::class)
                             <li{!! (request()->is('licenses*') ? ' class="active" aria-current="page"' : '') !!}>

@@ -5,6 +5,7 @@ use App\Http\Controllers\Assets\AssetCheckoutController;
 use App\Http\Controllers\Assets\AssetReplacementController;
 use App\Http\Controllers\Assets\AssetsController;
 use App\Http\Controllers\Assets\BulkAssetsController;
+use App\Http\Controllers\Assets\FixedAssetBatchController;
 use App\Http\Controllers\BulkMaintenancesController;
 use App\Http\Controllers\MaintenancesController;
 use App\Models\Asset;
@@ -33,6 +34,14 @@ Route::group(
             ->name('hardware.replacement-alerts')
             ->breadcrumbs(fn (Trail $trail) => $trail->parent('home', route('home'))
                 ->push(trans('asset-replacement.alerts'), route('hardware.replacement-alerts')));
+
+        Route::get('batch', [FixedAssetBatchController::class, 'create'])
+            ->name('hardware.batch.create')
+            ->breadcrumbs(fn (Trail $trail) => $trail->parent('hardware.index')
+                ->push(trans('asset-batch.title'), route('hardware.batch.create')));
+
+        Route::post('batch', [FixedAssetBatchController::class, 'store'])
+            ->name('hardware.batch.store');
 
         Route::get('bulkaudit', [AssetsController::class, 'quickScan'])
             ->name('assets.bulkaudit')

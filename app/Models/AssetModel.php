@@ -28,6 +28,7 @@ use Watson\Validating\ValidatingTrait;
  * attributes that are common among the same type of asset.
  *
  * @version v1.0
+ *
  * @mixin IdeHelperAssetModel
  */
 class AssetModel extends SnipeModel implements Importable
@@ -99,6 +100,7 @@ class AssetModel extends SnipeModel implements Importable
     protected $casts = [
         'mfg_release_date' => 'date',
         'mfg_discontinued_date' => 'date',
+        'is_placeholder' => 'boolean',
     ];
 
     use Searchable;

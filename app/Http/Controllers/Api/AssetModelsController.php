@@ -372,7 +372,7 @@ class AssetModelsController extends Controller
             'models.model_number',
             'models.manufacturer_id',
             'models.category_id',
-        ])->with('manufacturer', 'category');
+        ])->where('models.is_placeholder', false)->with('manufacturer', 'category');
 
         $settings = Setting::getSettings();
 

@@ -27,6 +27,7 @@ use App\Models\Traits\Searchable;
 use App\Presenters\AssetPresenter;
 use App\Presenters\Presentable;
 use App\Services\DamageReports;
+use App\Services\FixedAssetBatch;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -151,6 +152,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     protected $casts = [
         'purchase_date' => 'date',
         'eol_explicit' => 'boolean',
+        'details_pending' => 'boolean',
         'last_checkout' => 'datetime',
         'last_checkin' => 'datetime',
         'expected_checkin' => 'datetime',
@@ -642,6 +644,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
                 $asset->warehouse_location_id = null;
             }
         });
+        static::saving(fn (Asset $asset) => FixedAssetBatch::settle($asset));
         static::saving(fn (Asset $asset) => DamageReports::require($asset));
         static::saved(fn (Asset $asset) => DamageReports::record($asset));
 
