@@ -5821,16 +5821,16 @@
         },
         {
             "name": "paragonie/sodium_compat",
-            "version": "v1.24.2",
+            "version": "v1.25.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/paragonie/sodium_compat.git",
-                "reference": "4524c98a826776c9a32d6ce06932563cb10f3995"
+                "reference": "9e282efc83af8a37ac538c6a711692fadae18fc5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/paragonie/sodium_compat/zipball/4524c98a826776c9a32d6ce06932563cb10f3995",
-                "reference": "4524c98a826776c9a32d6ce06932563cb10f3995",
+                "url": "https://api.github.com/repos/paragonie/sodium_compat/zipball/9e282efc83af8a37ac538c6a711692fadae18fc5",
+                "reference": "9e282efc83af8a37ac538c6a711692fadae18fc5",
                 "shasum": ""
             },
             "require": {
@@ -5901,9 +5901,9 @@
             ],
             "support": {
                 "issues": "https://github.com/paragonie/sodium_compat/issues",
-                "source": "https://github.com/paragonie/sodium_compat/tree/v1.24.2"
+                "source": "https://github.com/paragonie/sodium_compat/tree/v1.25.6"
             },
-            "time": "2026-08-18T23:44:07+00:00"
+            "time": "2026-12-18T14:45:29+00:00"
         },
         {
             "name": "php-http/discovery",

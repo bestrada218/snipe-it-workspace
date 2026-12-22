@@ -4,7 +4,7 @@
 
 Basada en **Snipe-IT v8.8.6**.
 
-- Actualizamos phpseclib a 3.0.60 y jmespath a 2.9.4 para corregir problemas de seguridad en la verificación de certificados, el cifrado y los archivos temporales.
+- Actualizamos phpseclib a 3.0.60, jmespath a 2.9.4, sodium_compat a 1.25.6 y PapaParse a 5.7.2 para corregir problemas de seguridad en la verificación de certificados, el cifrado, los archivos temporales y la lectura de CSV.
 - Corregimos el número de la placa que no avanzaba cuando dos personas armaban la misma: el segundo elemento toma ahora el siguiente número libre en vez de ser rechazado.
 - Al agregar varios elementos a la vez, sus placas siguen a la primera, también en las filas agregadas antes de armarla y al quitar una fila intermedia.
 

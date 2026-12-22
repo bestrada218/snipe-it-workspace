@@ -35,7 +35,7 @@ publication status come from this file.
 
 Based on **Snipe-IT v8.8.6**.
 
-- Updated phpseclib to 3.0.60 and jmespath to 2.9.4 to address security issues in certificate checks, encryption and temporary files.
+- Updated phpseclib to 3.0.60, jmespath to 2.9.4, sodium_compat to 1.25.6 and PapaParse to 5.7.2 to address security issues in certificate checks, encryption, temporary files and CSV reading.
 - Fixed the asset tag number not advancing when two people built the same tag: the second item now takes the next free number instead of being rejected.
 - When several items are added at once, their tags follow the first one, including rows added before it was built and after removing a row in between.
 
