@@ -11,6 +11,7 @@ use App\Models\Category;
 use App\Models\Consumable;
 use App\Models\License;
 use App\Models\LicenseSeat;
+use App\Models\LocationGroupScope;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -34,7 +35,7 @@ final class DuplicateAssignments
 
     public static function approvers(): Collection
     {
-        return User::whereKey(Setting::getSettings()?->duplicate_assignment_approvers ?? [])
+        return User::withoutGlobalScope(LocationGroupScope::class)->whereKey(Setting::getSettings()?->duplicate_assignment_approvers ?? [])
             ->orderBy('first_name')->orderBy('last_name')->get();
     }
 

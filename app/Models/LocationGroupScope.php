@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
@@ -12,6 +13,24 @@ use Illuminate\Validation\ValidationException;
 final class LocationGroupScope implements Scope
 {
     private const LOCATION_MODELS = [Asset::class, User::class, Accessory::class, Consumable::class, Component::class];
+
+    private static int $unrestricted = 0;
+
+    /**
+     * Runs a workflow step the person may already perform but whose result lies
+     * outside their locations, such as the arrival at the partner warehouse.
+     * Callers check access to the record first.
+     */
+    public static function unrestricted(Closure $work): mixed
+    {
+        self::$unrestricted++;
+
+        try {
+            return $work();
+        } finally {
+            self::$unrestricted--;
+        }
+    }
 
     public static function currentUser(): ?User
     {
@@ -26,7 +45,7 @@ final class LocationGroupScope implements Scope
      */
     public static function allowedIds(?User $actor): ?array
     {
-        if (! $actor?->exists || $actor->isSuperUser()) {
+        if (self::$unrestricted > 0 || ! $actor?->exists || $actor->isSuperUser()) {
             return null;
         }
 

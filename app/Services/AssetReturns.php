@@ -11,6 +11,7 @@ use App\Models\AssetReturn;
 use App\Models\AssetReturnItem;
 use App\Models\LicenseSeat;
 use App\Models\Location;
+use App\Models\LocationGroupScope;
 use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Models\User;
@@ -277,7 +278,7 @@ final class AssetReturns
      */
     public static function markShippingStep(AssetReturn $return, User $actor, ?string $step = null, ?Carbon $date = null): void
     {
-        DB::transaction(function () use ($return, $actor, $step, $date) {
+        LocationGroupScope::unrestricted(fn () => DB::transaction(function () use ($return, $actor, $step, $date) {
             $return = AssetReturn::whereKey($return->id)->lockForUpdate()->firstOrFail();
             $step ??= $return->nextShippingStep();
             if (! $return->isOpen() || ! $return->hasPartnerItems() || ! in_array($step, AssetReturn::SHIPPING_STEPS, true) || $return->{$step} !== null) {
@@ -303,7 +304,7 @@ final class AssetReturns
             }
 
             self::completeIfDone($return->fresh('items'));
-        });
+        }));
     }
 
     /** Kept for callers that only move to the next step today. */
@@ -318,13 +319,16 @@ final class AssetReturns
      */
     public static function undoShippingStep(AssetReturn $return): void
     {
-        $step = $return->lastShippingStep();
-        if (! $return->isOpen() || $step === null || $step === 'warehouse_arrived_at') {
-            throw ValidationException::withMessages(['step' => trans('asset-returns.cannot_undo')]);
-        }
+        DB::transaction(function () use ($return): void {
+            $current = AssetReturn::whereKey($return->id)->lockForUpdate()->firstOrFail();
+            $step = $current->lastShippingStep();
+            if (! $current->isOpen() || $step === null || $step === 'warehouse_arrived_at') {
+                throw ValidationException::withMessages(['step' => trans('asset-returns.cannot_undo')]);
+            }
 
-        $return->{$step} = null;
-        $return->save();
+            $current->{$step} = null;
+            $current->save();
+        });
     }
 
     /**
@@ -333,7 +337,7 @@ final class AssetReturns
      */
     public static function markPartnerStep(AssetReturnItem $item, ?string $step = null, ?Carbon $date = null): void
     {
-        DB::transaction(function () use ($item, $step, $date): void {
+        LocationGroupScope::unrestricted(fn () => DB::transaction(function () use ($item, $step, $date): void {
             $return = AssetReturn::whereKey($item->asset_return_id)->lockForUpdate()->firstOrFail();
             $item = AssetReturnItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
             $item->setRelation('assetReturn', $return);
@@ -356,7 +360,7 @@ final class AssetReturns
             }
             $item->save();
             self::completeIfDone($return->fresh('items'));
-        });
+        }));
     }
 
     public static function advancePartnerStep(AssetReturnItem $item): void
@@ -367,7 +371,7 @@ final class AssetReturns
     /** Undo the last partner step of an item; a completed return opens again. */
     public static function undoPartnerStep(AssetReturnItem $item): void
     {
-        DB::transaction(function () use ($item): void {
+        LocationGroupScope::unrestricted(fn () => DB::transaction(function () use ($item): void {
             $return = AssetReturn::whereKey($item->asset_return_id)->lockForUpdate()->firstOrFail();
             $item = AssetReturnItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
             $item->setRelation('assetReturn', $return);
@@ -385,7 +389,7 @@ final class AssetReturns
                 $return->completed_at = null;
                 $return->save();
             }
-        });
+        }));
     }
 
     private static function workflowStatusId(string $key): int
@@ -483,19 +487,27 @@ final class AssetReturns
     /** Check the item in from the person: back in stock at the receiving warehouse. */
     public static function store(AssetReturnItem $item, User $actor, ?Carbon $date = null): void
     {
-        DB::transaction(function () use ($item, $actor, $date) {
+        LocationGroupScope::unrestricted(fn () => DB::transaction(function () use ($item, $actor, $date) {
+            // The return first: two items stored at once must see each other,
+            // or neither marks the return as completed.
+            $return = AssetReturn::whereKey($item->asset_return_id)->lockForUpdate()->firstOrFail();
             $item = AssetReturnItem::whereKey($item->id)->lockForUpdate()->firstOrFail();
-            $return = $item->assetReturn;
+            $item->setRelation('assetReturn', $return);
             if (! $return->isOpen() || $item->goesToPartner() || $item->stored_at !== null) {
                 throw ValidationException::withMessages(['step' => trans('asset-returns.step_not_available')]);
             }
 
-            self::checkIn($item, $return, $actor, $item->location, trans('asset-returns.log_stored', ['id' => $return->id]));
+            $warehouse = Location::find($item->location_id);
+            if (! $warehouse) {
+                throw ValidationException::withMessages(['step' => trans('asset-returns.warehouse_gone')]);
+            }
+
+            self::checkIn($item, $return, $actor, $warehouse, trans('asset-returns.log_stored', ['id' => $return->id]));
             $item->stored_at = self::stepDate($date, $return);
             $item->save();
 
             self::completeIfDone($return->fresh('items'));
-        });
+        }));
     }
 
     /** A note on the return is added to the history of every returned item. */
@@ -504,7 +516,8 @@ final class AssetReturns
         DB::transaction(function () use ($return, $note, $actor) {
             $return->notes()->create(['note' => $note, 'created_by' => $actor->id]);
 
-            $return->loadMissing('items.item')->items->each(function (AssetReturnItem $item) use ($return, $note, $actor) {
+            // Two units of one accessory share its history: one entry.
+            $return->loadMissing('items.item')->items->unique(fn (AssetReturnItem $item) => $item->item_type.':'.$item->item_id)->each(function (AssetReturnItem $item) use ($return, $note, $actor) {
                 if (! $item->item) {
                     return;
                 }
@@ -520,12 +533,16 @@ final class AssetReturns
 
     public static function cancel(AssetReturn $return): void
     {
-        if (! $return->canBeCancelled()) {
-            throw ValidationException::withMessages(['return' => trans('asset-returns.cannot_cancel')]);
-        }
+        DB::transaction(function () use ($return): void {
+            // Read again under the lock: the boxes may have just arrived.
+            $current = AssetReturn::whereKey($return->id)->lockForUpdate()->firstOrFail();
+            if (! $current->canBeCancelled()) {
+                throw ValidationException::withMessages(['return' => trans('asset-returns.cannot_cancel')]);
+            }
 
-        $return->cancelled_at = now();
-        $return->save();
+            $current->cancelled_at = now();
+            $current->save();
+        });
     }
 
     private static function completeIfDone(AssetReturn $return): void
@@ -546,7 +563,25 @@ final class AssetReturns
 
         if ($item->item_type === Asset::class) {
             $asset = Asset::whereKey($item->item_id)->lockForUpdate()->first();
-            if (! $asset || (int) $asset->assigned_to !== (int) $person->id || $asset->assigned_type !== User::class) {
+            if (! $asset) {
+                return;
+            }
+            // Checked in or handed to someone else while the return was open:
+            // a free item still goes where the return says, and either way the
+            // history keeps what happened.
+            if ((int) $asset->assigned_to !== (int) $person->id || $asset->assigned_type !== User::class) {
+                if (blank($asset->assigned_to) && $location) {
+                    $asset->location_id = $location->id;
+                    $asset->warehouse_location_id = $location->id;
+                    $asset->save();
+                }
+                $log = new Actionlog;
+                $log->item_id = $asset->id;
+                $log->item_type = Asset::class;
+                $log->note = trans('asset-returns.log_not_held', ['id' => $return->id]);
+                $log->created_by = $actor->id;
+                $log->logaction('note added');
+
                 return;
             }
 
@@ -642,6 +677,11 @@ final class AssetReturns
             'return_owner_id' => ['nullable', 'bail', 'integer', self::accessibleUser(...)],
             'note' => ['nullable', 'string', 'max:5000'],
             'items' => ['required', 'array'],
+            // Every key that is read: validate() drops the ones without a rule.
+            'items.*.include' => ['nullable', 'boolean'],
+            'items.*.destination' => ['nullable', 'string'],
+            'items.*.location_id' => ['nullable', 'integer'],
+            'items.*.previously_with_partner' => ['nullable', 'in:0,1'],
         ];
     }
 }

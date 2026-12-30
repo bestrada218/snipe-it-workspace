@@ -8,6 +8,7 @@ use App\Helpers\Helper;
 use App\Models\Actionlog;
 use App\Models\Asset;
 use App\Models\AssetShipment;
+use App\Models\LocationGroupScope;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,7 +39,8 @@ final class AssetShipments
 
     public static function purchaseApprovers(): Collection
     {
-        return User::whereKey(Setting::getSettings()?->purchase_approvers ?? [])
+        // The approvers chosen in Settings, wherever they are.
+        return User::withoutGlobalScope(LocationGroupScope::class)->whereKey(Setting::getSettings()?->purchase_approvers ?? [])
             ->orderBy('first_name')->orderBy('last_name')->get();
     }
 
@@ -70,7 +72,8 @@ final class AssetShipments
             return DB::transaction(function () use ($asset, $recipient, $actor, $validated, $approver, $file, $path, $key): AssetShipment {
                 $asset = Asset::whereKey($asset->id)->lockForUpdate()->firstOrFail();
                 Gate::forUser($actor)->authorize('checkout', $asset);
-                if (! $asset->availableForCheckout() || ! $asset->canCheckoutTo($recipient)) {
+                // A locking read, so that a shipment saved a moment ago is seen.
+                if ($asset->shipments()->open()->lockForUpdate()->exists() || ! $asset->availableForCheckout() || ! $asset->canCheckoutTo($recipient)) {
                     self::unavailable();
                 }
 

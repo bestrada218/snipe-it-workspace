@@ -79,6 +79,8 @@ return [
     'answer_previously' => 'Say whether each item was with :partner before.',
     'step_not_available' => 'That step is not available now.',
     'log_partner' => 'Returned to :partner warehouse (return #:id)',
+    'log_not_held' => 'Return :id: the item was no longer assigned to the person when it was received.',
+    'warehouse_gone' => 'The warehouse chosen for this item no longer exists. Choose another one.',
     'log_stored' => 'Stored after return #:id',
     'partner_default' => 'partner',
     'settings_title' => 'Returns',

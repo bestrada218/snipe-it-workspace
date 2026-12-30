@@ -79,6 +79,8 @@ return [
     'answer_previously' => 'Indica si cada equipo estaba antes en :partner.',
     'step_not_available' => 'Ese paso no está disponible ahora.',
     'log_partner' => 'Returned to :partner warehouse (return #:id)',
+    'log_not_held' => 'Devolución :id: el elemento ya no estaba asignado a la persona cuando se recibió.',
+    'warehouse_gone' => 'La bodega elegida para este elemento ya no existe. Elige otra.',
     'log_stored' => 'Stored after return #:id',
     'partner_default' => 'proveedor',
     'settings_title' => 'Devoluciones',
