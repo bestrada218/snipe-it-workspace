@@ -34,11 +34,7 @@
 
 @push('js')
 
-<script src="{{ url(mix('js/dist/bootstrap-table.js')) }}"></script>
-<script src="{{ url(mix('js/dist/bootstrap-table-locale-all.min.js')) }}"></script>
-
-<!-- load english again here, even though it's in the all.js file, because if BS table doesn't have the translation, it otherwise defaults to chinese. See https://bootstrap-table.com/docs/api/table-options/#locale -->
-<script src="{{ url(mix('js/dist/bootstrap-table-en-US.min.js')) }}"></script>
+@include('partials.bootstrap-table-scripts')
 
 <script nonce="{{ csrf_token() }}">
     $(function () {
@@ -1087,7 +1083,7 @@
             export_options = data_export_options ? JSON.parse(data_export_options) : {};
             export_options['htmlContent'] = false; // this is already the default; but let's be explicit about it
             // DejaVuSans is registered into jsPDF's VFS via
-            // jspdf-dejavu-fonts.js (bundled into public/js/dist/bootstrap-table.js
+            // jspdf-dejavu-fonts.js (bundled into public/js/dist/table-export-pdf.js
             // right after jspdf.umd.min.js — see webpack.mix.js). Referencing
             // it here is what actually swaps out the default Helvetica fallback
             // and produces readable output for Cyrillic / Greek / Hebrew / etc.
@@ -1110,7 +1106,7 @@
             //    an XSS.
             //
             // XSS defense on export cell data. The tableExport plugin's
-            // E function (see bundled bootstrap-table.js around line 32110)
+            // E function (see tableExport.min.js)
             // pipes our return value through jQuery's .html() setter on a
             // scratch <div> before serializing. If we return raw text that
             // happens to look like HTML (e.g. a column titled

@@ -200,18 +200,34 @@ mix
             './node_modules/bootstrap-table/dist/extensions/print/bootstrap-table-print.min.js',
             './node_modules/bootstrap-table/dist/extensions/custom-view/bootstrap-table-custom-view.js',
             './node_modules/bootstrap-table/dist/extensions/reorder-columns/bootstrap-table-reorder-columns.js',
-            './resources/assets/js/extensions/jquery.base64.js',
+            './node_modules/bootstrap-table/dist/extensions/toolbar/bootstrap-table-toolbar.js',
+            // Last: it wraps the export button of the extension above.
+            './resources/assets/js/extensions/bootstrap-table-export-on-demand.js'
+        ],
+        'public/js/dist/bootstrap-table.js'
+ ).version();
+
+/**
+ * Export libraries, downloaded the first time someone exports a table.
+ * PDF is apart: jsPDF and its fonts are most of the weight.
+ */
+mix
+  .combine(
+        [
             './node_modules/tableexport.jquery.plugin/tableExport.min.js',
+            './resources/assets/js/FileSaver.min.js',
+            './node_modules/xlsx/dist/xlsx.core.min.js'
+        ],
+        'public/js/dist/table-export.js'
+  )
+  .combine(
+        [
             './node_modules/tableexport.jquery.plugin/libs/jsPDF/jspdf.umd.min.js',
             // DejaVuSans (regular + bold) registered into jsPDF's VFS so PDF
             // exports render Cyrillic / Greek / Hebrew / Arabic / etc. Must be
             // included AFTER jspdf.umd.min.js — the loader reaches into
             // window.jspdf.jsPDF.API.events to hook the font registration.
-            './resources/assets/js/jspdf-dejavu-fonts.js',
-            './resources/assets/js/FileSaver.min.js',
-            './node_modules/xlsx/dist/xlsx.core.min.js',
-            './node_modules/bootstrap-table/dist/extensions/sticky-header/bootstrap-table-sticky-header.js',
-            './node_modules/bootstrap-table/dist/extensions/toolbar/bootstrap-table-toolbar.js'
+            './resources/assets/js/jspdf-dejavu-fonts.js'
         ],
-        'public/js/dist/bootstrap-table.js'
- ).version();
+        'public/js/dist/table-export-pdf.js'
+  ).version();

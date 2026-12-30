@@ -1,6 +1,6 @@
 {
-    "/js/dist/all.js": "/js/dist/all.js?id=3219bb5f58b384a0d8d1f35ab14049c1",
-    "/js/dist/all.js.map": "/js/dist/all.js.map?id=7e9454cc00eccd7d0c5cfd5e5db8e56e",
+    "/js/dist/all.js": "/js/dist/all.js?id=f1e4114019bca705b3592b86be9f6c95",
+    "/js/dist/all.js.map": "/js/dist/all.js.map?id=b33a9b5f2b63f3506e0ffd3e0fcbfdc4",
     "/js/dist/snipeit-calendar.js": "/js/dist/snipeit-calendar.js?id=266b953d35d3ba381472eeb49cb15c24",
     "/js/dist/snipeit-calendar.js.map": "/js/dist/snipeit-calendar.js.map?id=198ca51428ae4b79d40b894ffa80360e",
     "/css/build/overrides.css": "/css/build/overrides.css?id=71407ff5e7806f197162b5fe3988dd2b",
@@ -85,5 +85,7 @@
     "/js/dist/bootstrap-table-en-US.min.js": "/js/dist/bootstrap-table-en-US.min.js?id=6d0de12d91548ba2cd80b868838ce5fa",
     "/js/dist/Chart.min.js": "/js/dist/Chart.min.js?id=9b1ae20c4c7048d6e4a1b2e1aee7fb31",
     "/css/dist/bootstrap-table.css": "/css/dist/bootstrap-table.css?id=9def0b5d3b891ac3669b3b7aa7e805ce",
-    "/js/dist/bootstrap-table.js": "/js/dist/bootstrap-table.js?id=edcee1626ae20deced77c180ba1dd60e"
+    "/js/dist/bootstrap-table.js": "/js/dist/bootstrap-table.js?id=6ef11e003a8a427107649e18a64cb886",
+    "/js/dist/table-export.js": "/js/dist/table-export.js?id=6f27ff6dcccfdca8b395c14e21493b37",
+    "/js/dist/table-export-pdf.js": "/js/dist/table-export-pdf.js?id=7a83ce417f22c0c15579c4347a424e63"
 }
