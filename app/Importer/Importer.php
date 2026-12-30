@@ -12,6 +12,7 @@ use ForceUTF8\Encoding;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 use League\Csv\Reader;
 
 abstract class Importer
@@ -297,7 +298,25 @@ abstract class Importer
             return null;
         }
 
-        return $encoding;
+        return self::preferWestern($contents, $encoding);
+    }
+
+    /**
+     * The detector often takes a Western Windows file (Excel in Spanish) for a
+     * Cyrillic one. There, accented letters sit between plain letters; in
+     * Cyrillic text they come in runs.
+     */
+    public static function preferWestern(string $contents, ?string $encoding): ?string
+    {
+        if (! $encoding || mb_check_encoding($contents, 'UTF-8')
+            || ! preg_match('/^(windows-1251|cp1251|koi8-[ru]|iso-8859-5|ibm866|cp866|maccyrillic|x-mac-cyrillic)$/i', $encoding)) {
+            return $encoding;
+        }
+
+        $between = preg_match_all('/(?<=[A-Za-z])[\xC0-\xFF]|[\xC0-\xFF](?=[A-Za-z])/', $contents);
+        $runs = preg_match_all('/[\xC0-\xFF](?=[\xC0-\xFF])/', $contents);
+
+        return $between > $runs ? 'Windows-1252' : $encoding;
     }
 
     /**
@@ -409,13 +428,16 @@ abstract class Importer
                 // Lowercase header values to ensure we're comparing values properly.
                 $row = array_change_key_case($row, CASE_LOWER);
 
+                $rowLabel = $row['asset tag'] ?? $row['item name'] ?? $row['name'] ?? 'Row #'.($importedItemsCount + 1);
+
                 try {
-                    $this->handle($row);
+                    $this->handle($this->prepareRow($row));
                 } catch (\App\Exceptions\ImportRowRejected $e) {
-                    $this->recordErrored();
-                    $this->log('Row rejected: '.$e->getMessage());
-                    $rowLabel = $row['asset tag'] ?? $row['item name'] ?? $row['name'] ?? 'Row #'.($importedItemsCount + 1);
-                    $this->addErrorToBag((object) ['name' => $rowLabel], $e->field, $e->getMessage());
+                    $this->rejectRow($rowLabel, $e->field, $e->getMessage());
+                } catch (ValidationException $e) {
+                    // A rule that only runs while saving, such as a tag that is taken.
+                    $field = (string) array_key_first($e->errors());
+                    $this->rejectRow($rowLabel, $field, $e->errors()[$field][0]);
                 }
 
                 $importedItemsCount++;
@@ -433,6 +455,25 @@ abstract class Importer
     }
 
     abstract protected function handle($row);
+
+    /** Lets a subclass adjust a row before it is handled. */
+    protected function prepareRow(array $row): array
+    {
+        return $row;
+    }
+
+    private function rejectRow(string $label, string $field, string $message): void
+    {
+        $this->recordErrored();
+        $this->log('Row rejected: '.$message);
+        $this->addErrorToBag((object) ['name' => $label], $field, $message);
+    }
+
+    /** The column of a custom field: the one it was mapped to, or its own name. */
+    protected function customFieldHeader(CustomField $field): string
+    {
+        return $this->fieldMap[strtolower($field->db_column_name())] ?? strtolower($field->name);
+    }
 
     /**
      * Fetch custom fields from database and translate/parse them into a format
@@ -457,9 +498,10 @@ abstract class Importer
         // In detail, we compare the lower case name of custom fields (indexed by name) to the keys in the header row.  This
         // results in an array with only custom fields that are in the file.
         if ($this->customFields) {
-            $this->customFields = array_intersect_key(
+            $headers = array_change_key_case(array_flip($headerRow));
+            $this->customFields = array_filter(
                 array_change_key_case($this->customFields),
-                array_change_key_case(array_flip($headerRow))
+                fn (CustomField $field) => array_key_exists($this->customFieldHeader($field), $headers)
             );
         }
     }
@@ -573,7 +615,7 @@ abstract class Importer
      */
     public function array_smart_custom_field_fetch(array $array, $key)
     {
-        $index_name = strtolower($key->name);
+        $index_name = $this->customFieldHeader($key);
 
         return array_key_exists($index_name, $array) ? trim($array[$index_name]) : false;
     }

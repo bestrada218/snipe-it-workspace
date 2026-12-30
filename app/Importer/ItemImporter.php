@@ -260,6 +260,19 @@ class ItemImporter extends Importer
     }
 
     /**
+     * "Keep what is there when a cell is blank": the column is then treated as
+     * absent, so it can neither clear a value nor turn a flag off.
+     */
+    protected function prepareRow(array $row): array
+    {
+        if (! $this->updating || ! $this->rejectEmptyOnUpdate) {
+            return $row;
+        }
+
+        return array_filter($row, fn ($value) => trim((string) $value) !== '');
+    }
+
+    /**
      * Cleanup the $item array before storing.
      * We need to remove any values that are not part of the fillable fields.
      * Also, if updating, we remove any fields from the array that are empty.
@@ -281,9 +294,8 @@ class ItemImporter extends Importer
 
         // Then iterate through the item and, if we are updating, remove any blank values.
         if ($updating && $this->rejectEmptyOnUpdate) {
-            $item = $item->reject(function ($value) {
-                return empty($value);
-            });
+            // 0 and "no" are values: only what is missing is left out.
+            $item = $item->reject(fn ($value) => $value === null || $value === '');
         }
 
         return $item->toArray();

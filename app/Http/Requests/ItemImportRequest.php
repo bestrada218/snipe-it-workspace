@@ -28,7 +28,9 @@ class ItemImportRequest extends FormRequest
     public function rules()
     {
         return [
-            'import-type' => 'required',
+            'import-type' => 'required|string|in:accessory,asset,assetHistory,assetModel,category,component,consumable,license,location,manufacturer,supplier,user',
+            'column-mappings' => 'nullable|array',
+            'column-mappings.*' => 'nullable|string',
         ];
     }
 
@@ -145,10 +147,22 @@ class ItemImportRequest extends FormRequest
 
     public function errorCallback($item, $field, $errorString)
     {
-        $this->errors[$item->name][$field] = $errorString;
+        // People and unnamed items have no name and two rows may share one:
+        // the second record gets its own entry instead of replacing the first.
+        $key = (string) $item->name;
+        $record = (string) ($item->username ?? $item->asset_tag ?? '');
+        if (isset($this->errors[$key]) && ($this->errorRecords[$key] ?? '') !== $record) {
+            $key = trim($key.' '.$record);
+        }
+
+        $this->errorRecords[$key] = $record;
+        $this->errors[$key][$field] = $errorString;
     }
 
     private $errors;
+
+    /** @var array<string, string> */
+    private array $errorRecords = [];
 
     private array $tally;
 }

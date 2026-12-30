@@ -73,6 +73,8 @@ return [
         'errorDetail' => 'The following Items were not imported because of errors.',
         'success' => 'Your file has been imported',
         'file_delete_success' => 'Your file has been been successfully deleted',
+        'unreadable_value' => 'The value ":value" in ":field" could not be read, so the row was not imported.',
+        'file_not_deleted_warning' => 'The file could not be deleted.',
         'file_delete_error' => 'The file was unable to be deleted',
         'file_missing' => 'The file selected is missing',
         'file_already_deleted' => 'The file selected was already deleted',

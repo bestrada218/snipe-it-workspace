@@ -7,6 +7,7 @@ use App\Helpers\Helper;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ItemImportRequest;
 use App\Http\Transformers\ImportsTransformer;
+use App\Importer\Importer;
 use App\Models\Import;
 use App\Models\Setting;
 use Illuminate\Database\Eloquent\JsonEncodingException;
@@ -120,6 +121,8 @@ class ImportController extends Controller
                             \Log::debug("Fallback detected encoding: $encoding in uploaded CSV");
                         }
                     }
+
+                    $encoding = Importer::preferWestern($file_contents, $encoding);
 
                     $reader = null;
                     if ($encoding && strcasecmp($encoding, 'UTF-8') != 0) {

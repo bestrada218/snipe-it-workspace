@@ -73,6 +73,8 @@ return [
         'errorDetail' => 'Los siguientes elementos no fueron importados debido a errores.',
         'success' => 'Su archivo ha sido importado',
         'file_delete_success' => 'Su archivo se ha eliminado correctamente',
+        'unreadable_value' => 'No se pudo leer el valor ":value" en ":field", así que la fila no se importó.',
+        'file_not_deleted_warning' => 'No se pudo eliminar el archivo.',
         'file_delete_error' => 'El archivo no se pudo eliminar',
         'file_missing' => 'Falta el archivo seleccionado',
         'file_already_deleted' => 'El archivo seleccionado ya fue eliminado',

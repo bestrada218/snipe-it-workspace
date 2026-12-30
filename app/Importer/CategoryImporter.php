@@ -85,6 +85,15 @@ class CategoryImporter extends ItemImporter
                 return;
             }
 
+            if (! empty($this->item['category_type']) && $this->item['category_type'] !== $category->category_type && $category->itemCount() > 0) {
+                $message = trans('admin/categories/message.update.cannot_change_category_type');
+                $this->log($message);
+                $this->addErrorToBag($category, 'category_type', $message);
+                $this->recordErrored();
+
+                return;
+            }
+
             $this->log('Updating Category');
             $editingCategory = true;
         } else {

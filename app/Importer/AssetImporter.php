@@ -3,9 +3,11 @@
 namespace App\Importer;
 
 use App\Events\CheckoutableCheckedIn;
+use App\Exceptions\ImportRowRejected;
 use App\Models\Asset;
 use App\Models\Statuslabel;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Crypt;
 
 class AssetImporter extends ItemImporter
@@ -35,8 +37,39 @@ class AssetImporter extends ItemImporter
         }
     }
 
+    /**
+     * A cost or date that cannot be read would be saved as empty and erase what
+     * was there, so the whole row is refused and named.
+     */
+    private function refuseUnreadableValues(array $row): void
+    {
+        $cost = (string) $this->findCsvMatch($row, 'purchase_cost');
+        if ($cost !== '' && ! preg_match('/\d/', $cost)) {
+            $this->refuseValue('purchase_cost', $cost);
+        }
+
+        foreach (['purchase_date', 'last_checkin', 'last_checkout', 'expected_checkin', 'last_audit_date', 'next_audit_date', 'asset_eol_date'] as $field) {
+            $value = (string) $this->findCsvMatch($row, $field);
+            if ($value === '') {
+                continue;
+            }
+            try {
+                CarbonImmutable::parse($value);
+            } catch (\Exception) {
+                $this->refuseValue($field, $value);
+            }
+        }
+    }
+
+    private function refuseValue(string $field, string $value): never
+    {
+        throw new ImportRowRejected($field, trans('admin/hardware/message.import.unreadable_value', ['value' => $value, 'field' => $field]));
+    }
+
     protected function handle($row)
     {
+        $this->refuseUnreadableValues($row);
+
         // AssetImporter deliberately does NOT call parent::handle(). The
         // parent unconditionally assigns $this->item entries for every
         // shared field, which conflates "column absent from CSV" with
@@ -165,6 +198,11 @@ class AssetImporter extends ItemImporter
             foreach ($this->customFields as $customField) {
                 $customFieldValue = $this->array_smart_custom_field_fetch($row, $customField);
 
+                // false: the row has no such column.
+                if ($customFieldValue === false) {
+                    continue;
+                }
+
                 if (! is_null($customFieldValue)) {
                     if ($customField->field_encrypted == 1) {
                         $this->item['custom_fields'][$customField->db_column_name()] = $customFieldValue;
@@ -196,17 +234,20 @@ class AssetImporter extends ItemImporter
     {
         $editingAsset = false;
         $asset_tag = $this->findCsvMatch($row, 'asset_tag');
-
-        if (empty($asset_tag)) {
-            $asset_tag = Asset::autoincrement_asset();
-        }
+        $asset = null;
 
         if ($this->findCsvMatch($row, 'id') != '') {
             // Override asset if an ID was given
             \Log::debug('Finding asset by ID: '.$this->findCsvMatch($row, 'id'));
             $asset = Asset::with('assignedTo')->find($this->findCsvMatch($row, 'id'));
-        } else {
+        } elseif (! empty($asset_tag)) {
             $asset = Asset::with('assignedTo')->where(['asset_tag' => (string) $asset_tag])->first();
+        }
+
+        // A file without tags keeps the tag of the item it updates; only a new
+        // item takes the next number.
+        if (empty($asset_tag)) {
+            $asset_tag = $asset ? $asset->asset_tag : Asset::autoincrement_asset();
         }
 
         if ($asset) {
@@ -292,17 +333,11 @@ class AssetImporter extends ItemImporter
             $checkout_date = $this->item['last_checkout'];
         }
 
-        if ($editingAsset) {
-            $asset->update($item);
-            $asset->setImported(true);
-        } else {
-            $asset->fill($item);
-            $asset->setImported(true);
-        }
+        $asset->fill($item);
+        $asset->setImported(true);
 
         // If we're updating, we don't want to overwrite old fields.
         // Apply custom fields to asset attributes if they exist
-        $customFieldsToSave = [];
         if (array_key_exists('custom_fields', $this->item)) {
             $casts = $asset->getCasts();
             $encryptedCustomFields = collect($this->customFields)->where('field_encrypted', 1)->keyBy('db_column');
@@ -313,22 +348,11 @@ class AssetImporter extends ItemImporter
                 }
 
                 $asset->{$custom_field} = $val;
-                $customFieldsToSave[$custom_field] = $val;
             }
         }
 
-        // For existing assets that have custom fields, update them.
-        // This avoids the issue of calling save() twice with Model::unguard() active.
-        if ($editingAsset && ! empty($customFieldsToSave)) {
-            $asset->update($customFieldsToSave);
-            $success = true;
-        } elseif (! $editingAsset) {
-            // For new assets, save with all changes (custom fields included via direct attribute assignment above)
-            $success = $asset->save();
-        } else {
-            // For existing assets without custom fields, update() already saved everything
-            $success = true;
-        }
+        // One save, so that a row is either stored whole or reported as an error.
+        $success = $asset->save();
 
         if ($success) {
 
@@ -360,7 +384,15 @@ class AssetImporter extends ItemImporter
                     return;
                 }
 
-                if (! $asset->canCheckoutTo($target)) {
+                $status = $asset->status;
+                // Items waiting (pending) or retired (archived) are not handed out.
+                $unavailable = $status && ($status->pending == '1' || $status->archived == '1');
+
+                if ($unavailable && ($asset->assigned_to != $target->id || $asset->assigned_type !== get_class($target))) {
+                    $message = trans('admin/hardware/message.checkout.not_available');
+                    $this->log($message);
+                    $this->addErrorToBag($asset, 'status', $asset->asset_tag.': '.$message);
+                } elseif (! $asset->canCheckoutTo($target)) {
                     $this->log(trans('general.error_checkout_company_mismatch', [
                         'item' => trans('general.asset').' "'.$asset->display_name.'"',
                         'item_company' => $asset->company?->name ?? trans('general.unassigned'),

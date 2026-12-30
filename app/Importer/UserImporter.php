@@ -171,7 +171,7 @@ class UserImporter extends ItemImporter
             $parsed = parse_url($raw);
             $path = is_array($parsed) ? ($parsed['path'] ?? '') : '';
 
-            if (!is_array($parsed) || empty($parsed['host']) || str_contains($path, '..')) {
+            if (! is_array($parsed) || empty($parsed['host']) || str_contains($path, '..')) {
                 $this->item['avatar'] = null;
 
                 return;
