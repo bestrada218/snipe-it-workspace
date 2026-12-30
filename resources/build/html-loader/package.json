@@ -1,0 +1,8 @@
+{
+    "name": "html-loader",
+    "version": "5.1.0",
+    "description": "Stand-in for html-loader, which Laravel Mix asks for but this project does not use.",
+    "private": true,
+    "license": "AGPL-3.0-or-later",
+    "main": "index.js"
+}
