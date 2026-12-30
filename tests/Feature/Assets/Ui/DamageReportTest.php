@@ -102,6 +102,31 @@ class DamageReportTest extends TestCase
         $this->assertNotSame($this->damaged->id, $asset->fresh()->status_id);
     }
 
+    public function test_a_report_from_a_save_that_failed_is_not_written_by_the_next_one(): void
+    {
+        $asset = Asset::factory()->create();
+        $original = $asset->status_id;
+        $this->actingAs(User::factory()->superuser()->create());
+        request()->merge([
+            'damage_description' => 'Screen cracked',
+            'damage_repairable' => 'no',
+            'damage_repair_attempted' => '0',
+        ]);
+
+        $asset->status_id = $this->damaged->id;
+        $asset->model_id = null;
+        $this->assertFalse($asset->save());
+
+        // PHP gives the id of a freed object to the next one, so the same
+        // object stands for another asset saved later in the request.
+        $asset->refresh();
+        $asset->name = 'Reception PC';
+        $this->assertTrue($asset->save());
+
+        $this->assertSame($original, $asset->fresh()->status_id);
+        $this->assertSame(0, Actionlog::where('action_type', 'damage reported')->count());
+    }
+
     /**
      * @return array<string, mixed>
      */

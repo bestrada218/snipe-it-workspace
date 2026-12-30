@@ -19,7 +19,7 @@ Cross-cutting model behavior comes from traits in `app/Models/Traits`, opted int
 Add behavior as a trait rather than pushing it into a base class.
 
 ## Casts go in the $casts property
-Declare casts with `protected $casts = [...]`, not a `casts()` method, even though Laravel 12 supports the method form.
+Declare casts with `protected $casts = [...]`, not a `casts()` method, even though Laravel supports the method form.
 
 ## Prefer builder classes over inline `scope*` methods
 

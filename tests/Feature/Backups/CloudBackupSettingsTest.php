@@ -317,6 +317,6 @@ class CloudBackupSettingsTest extends TestCase
             ->expectsOutputToContain('backups on the backup_s3 disk are considered unhealthy')
             ->assertFailed();
 
-        Event::assertDispatched(UnhealthyBackupWasFound::class, fn ($event) => $event->backupDestinationStatus->backupDestination()->diskName() === 'backup_s3');
+        Event::assertDispatched(UnhealthyBackupWasFound::class, fn ($event) => $event->diskName === 'backup_s3' && $event->failureMessages->isNotEmpty());
     }
 }

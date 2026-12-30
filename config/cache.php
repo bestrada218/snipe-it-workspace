@@ -128,4 +128,16 @@ return [
 
     'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_cache'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Serializable Classes
+    |--------------------------------------------------------------------------
+    |
+    | Only arrays and plain values are cached here, so no PHP object is ever
+    | rebuilt from the cache. That closes the door to attacks that plant one.
+    |
+    */
+
+    'serializable_classes' => false,
+
 ];

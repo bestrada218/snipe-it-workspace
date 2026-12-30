@@ -41,11 +41,15 @@ class BackupMonitor extends Command
 
             if ($status->isHealthy() && ($copyResults[$disk]['ok'] ?? true)) {
                 $this->info("The {$name} backups on the {$disk} disk are considered healthy.");
-                event(new HealthyBackupWasFound($status));
+                event(new HealthyBackupWasFound($disk, $name));
             } else {
                 $healthy = false;
                 $this->error("The {$name} backups on the {$disk} disk are considered unhealthy!");
-                event(new UnhealthyBackupWasFound($status));
+                $failures = $status->failureMessages();
+                if ($error = $copyResults[$disk]['error'] ?? null) {
+                    $failures->push(['check' => 'Last copy', 'message' => $error]);
+                }
+                event(new UnhealthyBackupWasFound($disk, $name, $failures));
             }
         }
 

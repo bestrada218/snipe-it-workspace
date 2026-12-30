@@ -26,6 +26,15 @@ class CloudBackupTest extends TestCase
 
         $this->workDir = storage_path('framework/testing/cloud-backup-'.uniqid());
         File::ensureDirectoryExists($this->workDir.'/source');
+        File::put($this->workDir.'/source/evidence.pdf', 'approval evidence');
+
+        config([
+            'backup.backup.source.files.include' => [$this->workDir.'/source'],
+            'backup.backup.source.files.relative_path' => $this->workDir,
+            'backup.backup.source.databases' => [],
+            'backup.backup.destination.disks' => ['backup', 'backup_s3'],
+            'backup.backup.password' => 'correct horse battery',
+        ]);
     }
 
     protected function tearDown(): void
@@ -39,15 +48,6 @@ class CloudBackupTest extends TestCase
     {
         Storage::fake('backup');
         Storage::fake('backup_s3');
-        File::put($this->workDir.'/source/evidence.pdf', 'approval evidence');
-
-        config([
-            'backup.backup.source.files.include' => [$this->workDir.'/source'],
-            'backup.backup.source.files.relative_path' => $this->workDir,
-            'backup.backup.source.databases' => [],
-            'backup.backup.destination.disks' => ['backup', 'backup_s3'],
-            'backup.backup.password' => 'correct horse battery',
-        ]);
 
         $this->artisan('snipeit:backup', ['--filename' => 'verified-copy'])->assertSuccessful();
 
@@ -75,13 +75,8 @@ class CloudBackupTest extends TestCase
     {
         Storage::fake('backup');
         Storage::fake('backup_s3');
-        File::put($this->workDir.'/source/evidence.pdf', 'approval evidence');
 
         config([
-            'backup.backup.source.files.include' => [$this->workDir.'/source'],
-            'backup.backup.source.files.relative_path' => $this->workDir,
-            'backup.backup.source.databases' => [],
-            'backup.backup.destination.disks' => ['backup', 'backup_s3'],
             'backup.backup.password' => null,
         ]);
 
@@ -97,17 +92,11 @@ class CloudBackupTest extends TestCase
     public function test_backup_reports_a_destination_that_failed(): void
     {
         Storage::fake('backup');
-        File::put($this->workDir.'/source/evidence.pdf', 'approval evidence');
 
         config([
-            'backup.backup.source.files.include' => [$this->workDir.'/source'],
-            'backup.backup.source.files.relative_path' => $this->workDir,
-            'backup.backup.source.databases' => [],
             // An S3 disk with no bucket cannot be written to.
             'filesystems.disks.backup_s3.bucket' => '',
             'filesystems.disks.backup_s3.endpoint' => 'http://127.0.0.1:9',
-            'backup.backup.destination.disks' => ['backup', 'backup_s3'],
-            'backup.backup.password' => 'correct horse battery',
         ]);
 
         $this->artisan('snipeit:backup', ['--filename' => 'failing-destination'])
@@ -120,14 +109,9 @@ class CloudBackupTest extends TestCase
     {
         Storage::fake('backup');
         Storage::fake('backup_s3');
-        File::put($this->workDir.'/source/evidence.pdf', 'approval evidence');
 
         config([
-            'backup.backup.source.files.include' => [$this->workDir.'/source'],
-            'backup.backup.source.databases' => [],
-            'backup.backup.destination.disks' => ['backup', 'backup_s3'],
-            'backup.backup.password' => 'correct horse battery',
-            'backup.backup.encryption' => (string) ZipArchive::EM_NONE,
+            'backup.backup.encryption' => 'none',
         ]);
 
         $this->artisan('snipeit:backup', ['--filename' => 'missing-encryption'])
@@ -149,14 +133,6 @@ class CloudBackupTest extends TestCase
         $cloud->shouldReceive('readStream')->once()->andReturn($returned);
         $cloud->shouldReceive('size')->once()->andReturn(strlen('unexpected contents'));
         Storage::set('backup_s3', $cloud);
-        File::put($this->workDir.'/source/evidence.pdf', 'approval evidence');
-
-        config([
-            'backup.backup.source.files.include' => [$this->workDir.'/source'],
-            'backup.backup.source.databases' => [],
-            'backup.backup.destination.disks' => ['backup', 'backup_s3'],
-            'backup.backup.password' => 'correct horse battery',
-        ]);
 
         $this->artisan('snipeit:backup', ['--filename' => 'corrupt-upload'])
             ->expectsOutputToContain('Backup failed on: backup_s3.')
@@ -168,14 +144,9 @@ class CloudBackupTest extends TestCase
     public function test_google_drive_without_credentials_does_not_cost_the_local_copy(): void
     {
         Storage::fake('backup');
-        File::put($this->workDir.'/source/evidence.pdf', 'approval evidence');
 
         config([
-            'backup.backup.source.files.include' => [$this->workDir.'/source'],
-            'backup.backup.source.files.relative_path' => $this->workDir,
-            'backup.backup.source.databases' => [],
             'backup.backup.destination.disks' => ['backup', 'backup_google'],
-            'backup.backup.password' => 'correct horse battery',
         ]);
 
         $this->artisan('snipeit:backup', ['--filename' => 'drive-not-configured'])
@@ -188,6 +159,7 @@ class CloudBackupTest extends TestCase
 
     public function test_restore_refuses_an_encrypted_backup_without_its_password(): void
     {
+        config(['backup.backup.password' => null]);
         $archive = $this->encryptedBackup('right-password');
 
         $this->artisan('snipeit:restore', ['filename' => $archive, '--sanitize-guess-prefix' => true])

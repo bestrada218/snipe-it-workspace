@@ -46,7 +46,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
 
         // IdPs POST signed assertions here with no Snipe-IT CSRF token.
         // The assertion itself is the authenticity proof.
-        $middleware->validateCsrfTokens(except: [
+        $middleware->preventRequestForgery(except: [
             'saml/acs',
         ]);
 

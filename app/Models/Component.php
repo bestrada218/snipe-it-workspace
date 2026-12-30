@@ -652,7 +652,9 @@ class Component extends SnipeModel implements Checkoutable, Importable
             // This part should *only* run if the component was fetched *without* withCount() (or you've asked to recalculate)
             // NOTE: doing this will add a 'pseudo-attribute' to the component in question, so we need to _remove_ this
             // before we save - so that gets handled in the 'saving' callback defined in the 'booted' method, above.
+            // It also runs while validating, after that callback, so it is marked as already stored.
             $this->sum_unconstrained_assets = $this->unconstrainedAssets()->sum('assigned_qty') ?? 0;
+            $this->syncOriginalAttribute('sum_unconstrained_assets');
         }
 
         return $this->sum_unconstrained_assets ?? 0;

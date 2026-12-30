@@ -196,7 +196,7 @@ Without `BACKUP_ARCHIVE_PASSWORD`, nothing leaves the server: the local copy is 
 
 ## Development
 
-- The application is Laravel 12 on PHP 8.3 with MariaDB; front-end assets are built with Laravel Mix (`npm run dev`, `npm run prod`). The compiled CSS is committed.
+- The application is Laravel 13 on PHP 8.3 with MariaDB; front-end assets are built with Laravel Mix (`npm run dev`, `npm run prod`). The compiled CSS is committed.
 - Tests: `php vendor/bin/phpunit` (run each `tests/` folder separately on machines with little memory).
 - Format PHP with `vendor/bin/pint --dirty`.
 - Work goes to the `develop` branch; `main` only receives released versions (see [CHANGELOG.md](CHANGELOG.md)).

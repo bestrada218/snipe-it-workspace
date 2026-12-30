@@ -67,6 +67,10 @@ final class DamageReports
      */
     public static function require(Asset $asset): void
     {
+        // PHP reuses object ids: a report left by a save that failed must not
+        // end up in the history of another asset.
+        unset(self::$pending[spl_object_id($asset)]);
+
         if (self::$bypassed || ! auth()->check() || ! $asset->exists || ! $asset->isDirty('status_id')
             || ! self::isDamagedStatus((int) $asset->status_id)) {
             return;

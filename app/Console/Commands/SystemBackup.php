@@ -5,12 +5,11 @@ namespace App\Console\Commands;
 use App\Services\Backups\CloudBackupSettings;
 use Illuminate\Console\Command;
 use Illuminate\Filesystem\FilesystemAdapter;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
-use Spatie\Backup\Events\BackupZipWasCreated;
-use Spatie\Backup\Listeners\EncryptBackupArchive;
+use Spatie\Backup\Config\Config;
+use Spatie\Backup\Enums\Encryption;
 use Throwable;
 use ZipArchive;
 
@@ -55,7 +54,9 @@ class SystemBackup extends Command
 
         // Destinations and the archive password saved in Settings → Backups.
         CloudBackupSettings::apply();
-        $this->encryptWithCurrentPassword();
+        // spatie keeps the settings it read when the command started; without
+        // this a password saved in Settings would leave the archive unencrypted.
+        $this->laravel->forgetInstance(Config::class);
 
         $filename = $this->option('filename') ?: date('Y-m-d-H-i-s');
         if (! str_ends_with($filename, '.zip')) {
@@ -70,7 +71,7 @@ class SystemBackup extends Command
         $copyTo = $this->option('local-only') ? [] : $cloudDisks;
         $password = config('backup.backup.password');
         $localIsRemote = config('filesystems.disks.backup.driver') !== 'local';
-        if ($localIsRemote && (blank($password) || config('backup.backup.encryption') !== 'default' || ! EncryptBackupArchive::shouldEncrypt())) {
+        if ($localIsRemote && (blank($password) || config('backup.backup.encryption') !== 'default' || ! Encryption::Default->shouldEncrypt())) {
             $this->error('The primary backup disk is remote and requires archive encryption.');
 
             return self::FAILURE;
@@ -238,23 +239,6 @@ class SystemBackup extends Command
             return hash_final($hash);
         } finally {
             fclose($stream);
-        }
-    }
-
-    /**
-     * spatie registers its encryption listener at boot, and only when a
-     * password was configured then. A password saved in the UI arrives
-     * later, so the listener is added here (once) when it is missing.
-     */
-    private function encryptWithCurrentPassword(): void
-    {
-        if (! EncryptBackupArchive::shouldEncrypt()) {
-            return;
-        }
-
-        $listeners = Event::getRawListeners()[BackupZipWasCreated::class] ?? [];
-        if (! in_array(EncryptBackupArchive::class, $listeners, true)) {
-            Event::listen(BackupZipWasCreated::class, EncryptBackupArchive::class);
         }
     }
 }
