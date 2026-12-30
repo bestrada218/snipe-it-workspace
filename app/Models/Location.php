@@ -241,8 +241,23 @@ class Location extends SnipeModel implements Importable
             && (($this->consumables_count ?? $this->consumables()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
             && (($this->rtd_assets_count ?? $this->rtd_assets()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
             && (($this->users_count ?? $this->users()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
-            && DB::table('accessory_stock_locations')->where('location_id', $this->id)->doesntExist()
-            && DB::table('permission_groups')->where('scope_location_id', $this->id)->doesntExist();
+            && ! self::heldElsewhere()->has($this->id);
+    }
+
+    /**
+     * Locations that hold accessory stock or limit a group, read once per
+     * request so that a list does not ask for each row.
+     */
+    private static function heldElsewhere(): \Illuminate\Support\Collection
+    {
+        $attributes = request()->attributes;
+        if (! $attributes->has(__METHOD__)) {
+            $attributes->set(__METHOD__, DB::table('accessory_stock_locations')->distinct()->pluck('location_id')
+                ->merge(DB::table('permission_groups')->whereNotNull('scope_location_id')->distinct()->pluck('scope_location_id'))
+                ->flip());
+        }
+
+        return $attributes->get(__METHOD__);
     }
 
     /**

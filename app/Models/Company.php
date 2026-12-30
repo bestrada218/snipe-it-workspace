@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -647,9 +648,23 @@ final class Company extends SnipeModel
             && (($this->components_count ?? $this->components()->count()) === 0)
             && (($this->consumables_count ?? $this->consumables()->count()) === 0)
             && (($this->users_count ?? $this->users()->count()) === 0)
-            && DB::table('locations')->where('company_id', $this->id)->whereNull('deleted_at')->doesntExist()
-            && DB::table('departments')->where('company_id', $this->id)->whereNull('deleted_at')->doesntExist()
+            && ! self::withLocationsOrDepartments()->has($this->id)
             && (($this->children_count ?? $this->children()->count()) === 0);
+    }
+
+    /**
+     * Companies that own locations or departments, read once per request.
+     */
+    private static function withLocationsOrDepartments(): Collection
+    {
+        $attributes = request()->attributes;
+        if (! $attributes->has(__METHOD__)) {
+            $attributes->set(__METHOD__, DB::table('locations')->whereNull('deleted_at')->whereNotNull('company_id')->distinct()->pluck('company_id')
+                ->merge(DB::table('departments')->whereNull('deleted_at')->whereNotNull('company_id')->distinct()->pluck('company_id'))
+                ->flip());
+        }
+
+        return $attributes->get(__METHOD__);
     }
 
     /**
