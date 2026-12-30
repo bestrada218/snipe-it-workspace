@@ -48,6 +48,8 @@ return [
     ],
 
     'error' => [
+        'bulk_not_saved' => ':count could not be updated and were left as they were: :details',
+        'delete_has_reports' => 'Nothing was changed: :name still manages people or locations. Assign another manager first.',
         'create' => 'There was an issue creating the user. Please try again.',
         'update' => 'There was an issue updating the user. Please try again.',
         'delete' => 'There was an issue deleting the user. Please try again.',

@@ -48,6 +48,8 @@ return [
     ],
 
     'error' => [
+        'bulk_not_saved' => 'No se pudieron actualizar :count y quedaron como estaban: :details',
+        'delete_has_reports' => 'No se cambió nada: :name todavía tiene personas o ubicaciones a cargo. Asigna otro responsable primero.',
         'create' => 'Hubo un problema al crear el usuario. Por favor, inténtelo de nuevo.',
         'update' => 'Hubo un problema al actualizar el usuario. Por favor, inténtelo de nuevo.',
         'delete' => 'Hubo un problema al eliminar el usuario. Por favor, inténtelo de nuevo.',

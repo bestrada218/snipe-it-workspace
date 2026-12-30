@@ -18,6 +18,7 @@ use App\Models\Group;
 use App\Models\License;
 use App\Models\LicenseSeat;
 use App\Models\Setting;
+use App\Models\Statuslabel;
 use App\Models\User;
 use App\Notifications\CurrentInventory;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -322,6 +323,7 @@ class BulkUsersController extends Controller
 
         // Save per-user so Loggable writes field changes to the Activity Report.
         // A mass update() bypasses model lifecycle events entirely.
+        $notSaved = [];
         foreach ($users as $user) {
             $canEditAuth = auth()->user()->can('canEditAuthFields', $user) && auth()->user()->can('editableOnDemo');
             $userUpdate = $this->update_array;
@@ -340,8 +342,10 @@ class BulkUsersController extends Controller
                 }
             }
 
-            if (! empty($userUpdate)) {
-                $user->fill($userUpdate)->save();
+            if (! empty($userUpdate) && ! $user->fill($userUpdate)->save()) {
+                $notSaved[] = $user->username.': '.$user->getErrors()->first();
+
+                continue;
             }
 
             if (array_key_exists('location_id', $this->update_array)) {
@@ -374,6 +378,11 @@ class BulkUsersController extends Controller
             if ($canEditAuth && $request->filled('groups') && auth()->user()->isSuperUser()) {
                 $user->syncGroupsWithLogging((array) $request->input('groups'));
             }
+        }
+
+        if ($notSaved !== []) {
+            return redirect()->route('users.index')
+                ->with('error', trans('admin/users/message.error.bulk_not_saved', ['count' => count($notSaved), 'details' => implode(' · ', array_slice($notSaved, 0, 10))]));
         }
 
         return redirect()->route('users.index')
@@ -480,18 +489,53 @@ class BulkUsersController extends Controller
             return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
         }
 
+        if ($assets->isNotEmpty() && ! Statuslabel::whereKey($request->input('status_id'))->exists()) {
+            return redirect()->route('users.index')->with('error', trans('validation.exists', ['attribute' => trans('general.status')]));
+        }
+
+        // A record that cannot be deleted stops the whole action, before its
+        // items are checked in.
+        $removable = $users->take(0);
+        if ($request->input('delete_user') == '1') {
+            $holders = $assets->pluck('assigned_to')->merge($accessoryUserRows->pluck('assigned_to'))
+                ->merge($licenses->pluck('assigned_to'))->merge($consumableUserRows->pluck('assigned_to'))->map(fn ($id) => (int) $id);
+
+            foreach ($users as $user) {
+                if (auth()->user()->cannot('delete', $user) || auth()->user()->cannot('canEditAuthFields', $user) || auth()->user()->cannot('editableOnDemo')) {
+                    // Protected accounts are left alone; taking their items away
+                    // while keeping them is not.
+                    if ($holders->contains($user->id)) {
+                        return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
+                    }
+
+                    continue;
+                }
+                $removable->push($user);
+                if ($user->managesUsers()->whereNotIn('id', $users->modelKeys())->exists() || $user->managedLocations()->exists()) {
+                    return redirect()->route('users.index')->with('error', trans('admin/users/message.error.delete_has_reports', ['name' => $user->username]));
+                }
+            }
+        }
+
         $this->logItemCheckinAndDelete($assets, Asset::class);
         $this->logAccessoriesCheckin($scopedAccessoryUserRows);
         $this->logItemCheckinAndDelete($scopedLicenseSeats, License::class);
 
         Asset::whereIn('id', $assets->pluck('id'))->update([
-            'status_id' => e(request('status_id')),
+            'status_id' => (int) request('status_id'),
+            'location_id' => DB::raw('rtd_location_id'),
+            'last_checkin' => now(),
+            'checkin_counter' => DB::raw('COALESCE(checkin_counter, 0) + 1'),
+            'accepted' => null,
             'assigned_to' => null,
             'assigned_type' => null,
             'expected_checkin' => null,
         ]);
 
         LicenseSeat::whereIn('id', $scopedLicenseSeats->pluck('id'))->update(['assigned_to' => null]);
+        LicenseSeat::whereIn('id', $scopedLicenseSeats->pluck('id'))
+            ->whereIn('license_id', $licenseModels->where('reassignable', false)->pluck('id'))
+            ->update(['unreassignable_seat' => true]);
 
         $scopedConsumableRowIds = $consumableUserRows
             ->whereIn('consumable_id', $scopedConsumableIds)
@@ -517,16 +561,7 @@ class BulkUsersController extends Controller
 
         CheckoutAcceptance::whereIn('id', $scopedAcceptanceIds)->delete();
 
-        foreach ($users as $user) {
-            if ($request->input('delete_user') == '1') {
-                if (auth()->user()->cannot('delete', $user)) {
-                    return redirect()->route('users.index')->with('error', trans('general.insufficient_permissions'));
-                }
-                if (auth()->user()->can('canEditAuthFields', $user) && auth()->user()->can('editableOnDemo')) {
-                    $user->delete();
-                }
-            }
-        }
+        $removable->each->delete();
 
         $msg = trans('general.bulk_checkin_success');
         if ($request->input('delete_user') == '1') {
@@ -652,12 +687,26 @@ class BulkUsersController extends Controller
                 $upload->save();
             }
 
+            // The item of an acceptance stays; only who accepted it changes.
             foreach ($user_to_merge->acceptances as $acceptance) {
-                $acceptance->item_id = $merge_into_user->id;
+                $acceptance->target_id = $merge_into_user->id;
                 $acceptance->save();
             }
 
-            User::where('manager_id', '=', $user_to_merge->id)->update(['manager_id' => $merge_into_user->id]);
+            // Someone below the merged record takes its place, so that moving
+            // its reports does not close a circle of managers.
+            for ($above = $merge_into_user->manager, $seen = []; $above && ! isset($seen[$above->id]); $above = $above->manager) {
+                $seen[$above->id] = true;
+                if ($above->id === $user_to_merge->id) {
+                    $next = $user_to_merge->manager_id === $merge_into_user->id ? null : $user_to_merge->manager_id;
+                    DB::table('users')->where('id', $merge_into_user->id)->update(['manager_id' => $next]);
+                    $merge_into_user->manager_id = $next;
+                    $merge_into_user->unsetRelation('manager');
+                    break;
+                }
+            }
+
+            User::where('manager_id', '=', $user_to_merge->id)->where('id', '!=', $merge_into_user->id)->update(['manager_id' => $merge_into_user->id]);
 
             foreach ($user_to_merge->managedLocations as $managedLocation) {
                 $managedLocation->manager_id = $merge_into_user->id;

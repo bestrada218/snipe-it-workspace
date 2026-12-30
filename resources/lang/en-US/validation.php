@@ -53,6 +53,8 @@ return [
     'email' => 'The :attribute field must be a valid email address.',
     'ends_with' => 'The :attribute field must end with one of the following: :values.',
     'enum' => 'The selected :attribute is invalid.',
+    'exists_undeleted' => 'The selected :attribute does not exist or was deleted.',
+    'cant_manage_self' => 'A person cannot be their own manager.',
     'exists' => 'The selected :attribute is invalid.',
     'extensions' => 'The :attribute field must have one of the following extensions: :values.',
     'file' => 'The :attribute field must be a file.',

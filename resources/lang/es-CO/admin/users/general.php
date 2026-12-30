@@ -96,4 +96,6 @@ return [
         'success' => 'Se transfirieron :assets activo(s), :accessories asignación(es) de accesorios y :licenses puesto(s) de licencia a :target.',
         'some_skipped' => 'Se omitieron :count elemento(s), probablemente porque ya no pertenecen a la persona de origen, no cumplen el alcance de compañía o no son reasignables.',
     ],
+    'vip_label' => 'Usuario prioritario',
+
 ];

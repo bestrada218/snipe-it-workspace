@@ -2,6 +2,8 @@
 
 return [
 
+    'not_found' => 'No se encontró el componente.',
+
     'does_not_exist' => 'El componente no existe.',
 
     'create' => [

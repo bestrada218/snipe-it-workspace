@@ -96,4 +96,6 @@ return [
         'success' => 'Transferred :assets asset(s), :accessories accessory checkout(s), and :licenses license seat(s) to :target.',
         'some_skipped' => ':count item(s) were skipped, likely because they no longer belong to the source user, violate company scoping, or are non-reassignable.',
     ],
+    'vip_label' => 'Priority user',
+
 ];

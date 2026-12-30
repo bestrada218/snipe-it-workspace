@@ -53,6 +53,8 @@ return [
     'email' => 'El campo :attribute debe ser una dirección de correo válida.',
     'ends_with' => 'El campo :attribute debe finalizar con uno de los siguientes :values.',
     'enum' => 'El :attribute seleccionado no es correcto.',
+    'exists_undeleted' => 'El valor elegido para :attribute no existe o fue eliminado.',
+    'cant_manage_self' => 'Una persona no puede ser su propio jefe.',
     'exists' => 'El :attribute seleccionado no es correcto.',
     'extensions' => 'El campo :attribute debe tener una de las siguientes extensiones :values.',
     'file' => 'El campo :attribute debe ser un archivo.',

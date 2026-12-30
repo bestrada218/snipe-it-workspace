@@ -148,6 +148,7 @@ class UsersController extends Controller
         $user->start_date = $request->input('start_date', null);
         $user->end_date = $request->input('end_date', null);
         $user->autoassign_licenses = $request->input('autoassign_licenses', 0);
+        $user->vip = $request->boolean('vip');
 
         if ($canManageLogin) {
             $user->permissions = json_encode(PreserveUnauthorizedPrivilegedPermissionsAction::run(
@@ -366,16 +367,16 @@ class UsersController extends Controller
             // that same row instead of producing two log entries.
         }
 
-        // Update the location of any assets checked out to this user
-        Asset::where('assigned_type', User::class)
-            ->where('assigned_to', $user->id)
-            ->update(['location_id' => $user->location_id]);
-
         // Handle uploaded avatar
         app(ImageUploadRequest::class)->handleImages($user, 600, 'avatar', 'avatars', 'avatar');
         session()->put(['redirect_option' => $request->input('redirect_option')]);
 
         if ($user->save()) {
+            // Update the location of any assets checked out to this user
+            Asset::where('assigned_type', User::class)
+                ->where('assigned_to', $user->id)
+                ->update(['location_id' => $user->location_id]);
+
             $user->syncCompaniesPreservingInvisibleTo(auth()->user(), $companyIds);
 
             if (auth()->user()->isSuperUser()

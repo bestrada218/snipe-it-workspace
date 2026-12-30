@@ -2,6 +2,8 @@
 
 return [
 
+    'not_found' => 'Component not found.',
+
     'does_not_exist' => 'Component does not exist.',
 
     'create' => [
