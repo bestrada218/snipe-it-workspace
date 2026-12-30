@@ -92,6 +92,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 RejectMcpOnlyTokensOnRestApi::class,
                 // Workspace: hides the routes of inventory modules turned off in Settings.
                 CheckInventoryModule::class,
+                // Workspace: two saves at the same time never get the same tag number.
+                NumberAssetTagsInTurn::class,
             ],
         );
 

@@ -11,10 +11,12 @@ use App\Models\AccessoryCheckout;
 use App\Models\Asset;
 use App\Models\Location;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use Carbon\Carbon;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -99,6 +101,12 @@ class CheckoutAccessoryTool extends Tool
             $locked = Accessory::whereKey($accessory->id)->lockForUpdate()->first();
             if (! $locked || $locked->numRemaining() < 1) {
                 return Response::make(Response::error(trans('mcp.no_units_available')));
+            }
+
+            try {
+                DuplicateAssignments::confirmOrRefuse(request(), $locked, $target);
+            } catch (ValidationException $e) {
+                return Response::make(Response::error($e->validator->errors()->first()));
             }
 
             $checkout = new AccessoryCheckout([

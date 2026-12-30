@@ -13,6 +13,7 @@ use App\Models\Company;
 use App\Models\CustomField;
 use App\Models\License;
 use App\Models\Location;
+use App\Models\LocationGroupScope;
 use App\Models\Setting;
 use App\Models\Statuslabel;
 use App\Models\Supplier;
@@ -336,7 +337,8 @@ class ActionlogsTransformer
         static $company = false;
 
         if ($location === false) {
-            $location = Location::select('id', 'name')->withTrashed()->get();
+            // Names only: history of a visible item may mention a location outside the reader's own.
+            $location = LocationGroupScope::unrestricted(fn () => Location::select('id', 'name')->withTrashed()->get());
         }
         if ($supplier === false) {
             $supplier = Supplier::select('id', 'name')->withTrashed()->get();
@@ -377,6 +379,24 @@ class ActionlogsTransformer
             $clean_meta['location_id']['new'] = $clean_meta['location_id']['new'] ? '[id: '.$clean_meta['location_id']['new'].'] '.$newLocationName : '';
             $clean_meta[trans('admin/locations/message.current_location')] = $clean_meta['location_id'];
             unset($clean_meta['location_id']);
+        }
+
+        if (array_key_exists('warehouse_location_id', $clean_meta)) {
+            foreach (['old', 'new'] as $side) {
+                $id = $clean_meta['warehouse_location_id'][$side];
+                $clean_meta['warehouse_location_id'][$side] = $id
+                    ? '[id: '.$id.'] '.($location->find($id) ? e($location->find($id)->name) : trans('general.deleted'))
+                    : '';
+            }
+            $clean_meta[trans('asset-returns.warehouse_edit')] = $clean_meta['warehouse_location_id'];
+            unset($clean_meta['warehouse_location_id']);
+        }
+
+        foreach (['replacement_due_on' => 'asset-replacement.deadline', 'replacement_years' => 'asset-replacement.years'] as $field => $label) {
+            if (array_key_exists($field, $clean_meta)) {
+                $clean_meta[trans($label)] = $clean_meta[$field];
+                unset($clean_meta[$field]);
+            }
         }
 
         if (array_key_exists('model_id', $clean_meta)) {

@@ -757,6 +757,19 @@ class Helper
      *
      * @return float
      */
+    /**
+     * Whether ParseCurrency can read the text without changing what it means.
+     */
+    public static function isAmount(string $value): bool
+    {
+        $settings = Setting::getSettings();
+        $number = trim(str_replace((string) $settings?->default_currency, '', $value));
+        [$thousands, $decimal] = $settings?->digit_separator == '1.234,56' ? ['.', ','] : [',', '.'];
+
+        return preg_match('/\d/', $number) === 1
+            && preg_match('/^-?[\d\s'.preg_quote($thousands, '/').']*('.preg_quote($decimal, '/').'\d*)?$/', $number) === 1;
+    }
+
     public static function ParseCurrency($currencyString)
     {
         $without_currency = str_replace(Setting::getSettings()->default_currency, '', $currencyString); // generally shouldn't come up, since we don't do this in fields, but just in case it does...

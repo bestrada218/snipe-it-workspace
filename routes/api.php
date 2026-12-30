@@ -906,12 +906,10 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
         Api\ImportController::class,
         ['names' => [
             'index' => 'api.imports.index',
-            'show' => 'api.imports.show',
-            'update' => 'api.imports.update',
             'store' => 'api.imports.store',
             'destroy' => 'api.imports.destroy',
         ],
-            'except' => ['create', 'edit'],
+            'except' => ['create', 'edit', 'show', 'update'],
             'parameters' => ['import' => 'import_id'],
         ]
     ); // end imports API routes
@@ -1216,17 +1214,6 @@ Route::group(['prefix' => 'v1', 'middleware' => ['api', 'api-throttle:api']], fu
         )->name('api.settings.backups.download');
 
     });
-
-    Route::resource('settings',
-        Api\SettingsController::class,
-        ['names' => [
-            'update' => 'api.settings.update',
-            'store' => 'api.settings.store',
-        ],
-            'except' => ['create', 'edit', 'index', 'destroy', 'show'],
-            'parameters' => ['setting' => 'setting_id'],
-        ]
-    ); // end settings API
 
     /**
      * Saved searches API routes. Private-only CRUD for v1. Each

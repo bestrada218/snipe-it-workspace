@@ -114,10 +114,10 @@ class ConsumablesController extends Controller
 
             $source_image = $cloned->image;
             if ($source_image) {
-                $new_image_name = 'clone-' . date('U') . '-' . $source_image;
+                $new_image_name = 'clone-'.date('U').'-'.$source_image;
                 Storage::disk('public')->copy(
-                    FileStorage::Consumables->publicPath() . $source_image,
-                    FileStorage::Consumables->publicPath() . $new_image_name,
+                    FileStorage::Consumables->publicPath().$source_image,
+                    FileStorage::Consumables->publicPath().$new_image_name,
                 );
                 $consumable->image = $new_image_name;
             }

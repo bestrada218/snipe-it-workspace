@@ -701,7 +701,9 @@ class AssetsController extends Controller
         // location_id entirely (a partial update API caller, an older
         // form) still leaves the existing value intact. Present-but-
         // blank clears via the mutator (see setLocationIdAttribute).
-        if ($request->has('location_id')) {
+        // A blank value never clears the location of an assigned asset: it usually
+        // means the form was opened before the asset was checked out.
+        if ($request->has('location_id') && ($request->filled('location_id') || ! $asset->assigned_to)) {
             $asset->location_id = $request->input('location_id');
         }
         $asset->forceFill($warehouse);
@@ -709,16 +711,10 @@ class AssetsController extends Controller
 
         $status = Statuslabel::find($request->input('status_id'));
 
-        // This is an archived or undeployable - we should check the asset back in.
-        // Pending is allowed here
-        if (($status) && (($status->getStatuslabelType() != 'pending') && ($status->getStatuslabelType() != 'deployable')) && ($target = $asset->assignedTo)) {
-            $originalValues = $asset->getRawOriginal();
-            $asset->assigned_to = null;
-            $asset->assigned_type = null;
-            $asset->accepted = null;
-            $asset->last_checkin = now();
-            event(new CheckoutableCheckedIn($asset, $target, auth()->user(), 'Checkin on asset update with '.$status->getStatuslabelType().' status', date('Y-m-d H:i:s'), $originalValues));
-        }
+        // An archived or undeployable status checks the asset back in; pending does not.
+        $checkinTarget = $status && ! in_array($status->getStatuslabelType(), ['pending', 'deployable'], true)
+            ? $asset->assignedTo
+            : null;
 
         if ($request->filled('image_delete')) {
             try {
@@ -774,7 +770,13 @@ class AssetsController extends Controller
             return redirect()->back()->withInput()->withErrors(['serials.1' => trans('asset-csv.errors.serial_required', ['model' => $model->name])]);
         }
         $wasPending = $asset->details_pending;
+        $originalValues = $asset->getRawOriginal();
+        // The edit is saved while the asset is still assigned, so that history keeps every change.
         if ($asset->save()) {
+            if ($checkinTarget) {
+                $this->checkInAfterEdit($asset, $checkinTarget, $status, $originalValues);
+            }
+
             $response = Helper::getRedirectOption($request, $asset->id, 'Assets');
             if ($asset->details_pending) {
                 return $response->with('warning', trans('asset-batch.saved_pending', [
@@ -790,6 +792,19 @@ class AssetsController extends Controller
     }
 
     /**
+     * Check in an asset whose new status no longer allows it to be assigned.
+     */
+    private function checkInAfterEdit(Asset $asset, $target, Statuslabel $status, array $originalValues): void
+    {
+        $asset->assigned_to = null;
+        $asset->assigned_type = null;
+        $asset->accepted = null;
+        $asset->last_checkin = now();
+        event(new CheckoutableCheckedIn($asset, $target, auth()->user(), 'Checkin on asset update with '.$status->getStatuslabelType().' status', date('Y-m-d H:i:s'), $originalValues));
+        $asset->save();
+    }
+
+    /**
      * Delete a given asset (mark as deleted).
      *
      * @author [A. Gianotto] [<snipe@snipe.net>]
@@ -799,6 +814,9 @@ class AssetsController extends Controller
     public function destroy(Request $request, Asset $asset): RedirectResponse
     {
         $this->authorize('delete', $asset);
+        if ($blocker = $asset->deletionBlocker()) {
+            return redirect()->back()->with('error', $blocker);
+        }
         if ($asset->assignedTo) {
             $asset->checkIn(auth()->user(), 'Checkin on delete');
         }
@@ -995,6 +1013,12 @@ class AssetsController extends Controller
         $cloned->serial = '';
         $cloned->assigned_to = '';
         $cloned->deleted_at = '';
+        // A copy of an item still waiting for its details starts as an ordinary new one.
+        if ($asset->details_pending) {
+            $cloned->details_pending = false;
+            $cloned->model_id = null;
+            $cloned->status_id = null;
+        }
 
         return view('hardware/edit')
             ->with($this->customFieldFormData(old('model_id', $asset->model_id)))
@@ -1097,6 +1121,7 @@ class AssetsController extends Controller
 
     public function auditStore(UploadFileRequest $request, Asset $asset)
     {
+        $request->validate(['note' => ['nullable', 'string', 'max:65535']]);
 
         $this->authorize('audit', Asset::class);
         // Per-instance authorize: without this, FMCS enforcement on

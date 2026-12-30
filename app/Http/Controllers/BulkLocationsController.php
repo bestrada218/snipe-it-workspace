@@ -9,8 +9,10 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class BulkLocationsController extends Controller
 {
@@ -72,80 +74,88 @@ class BulkLocationsController extends Controller
         $companyScopeMismatchCount = 0;
         $parentCompanyMismatchCount = 0;
 
-        foreach (Location::whereIn('id', $ids)->get() as $location) {
-            if (! Gate::allows('update', $location)) {
-                continue;
-            }
-
-            $rowUpdates = $update_array;
-
-            // The row can't be its own parent. Watson's non_circular
-            // validator would reject a save that formed a longer cycle
-            // through descendants. Catching the trivial self case up
-            // front lets those rows still apply their other fields.
-            if ($newParentId !== null && $newParentId === $location->id) {
-                unset($rowUpdates['parent_id']);
-            }
-
-            // Under FMCS + location scoping, reassigning a location's
-            // company_id changes what other tenants can see at that
-            // location. If the location still has assets, accessories,
-            // consumables, components, users, or a manager tied to a
-            // different company, the reassignment would create a
-            // visibility mismatch. Skip company_id on that row (other
-            // fields still apply) and count the skip so the flash
-            // can tell the operator how many rows didn't move.
-            if ($scopeLocationsFmcs && $companyChangeRequested && array_key_exists('company_id', $rowUpdates)) {
-                $mismatched = Helper::test_locations_fmcs(false, $location->id, $rowUpdates['company_id']);
-                if ($mismatched !== []) {
-                    unset($rowUpdates['company_id']);
-                    $companyScopeMismatchCount++;
-                }
-            }
-
-            // Parent/child company invariant under FMCS. Mirrors the
-            // rejection at LocationsController::update for
-            // single edits. If the effective (post-update) parent
-            // belongs to a different company than the effective
-            // (post-update) company_id, the pair would violate the
-            // invariant. Skip parent_id if the operator explicitly
-            // submitted one, or skip company_id if only that was
-            // changed and the existing parent no longer matches.
-            if ($fmcsOn) {
-                $effectiveCompanyId = array_key_exists('company_id', $rowUpdates)
-                    ? $rowUpdates['company_id']
-                    : $location->company_id;
-                $effectiveParentId = array_key_exists('parent_id', $rowUpdates)
-                    ? $rowUpdates['parent_id']
-                    : $location->parent_id;
-
-                if ($effectiveParentId !== null) {
-                    // withoutGlobalScopes: Location::CompanyableScope would
-                    // filter a cross-tenant parent out for a scoped
-                    // non-superuser, so find() would return null and the
-                    // null check below would short-circuit the reject
-                    // branch, letting a cross-company parent link save
-                    // through. See ValidationServiceProvider::fmcs_location
-                    // for the sibling fix.
-                    $parent = Location::withoutGlobalScopes()->find($effectiveParentId);
-                    if ($parent && $parent->company_id != $effectiveCompanyId) {
-                        if (array_key_exists('parent_id', $rowUpdates)) {
-                            unset($rowUpdates['parent_id']);
-                        } elseif (array_key_exists('company_id', $rowUpdates)) {
-                            unset($rowUpdates['company_id']);
-                        }
-                        $parentCompanyMismatchCount++;
+        // All or nothing, so that a refused row never leaves the others half changed.
+        try {
+            DB::transaction(function () use ($ids, $update_array, $newParentId, $fmcsOn, $scopeLocationsFmcs, $companyChangeRequested, &$successCount, &$companyScopeMismatchCount, &$parentCompanyMismatchCount): void {
+                foreach (Location::whereIn('id', $ids)->get() as $location) {
+                    if (! Gate::allows('update', $location)) {
+                        continue;
                     }
+
+                    $rowUpdates = $update_array;
+
+                    // The row can't be its own parent. Watson's non_circular
+                    // validator would reject a save that formed a longer cycle
+                    // through descendants. Catching the trivial self case up
+                    // front lets those rows still apply their other fields.
+                    if ($newParentId !== null && $newParentId === $location->id) {
+                        unset($rowUpdates['parent_id']);
+                    }
+
+                    // Under FMCS + location scoping, reassigning a location's
+                    // company_id changes what other tenants can see at that
+                    // location. If the location still has assets, accessories,
+                    // consumables, components, users, or a manager tied to a
+                    // different company, the reassignment would create a
+                    // visibility mismatch. Skip company_id on that row (other
+                    // fields still apply) and count the skip so the flash
+                    // can tell the operator how many rows didn't move.
+                    if ($scopeLocationsFmcs && $companyChangeRequested && array_key_exists('company_id', $rowUpdates)) {
+                        $mismatched = Helper::test_locations_fmcs(false, $location->id, $rowUpdates['company_id']);
+                        if ($mismatched !== []) {
+                            unset($rowUpdates['company_id']);
+                            $companyScopeMismatchCount++;
+                        }
+                    }
+
+                    // Parent/child company invariant under FMCS. Mirrors the
+                    // rejection at LocationsController::update for
+                    // single edits. If the effective (post-update) parent
+                    // belongs to a different company than the effective
+                    // (post-update) company_id, the pair would violate the
+                    // invariant. Skip parent_id if the operator explicitly
+                    // submitted one, or skip company_id if only that was
+                    // changed and the existing parent no longer matches.
+                    if ($fmcsOn) {
+                        $effectiveCompanyId = array_key_exists('company_id', $rowUpdates)
+                            ? $rowUpdates['company_id']
+                            : $location->company_id;
+                        $effectiveParentId = array_key_exists('parent_id', $rowUpdates)
+                            ? $rowUpdates['parent_id']
+                            : $location->parent_id;
+
+                        if ($effectiveParentId !== null) {
+                            // withoutGlobalScopes: Location::CompanyableScope would
+                            // filter a cross-tenant parent out for a scoped
+                            // non-superuser, so find() would return null and the
+                            // null check below would short-circuit the reject
+                            // branch, letting a cross-company parent link save
+                            // through. See ValidationServiceProvider::fmcs_location
+                            // for the sibling fix.
+                            $parent = Location::withoutGlobalScopes()->find($effectiveParentId);
+                            if ($parent && $parent->company_id != $effectiveCompanyId) {
+                                if (array_key_exists('parent_id', $rowUpdates)) {
+                                    unset($rowUpdates['parent_id']);
+                                } elseif (array_key_exists('company_id', $rowUpdates)) {
+                                    unset($rowUpdates['company_id']);
+                                }
+                                $parentCompanyMismatchCount++;
+                            }
+                        }
+                    }
+
+                    if (count($rowUpdates) === 0) {
+                        continue;
+                    }
+
+                    if (! $location->fill($rowUpdates)->save()) {
+                        throw ValidationException::withMessages(['parent_id' => $location->name.': '.$location->getErrors()->first()]);
+                    }
+                    $successCount++;
                 }
-            }
-
-            if (count($rowUpdates) === 0) {
-                continue;
-            }
-
-            if ($location->fill($rowUpdates)->save()) {
-                $successCount++;
-            }
+            });
+        } catch (ValidationException $e) {
+            return redirect()->route('locations.index')->with('error', $e->validator->errors()->first());
         }
 
         if ($successCount === 0) {

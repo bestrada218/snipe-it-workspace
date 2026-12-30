@@ -75,6 +75,12 @@ class SnipeModel extends Model
 
             return;
         }
+        // Text that is not an amount is kept, so that validation refuses it instead of erasing the price.
+        if (is_string($value) && trim($value) !== '' && ! Helper::isAmount($value)) {
+            $this->attributes['purchase_cost'] = $value;
+
+            return;
+        }
         $value = Helper::ParseCurrency($value);
 
         if ($value == 0) {

@@ -14,11 +14,11 @@ use App\Models\Location;
 use App\Models\Statuslabel;
 use App\Models\User;
 use App\Services\AssetReturns;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Validation\Rule;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 
 class AssetCheckinController extends Controller
 {

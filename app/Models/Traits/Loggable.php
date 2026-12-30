@@ -250,6 +250,11 @@ trait Loggable
         foreach ($originalValues as $key => $oldValue) {
             $newValue = $this->getAttributes()[$key];
 
+            // A date-only column comes back with a midnight time once it is set again.
+            if (is_string($oldValue) && $newValue === $oldValue.' 00:00:00') {
+                continue;
+            }
+
             // special-case handling for 'permissions' key of Users
             if ($key === 'permissions' and $this instanceof User) {
                 $permissionChanges = $this->getPermissionChanges($oldValue, $newValue);

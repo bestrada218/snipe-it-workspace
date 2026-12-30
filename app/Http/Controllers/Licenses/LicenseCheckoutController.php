@@ -22,6 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class LicenseCheckoutController extends Controller
 {
@@ -149,6 +150,11 @@ class LicenseCheckoutController extends Controller
                 $checkoutTarget = $this->checkoutToUser($license, $licenseSeat);
             }
         });
+
+        // The person or asset chosen no longer exists.
+        if ($checkoutTarget instanceof RedirectResponse) {
+            return $checkoutTarget;
+        }
 
         if ($request->filled('assigned_asset')) {
             session()->put([
@@ -316,6 +322,7 @@ class LicenseCheckoutController extends Controller
         }
 
         $assigned_count = 0;
+        $needReason = 0;
 
         foreach ($users as $user) {
 
@@ -335,9 +342,16 @@ class LicenseCheckoutController extends Controller
             // decrement of $avail_count double-counts. Wrap each iteration
             // in a transaction with freeSeat(lock: true) so the seat is
             // pinned to this iteration until the save + log commit.
-            $seatClaimed = DB::transaction(function () use ($license, $user, &$avail_count, &$assigned_count) {
+            $seatClaimed = DB::transaction(function () use ($license, $user, &$avail_count, &$assigned_count, &$needReason) {
                 $licenseSeat = $license->freeSeat(lock: true);
                 if (! $licenseSeat) {
+                    return false;
+                }
+                try {
+                    DuplicateAssignments::confirmOrRefuse(request(), $license, $user, ignoreSeat: $licenseSeat->id);
+                } catch (ValidationException) {
+                    $needReason++;
+
                     return false;
                 }
                 $licenseSeat->assigned_to = $user->id;
@@ -499,20 +513,27 @@ class LicenseCheckoutController extends Controller
             $claimed = 0;
 
             for ($i = 0; $i < $qty; $i++) {
-                $seatClaimed = DB::transaction(function () use ($license, $targetUser, $note): ?LicenseSeat {
-                    $seat = $license->freeSeat(lock: true);
-                    if (! $seat) {
-                        return null;
-                    }
-                    $seat->assigned_to = $targetUser->id;
-                    $seat->created_by = auth()->id();
-                    $seat->notes = $note;
-                    if (! $seat->save()) {
-                        return null;
-                    }
+                try {
+                    $seatClaimed = DB::transaction(function () use ($license, $targetUser, $note): ?LicenseSeat {
+                        $seat = $license->freeSeat(lock: true);
+                        if (! $seat) {
+                            return null;
+                        }
+                        DuplicateAssignments::confirmOrRefuse(request(), $license, $targetUser, ignoreSeat: $seat->id);
+                        $seat->assigned_to = $targetUser->id;
+                        $seat->created_by = auth()->id();
+                        $seat->notes = $note;
+                        if (! $seat->save()) {
+                            return null;
+                        }
 
-                    return $seat;
-                });
+                        return $seat;
+                    });
+                } catch (ValidationException $e) {
+                    $errors[] = $e->validator->errors()->first();
+
+                    continue 2;
+                }
 
                 if (! $seatClaimed) {
                     break;

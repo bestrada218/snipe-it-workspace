@@ -46,7 +46,7 @@
 
                     <h2 class="tag-codes-heading">{{ trans('asset-batch.what') }}</h2>
                     <div data-batch-rows>
-                        @foreach (old('rows', [['quantity' => '', 'type' => '']]) as $index => $row)
+                        @foreach (old('rows') ?: [['quantity' => '', 'type' => '']] as $index => $row)
                             @include('hardware.partials.batch-row', ['index' => $index, 'row' => $row])
                         @endforeach
                     </div>

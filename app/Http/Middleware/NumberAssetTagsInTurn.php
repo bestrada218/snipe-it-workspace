@@ -10,12 +10,11 @@ use Illuminate\Support\Facades\Cache;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Forms that receive the next free tag number are saved one after another.
- * Without it, two saves at the same time choose the same number, and a create
- * that runs in a transaction cannot see the number the other one just took.
+ * Saves that write an asset tag run one after another. Without it, two saves at
+ * the same time choose the same number or both pass the uniqueness check, and a
+ * create that runs in a transaction cannot see the tag the other one just took.
  *
- * When the wait is too long the save goes ahead: the reservation table still
- * prevents repeated numbers.
+ * When the wait is too long the save goes ahead.
  */
 class NumberAssetTagsInTurn
 {
@@ -25,10 +24,16 @@ class NumberAssetTagsInTurn
 
     private const WAIT_SECONDS = 20;
 
+    private const CREATES = ['hardware.store', 'api.assets.store', 'hardware.batch.store', 'hardware.csv.store'];
+
+    private const EDITS = ['hardware.update', 'api.assets.update'];
+
     public function handle(Request $request, Closure $next): Response
     {
-        $takesNumbers = AssetTagSequence::assignsFreeNumber() || $request->routeIs('hardware.batch.store', 'hardware.csv.store');
-        if ($request->isMethodSafe() || ! $takesNumbers) {
+        $writesTags = $request->routeIs(self::CREATES)
+            || ($request->routeIs(self::EDITS) && $request->hasAny(['asset_tag', 'asset_tags']))
+            || AssetTagSequence::assignsFreeNumber();
+        if ($request->isMethodSafe() || ! $writesTags) {
             return $next($request);
         }
 

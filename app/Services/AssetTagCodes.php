@@ -158,6 +158,13 @@ final class AssetTagCodes
         $locations = $locations->put($location->id, $moved);
         $after = self::sites($locations);
 
+        // The same rule saveLocation() applies: a code outside a state is two letters.
+        foreach ($locations->whereNotNull('tag_code') as $id => $coded) {
+            if (($before->has($id) || $id === $location->id) && ! $after->has($id) && ! preg_match(self::STATE_PATTERN, $coded->tag_code)) {
+                throw ValidationException::withMessages(['parent_id' => trans('asset-tag-codes.state_code_rule', ['name' => $coded->name])]);
+            }
+        }
+
         $usage = self::usage();
         foreach ($before as $id => $prefix) {
             if (($usage[$prefix] ?? 0) > 0 && $after->get($id)?->prefix() !== $prefix) {

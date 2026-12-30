@@ -107,7 +107,7 @@
                     </div>
                     <div class="col-md-7">
                         <label class="form-control">
-                            <input type="checkbox" name="reassignable" value="1" aria-label="reassignable" @checked(old('reassignable', $item->id ? $item->reassignable : '1'))>
+                            <input type="checkbox" name="reassignable" value="1" aria-label="reassignable" @checked(old('reassignable', $item->reassignable ?? '1'))>
                             {{ trans('general.yes') }}
                         </label>
                     </div>

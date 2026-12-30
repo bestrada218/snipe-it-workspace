@@ -42,6 +42,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 
 /**
@@ -222,10 +223,10 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     protected $rules = [
         'model_id' => ['required', 'integer', 'exists:models,id,deleted_at,NULL', 'not_array'],
         'status_id' => ['required', 'integer', 'exists:status_labels,id'],
-        'asset_tag' => ['required', 'min:1', 'max:255', 'unique_undeleted:assets,asset_tag', 'not_array'],
-        'name' => ['nullable', 'max:255'],
+        'asset_tag' => ['required', 'min:1', 'max:191', 'unique_undeleted:assets,asset_tag', 'not_array'],
+        'name' => ['nullable', 'max:191', 'not_array'],
         'company_id' => ['nullable', 'integer', 'exists:companies,id', 'fmcs_company'],
-        'warranty_months' => ['nullable', 'numeric', 'digits_between:0,240'],
+        'warranty_months' => ['nullable', 'numeric', 'min:0', 'max:1200'],
         'last_checkout' => ['nullable', 'date_format:Y-m-d H:i:s'],
         'last_checkin' => ['nullable', 'date_format:Y-m-d H:i:s'],
         'expected_checkin' => ['nullable', 'date'],
@@ -234,7 +235,7 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
         'location_id' => ['nullable', 'exists:locations,id', 'fmcs_location'],
         'rtd_location_id' => ['nullable', 'exists:locations,id', 'fmcs_location'],
         'purchase_date' => ['nullable', 'date', 'date_format:Y-m-d'],
-        'serial' => ['nullable', 'string', 'unique_undeleted:assets,serial'],
+        'serial' => ['nullable', 'string', 'max:191', 'unique_undeleted:assets,serial'],
         'purchase_cost' => ['nullable', 'numeric', 'gte:0', 'max:99999999999999999.99'],
         'supplier_id' => ['nullable', 'exists:suppliers,id'],
         'asset_eol_date' => ['nullable', 'date'],
@@ -1236,6 +1237,38 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     }
 
     /**
+     * Whether the other asset is assigned to this one, directly or through others.
+     */
+    public function holds(Asset $other): bool
+    {
+        $seen = [];
+        while ($other->assigned_type === self::class && $other->assigned_to && ! isset($seen[$other->id])) {
+            if ((int) $other->assigned_to === (int) $this->id) {
+                return true;
+            }
+            $seen[$other->id] = true;
+            $other = self::withTrashed()->find($other->assigned_to) ?? $other;
+        }
+
+        return false;
+    }
+
+    /**
+     * Why this asset cannot be deleted yet, or null when it can.
+     */
+    public function deletionBlocker(): ?string
+    {
+        if ($this->shipments()->open()->exists()) {
+            return trans('admin/hardware/message.delete.open_shipment', ['asset_tag' => $this->asset_tag]);
+        }
+        if ($this->assignedAssets()->whereNull('assets.deleted_at')->exists()) {
+            return trans('admin/hardware/message.delete.has_assets', ['asset_tag' => $this->asset_tag]);
+        }
+
+        return null;
+    }
+
+    /**
      * Determines if an asset is available for checkout.
      * This checks to see if it's checked out to an invalid (deleted) user
      * OR if the assigned_to and deleted_at fields on the asset are empty AND
@@ -1306,6 +1339,11 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
             }
             if ($this->is($target)) {
                 throw new CheckoutNotAllowed('You cannot check an asset out to itself.');
+            }
+            if ($target instanceof self && $this->holds($target)) {
+                throw ValidationException::withMessages([
+                    'assigned_asset' => trans('admin/hardware/message.checkout.circular'),
+                ]);
             }
 
             if ($expected_checkin) {

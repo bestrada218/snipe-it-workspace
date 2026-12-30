@@ -43,14 +43,6 @@ Route::group(['prefix' => 'users', 'middleware' => ['auth']], function () {
     )->name('users.clone.show')->withTrashed();
 
     Route::post(
-        '{user}/clone',
-        [
-            Users\UsersController::class,
-            'postCreate',
-        ]
-    )->name('users.clone.store')->withTrashed();
-
-    Route::post(
         '{user}/restore',
         [
             Users\UsersController::class,

@@ -7,9 +7,11 @@ use App\Events\CheckoutableCheckedOut;
 use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Consumable;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -69,6 +71,12 @@ class CheckoutConsumableTool extends Tool
             $locked = Consumable::whereKey($consumable->id)->lockForUpdate()->first();
             if (! $locked || $locked->numRemaining() <= 0) {
                 return Response::make(Response::error(trans('mcp.no_units_remaining')));
+            }
+
+            try {
+                DuplicateAssignments::confirmOrRefuse(request(), $locked, $user);
+            } catch (ValidationException $e) {
+                return Response::make(Response::error($e->validator->errors()->first()));
             }
 
             $consumable->users()->attach($consumable->id, [

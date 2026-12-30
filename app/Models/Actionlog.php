@@ -70,7 +70,15 @@ class Actionlog extends SnipeModel
         $locations = LocationGroupScope::allowedIds(LocationGroupScope::currentUser());
 
         if ($locations !== null) {
-            $query->whereIntegerInRaw('action_logs.location_id', $locations);
+            // Notes, edits and audits carry no location of their own: they follow the item they are about.
+            $query->where(function (Builder $visible) use ($locations) {
+                $visible->whereIntegerInRaw('action_logs.location_id', $locations);
+                foreach ([Asset::class, User::class, Accessory::class, Consumable::class, Component::class] as $class) {
+                    $visible->orWhere(fn (Builder $logs) => $logs->whereNull('action_logs.location_id')
+                        ->where('action_logs.item_type', $class)
+                        ->whereIn('action_logs.item_id', $class::query()->select((new $class)->qualifyColumn('id'))));
+                }
+            });
         }
 
         return $query->when($disabled !== [], function (Builder $query) use ($disabled) {
@@ -184,7 +192,7 @@ class Actionlog extends SnipeModel
 
         $map = [];
         foreach (glob(app_path('Models/*.php')) ?: [] as $file) {
-            $class = 'App\\Models\\' . basename($file, '.php');
+            $class = 'App\\Models\\'.basename($file, '.php');
 
             // Action logs don't log themselves, so self-reference is a
             // dead branch. Skipping keeps the subquery list tight.
@@ -192,7 +200,7 @@ class Actionlog extends SnipeModel
                 continue;
             }
 
-            if (!class_exists($class) || !is_subclass_of($class, Model::class)) {
+            if (! class_exists($class) || ! is_subclass_of($class, Model::class)) {
                 continue;
             }
 
@@ -200,7 +208,7 @@ class Actionlog extends SnipeModel
                 continue;
             }
 
-            if (!in_array(CompanyableTrait::class, class_uses_recursive($class), true)) {
+            if (! in_array(CompanyableTrait::class, class_uses_recursive($class), true)) {
                 continue;
             }
 
@@ -211,7 +219,7 @@ class Actionlog extends SnipeModel
             $hasCompanyColumn = static::$companyColumnCache[$table]
                 ??= Schema::hasColumn($table, 'company_id');
 
-            if (!$hasCompanyColumn) {
+            if (! $hasCompanyColumn) {
                 continue;
             }
 

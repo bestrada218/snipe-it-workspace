@@ -13,10 +13,12 @@ use App\Models\CheckoutAcceptance;
 use App\Models\License;
 use App\Models\LicenseSeat;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -100,7 +102,7 @@ class TransferAssetsTool extends Tool
         // class-level permission the web UserItemTransferController
         // uses. A caller who can transfer assets but can't see
         // accessories or licenses gets a usable asset preview
-        // without the other sections leaking metadata. 
+        // without the other sections leaking metadata.
         $assets = Gate::allows('checkin', Asset::class) && Gate::allows('checkout', Asset::class)
             ? Asset::where('assigned_type', User::class)
                 ->where('assigned_to', $from->id)
@@ -244,6 +246,13 @@ class TransferAssetsTool extends Tool
 
                         continue;
                     }
+                    try {
+                        DuplicateAssignments::confirmOrRefuse(request(), $asset, $to);
+                    } catch (ValidationException $e) {
+                        $failures[] = "asset {$asset->asset_tag}: ".$e->validator->errors()->first();
+
+                        continue;
+                    }
                     if (! $asset->checkIn($actor, $note)) {
                         $failures[] = "asset {$asset->asset_tag}: checkin from source failed";
 
@@ -279,6 +288,15 @@ class TransferAssetsTool extends Tool
                         $failures[] = "accessory {$accessory->name}: target user is not allowed to receive items from this accessory's company";
 
                         continue;
+                    }
+                    if ($accessory) {
+                        try {
+                            DuplicateAssignments::confirmOrRefuse(request(), $accessory, $to);
+                        } catch (ValidationException $e) {
+                            $failures[] = "accessory {$accessory->name}: ".$e->validator->errors()->first();
+
+                            continue;
+                        }
                     }
                     $checkout->assigned_to = $to->id;
                     if (! $checkout->save()) {
@@ -317,6 +335,14 @@ class TransferAssetsTool extends Tool
                     // Mirror the web transfer: delete pending acceptances on
                     // the source side, then check in and check out as two
                     // saves so the activity log records both halves.
+                    try {
+                        DuplicateAssignments::confirmOrRefuse(request(), $license, $to, ignoreSeat: $seat->id);
+                    } catch (ValidationException $e) {
+                        $failures[] = "license {$license->name}: ".$e->validator->errors()->first();
+
+                        continue;
+                    }
+
                     CheckoutAcceptance::pending()
                         ->where('checkoutable_type', LicenseSeat::class)
                         ->where('checkoutable_id', $seat->id)

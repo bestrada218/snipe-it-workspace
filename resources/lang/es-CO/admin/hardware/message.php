@@ -135,6 +135,8 @@ return [
         'assigned_to_error' => '{1}La placa :asset_tag está asignada actualmente. Ingrese este equipo antes de eliminarlo.|[2,*]Las placas :asset_tag están asignadas actualmente. Ingrese estos equipos antes de eliminarlos.',
         'nothing_updated' => 'No se seleccionaron activos, por lo que no se eliminó nada.',
         'success' => 'El activo se ha eliminado correctamente.',
+        'open_shipment' => ':asset_tag tiene un envío abierto. Complételo o cancélelo antes de eliminar el activo.',
+        'has_assets' => ':asset_tag tiene otros activos asignados. Ingréselos antes de eliminarlo.',
     ],
 
     'checkout' => [
@@ -142,10 +144,12 @@ return [
         'success' => 'Equipo asignado correctamente.',
         'user_does_not_exist' => 'Este usuario no es correcto. Por favor, inténtelo de nuevo.',
         'not_available' => '¡Ese equipo no está disponible para ser asignado!',
+        'circular' => 'Estos activos no se pueden asignar el uno al otro.',
         'no_assets_selected' => 'Debe seleccionar al menos un activo de la lista',
     ],
 
     'multi-checkout' => [
+        'unavailable' => 'No se asignó nada. Estos activos no se pueden asignar en este momento: :tags.',
         'error' => 'El activo no fue asignado, por favor, intente nuevamente|Los activos no fueron asignados, por favor, intente nuevamente',
         'success' => 'El activo fue asignado correctamente|Los activos fueron asignados correctamente.',
     ],

@@ -18,6 +18,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ConsumableCheckoutController extends Controller
 {
@@ -330,26 +331,35 @@ class ConsumableCheckoutController extends Controller
 
             $overAllocated = false;
 
-            DB::transaction(function () use ($consumable, $targetUser, $qty, $note, $adminUser, &$overAllocated): void {
-                $locked = Consumable::whereKey($consumable->id)->lockForUpdate()->first();
+            try {
+                DB::transaction(function () use ($consumable, $targetUser, $qty, $note, $adminUser, &$overAllocated): void {
+                    $locked = Consumable::whereKey($consumable->id)->lockForUpdate()->first();
 
-                if (! $locked || $locked->numRemaining() < $qty) {
-                    $overAllocated = true;
+                    if (! $locked || $locked->numRemaining() < $qty) {
+                        $overAllocated = true;
 
-                    return;
-                }
+                        return;
+                    }
 
-                $consumedAt = $consumable->auto_consume_on_checkout ? now() : null;
-                for ($i = 0; $i < $qty; $i++) {
-                    $consumable->users()->attach($consumable->id, [
-                        'consumable_id' => $consumable->id,
-                        'created_by' => $adminUser->id,
-                        'assigned_to' => $targetUser->id,
-                        'note' => $note,
-                        'consumed_at' => $consumedAt,
-                    ]);
-                }
-            });
+                    // Only what the person already holds counts: the quantity is what they asked for.
+                    DuplicateAssignments::confirmOrRefuse(request(), $locked, $targetUser);
+
+                    $consumedAt = $consumable->auto_consume_on_checkout ? now() : null;
+                    for ($i = 0; $i < $qty; $i++) {
+                        $consumable->users()->attach($consumable->id, [
+                            'consumable_id' => $consumable->id,
+                            'created_by' => $adminUser->id,
+                            'assigned_to' => $targetUser->id,
+                            'note' => $note,
+                            'consumed_at' => $consumedAt,
+                        ]);
+                    }
+                });
+            } catch (ValidationException $e) {
+                $errors[] = $e->validator->errors()->first();
+
+                continue;
+            }
 
             if ($overAllocated) {
                 $errors[] = trans('admin/hardware/message.requests.row_over_allocated', [

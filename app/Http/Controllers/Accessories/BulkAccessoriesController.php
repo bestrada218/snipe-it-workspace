@@ -13,6 +13,7 @@ use App\Models\Company;
 use App\Models\Location;
 use App\Models\SnipeModel;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -208,25 +209,31 @@ class BulkAccessoriesController extends Controller
 
         $overAllocated = false;
 
-        DB::transaction(function () use ($accessory, $target, $note, $checkoutAt, &$overAllocated): void {
-            $locked = Accessory::whereKey($accessory->id)->lockForUpdate()->first();
+        try {
+            DB::transaction(function () use ($accessory, $target, $note, $checkoutAt, &$overAllocated): void {
+                $locked = Accessory::whereKey($accessory->id)->lockForUpdate()->first();
 
-            if (! $locked || $locked->numRemaining() < 1) {
-                $overAllocated = true;
+                if (! $locked || $locked->numRemaining() < 1) {
+                    $overAllocated = true;
 
-                return;
-            }
+                    return;
+                }
 
-            $checkout = new AccessoryCheckout([
-                'accessory_id' => $accessory->id,
-                'created_at' => $checkoutAt,
-                'assigned_to' => $target->id,
-                'assigned_type' => $target::class,
-                'note' => $note,
-            ]);
-            $checkout->created_by = auth()->id();
-            $checkout->save();
-        });
+                DuplicateAssignments::confirmOrRefuse(request(), $locked, $target);
+
+                $checkout = new AccessoryCheckout([
+                    'accessory_id' => $accessory->id,
+                    'created_at' => $checkoutAt,
+                    'assigned_to' => $target->id,
+                    'assigned_type' => $target::class,
+                    'note' => $note,
+                ]);
+                $checkout->created_by = auth()->id();
+                $checkout->save();
+            });
+        } catch (ValidationException $e) {
+            return $accessory->name.': '.$e->validator->errors()->first();
+        }
 
         if ($overAllocated) {
             return trans('admin/accessories/message.bulk.checkout.skipped_unavailable', ['name' => $accessory->name]);

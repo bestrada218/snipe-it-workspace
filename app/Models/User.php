@@ -192,7 +192,13 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
         'username' => 'nullable|required_if:activated,1|string|min:1|unique_undeleted|max:191',
         'email' => 'email|nullable|max:191',
         'password' => 'required|min:8',
-        'locale' => 'max:10|nullable',
+        // A language code such as en-US (CheckLocale::LOCALE_PATTERN).
+        'locale' => ['nullable', 'max:10', 'regex:/^[a-z]{2,3}([-_][A-Za-z0-9]{2,4})?$/'],
+        'phone' => 'nullable|max:191',
+        'mobile' => 'nullable|max:191',
+        'jobtitle' => 'nullable|max:191',
+        'employee_num' => 'nullable|max:191',
+        'gravatar' => 'nullable|max:191',
         'website' => 'url|nullable|max:191',
         'manager_id' => 'nullable|exists:users,id|cant_manage_self|non_circular:users,id|fmcs_manager|fmcs_target_compat',
         'location_id' => 'exists:locations,id|nullable|fmcs_location',
@@ -2121,8 +2127,6 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
      * @author [A. Gianotto] [<snipe@snipe.net>]
      *
      * @since  [v4.0]
-     *
-     * @return bool
      */
     public function two_factor_active(): bool
     {

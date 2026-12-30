@@ -135,6 +135,8 @@ return [
         'assigned_to_error' => '{1}Asset Tag: :asset_tag is currently checked out. Check in this device before deletion.|[2,*]Asset Tags: :asset_tag are currently checked out. Check in these devices before deletion.',
         'nothing_updated' => 'No assets were selected, so nothing was deleted.',
         'success' => 'The asset was deleted successfully.',
+        'open_shipment' => ':asset_tag has an open shipment. Complete or cancel it before deleting the asset.',
+        'has_assets' => ':asset_tag has other assets assigned to it. Check them in before deleting it.',
     ],
 
     'checkout' => [
@@ -142,10 +144,12 @@ return [
         'success' => 'Asset checked out successfully.',
         'user_does_not_exist' => 'That user is invalid. Please try again.',
         'not_available' => 'That asset is not available for checkout!',
+        'circular' => 'These assets cannot be assigned to each other.',
         'no_assets_selected' => 'You must select at least one asset from the list',
     ],
 
     'multi-checkout' => [
+        'unavailable' => 'Nothing was checked out. These assets cannot be assigned right now: :tags.',
         'error' => 'Asset was not checked out, please try again|Assets were not checked out, please try again',
         'success' => 'Asset checked out successfully.|Assets checked out successfully.',
     ],

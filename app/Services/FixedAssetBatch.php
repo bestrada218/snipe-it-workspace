@@ -75,7 +75,7 @@ final class FixedAssetBatch
             $scope = $perLocation ? $site->scope($type) : '';
             $next[$scope] ??= (int) (AssetTagSequence::next($scope) ?? throw ValidationException::withMessages(['rows' => trans('asset-tags.sequence_exhausted')]));
             // The whole group has to fit, not only its first number.
-            if ($next[$scope] + $quantity - 1 > AssetTagSequence::limit($scope)) {
+            if (AssetTagSequence::limit($scope) < $next[$scope] + $quantity - 1) {
                 throw ValidationException::withMessages(['rows' => trans('asset-tags.sequence_exhausted')]);
             }
             for ($unit = 0; $unit < $quantity; $unit++) {

@@ -8,9 +8,11 @@ use App\Mcp\Traits\SnipeMcpTool;
 use App\Models\Asset;
 use App\Models\License;
 use App\Models\User;
+use App\Services\DuplicateAssignments;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -79,6 +81,12 @@ class CheckoutLicenseTool extends Tool
                 // FMCS target-side gate. Mirrors the REST / web paths.
                 if (! $license->canCheckoutTo($target)) {
                     return Response::make(Response::error(trans('general.error_user_company')));
+                }
+
+                try {
+                    DuplicateAssignments::confirmOrRefuse(request(), $license, $target, ignoreSeat: $seat->id);
+                } catch (ValidationException $e) {
+                    return Response::make(Response::error($e->validator->errors()->first()));
                 }
 
                 $seat->assigned_to = $target->id;

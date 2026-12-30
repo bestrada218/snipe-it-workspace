@@ -53,10 +53,6 @@ Route::group(['prefix' => 'accessories', 'middleware' => ['auth']], function () 
         [Accessories\AccessoriesController::class, 'getClone']
     )->name('clone/accessories');
 
-    Route::post('{accessory}/clone',
-        [Accessories\AccessoriesController::class, 'postCreate']
-    );
-
     Route::post('{accessory}/adjust-quantity',
         [Accessories\AccessoriesController::class, 'adjustQuantity']
     )->name('accessories.adjust-quantity');

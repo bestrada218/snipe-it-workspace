@@ -91,7 +91,7 @@ class LicenseSeatsController extends Controller
         $this->authorize('view', License::class);
 
         // Load the owning License through CompanyableScope first
-        if (!License::find($licenseId)) {
+        if (! License::find($licenseId)) {
             return response()->json(Helper::formatStandardApiResponse('error', null, 'Seat ID or license not found or the seat does not belong to this license'));
         }
 
@@ -201,6 +201,14 @@ class LicenseSeatsController extends Controller
 
                         return;
                     }
+                }
+
+                $newHolder = ($targetUser && $targetUser->id !== (int) $licenseSeat->assigned_to)
+                    || ($targetAsset && $targetAsset->id !== (int) $licenseSeat->asset_id);
+                if ($newHolder && $license->isInactive()) {
+                    $errorResponse = response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/licenses/message.checkout.unavailable')));
+
+                    return;
                 }
 
                 $oldUser = $licenseSeat->user;

@@ -9,7 +9,9 @@ use App\Models\Asset;
 use App\Models\Location;
 use App\Models\User;
 use App\Services\AssetCheckoutService;
+use App\Services\DuplicateAssignments;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -90,16 +92,22 @@ class CheckoutAssetTool extends Tool
         // unreassignable seat, or occupied seat on a non-reassignable
         // license. Surface those as a structured MCP error.
         try {
-            $ok = $this->checkoutService->checkout(
-                $asset,
-                $target,
-                auth()->user(),
-                checkoutAt: $request->filled('checkout_at') ? $request->get('checkout_at') : null,
-                expectedCheckin: $request->filled('expected_checkin') ? $request->get('expected_checkin') : null,
-                note: $request->filled('note') ? $request->get('note') : null,
-            );
+            $ok = DB::transaction(function () use ($asset, $target, $request) {
+                DuplicateAssignments::confirmOrRefuse(request(), $asset, $target);
+
+                return $this->checkoutService->checkout(
+                    $asset,
+                    $target,
+                    auth()->user(),
+                    checkoutAt: $request->filled('checkout_at') ? $request->get('checkout_at') : null,
+                    expectedCheckin: $request->filled('expected_checkin') ? $request->get('expected_checkin') : null,
+                    note: $request->filled('note') ? $request->get('note') : null,
+                );
+            });
         } catch (\App\Exceptions\CheckoutNotAllowed $e) {
             return Response::make(Response::error($e->getMessage()));
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return Response::make(Response::error($e->validator->errors()->first()));
         }
 
         if ($ok) {

@@ -16,6 +16,7 @@ use App\Models\Traits\Searchable;
 use App\Presenters\LicensePresenter;
 use App\Presenters\Presentable;
 use Carbon\Carbon;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -457,7 +458,9 @@ class License extends Depreciable implements Checkoutable, Importable
         if ($oldSeats > $newSeats) {
 
             // Need to delete seats... lets see if if we have enough.
-            $seatsAvailableForDelete = $license->licenseseats()->whereNull('assigned_to')->whereNull('asset_id')->limit($change);
+            // A used-up seat of a non-reassignable licence stays: removing and adding it again would free it.
+            $seatsAvailableForDelete = $license->licenseseats()->whereNull('assigned_to')->whereNull('asset_id')
+                ->where('unreassignable_seat', false)->limit($change);
 
             if ($change > $seatsAvailableForDelete->count()) {
                 Session::flash('error', trans('admin/licenses/message.assoc_users'));
@@ -556,12 +559,26 @@ class License extends Depreciable implements Checkoutable, Importable
      */
     public function setExpirationDateAttribute($value)
     {
-        if ($value == '' || $value == '0000-00-00') {
-            $value = null;
-        } else {
-            $value = (new Carbon($value))->toDateString();
+        $this->attributes['expiration_date'] = self::readDate($value);
+    }
+
+    /**
+     * A day as Y-m-d. Text that is not a real day is kept, so that validation refuses it.
+     */
+    private static function readDate(mixed $value): mixed
+    {
+        if ($value === null || $value === '' || $value === '0000-00-00') {
+            return null;
         }
-        $this->attributes['expiration_date'] = $value;
+        if (is_string($value) && (! preg_match('/\d/', $value)
+            || (preg_match('/^(\d{4})-(\d{2})-(\d{2})/', $value, $day) && ! checkdate((int) $day[2], (int) $day[3], (int) $day[1])))) {
+            return $value;
+        }
+        try {
+            return (new Carbon($value))->toDateString();
+        } catch (InvalidFormatException) {
+            return $value;
+        }
     }
 
     /**
@@ -575,12 +592,7 @@ class License extends Depreciable implements Checkoutable, Importable
      */
     public function setTerminationDateAttribute($value)
     {
-        if ($value == '' || $value == '0000-00-00') {
-            $value = null;
-        } else {
-            $value = (new Carbon($value))->toDateString();
-        }
-        $this->attributes['termination_date'] = $value;
+        $this->attributes['termination_date'] = self::readDate($value);
     }
 
     public function isInactive(): bool

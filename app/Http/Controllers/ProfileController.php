@@ -308,6 +308,21 @@ class ProfileController extends Controller
         return redirect()->back()->with('success', trans('admin/users/general.user_notified'));
     }
 
+    /**
+     * A person may see their own signature without rights over the item.
+     */
+    public function displaySig(string $filename): RedirectResponse|Response|bool
+    {
+        $filename = basename($filename);
+        $logentry = Actionlog::where('accept_signature', $filename)->with('item', 'target')->firstOrFail();
+
+        if ($logentry->target_type !== User::class || (int) $logentry->target_id !== auth()->id()) {
+            $this->authorize('view', $logentry->item);
+        }
+
+        return app(ActionlogController::class)->signatureFile($filename);
+    }
+
     public function getStoredEula($filename): Response|BinaryFileResponse|RedirectResponse
     {
         $filename = basename((string) $filename);

@@ -20,6 +20,16 @@ class ActionlogController extends Controller
         $actionlog = Actionlog::where('accept_signature', $filename)->with('item')->firstOrFail();
         $this->authorize('view', $actionlog->item);
 
+        return $this->signatureFile($filename);
+    }
+
+    /**
+     * Send a stored signature. Callers check access first.
+     */
+    public function signatureFile(string $filename): RedirectResponse|Response|bool
+    {
+        $filename = basename($filename);
+
         // PHP doesn't let you handle file not found errors well with
         // file_get_contents, so we set the error reporting for just this class
         error_reporting(0);

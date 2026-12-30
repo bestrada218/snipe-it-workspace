@@ -5,9 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Enums\FileStorage;
 use App\Events\CheckoutableCheckedIn;
 use App\Helpers\Helper;
-use Illuminate\Support\Facades\Validator;
-use App\Http\Requests\AssetCheckinRequest;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AssetCheckinRequest;
 use App\Http\Requests\AssetCheckoutRequest;
 use App\Http\Requests\BulkUpdateAssetsRequest;
 use App\Http\Requests\FilterRequest;
@@ -42,6 +41,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 /**
@@ -1299,6 +1299,10 @@ class AssetsController extends Controller
 
         if ($asset = Asset::find($id)) {
             $this->authorize('delete', $asset);
+
+            if ($blocker = $asset->deletionBlocker()) {
+                return response()->json(Helper::formatStandardApiResponse('error', null, $blocker), 200);
+            }
 
             if ($asset->assignedTo) {
                 $asset->checkIn(auth()->user(), 'Checkin on delete');

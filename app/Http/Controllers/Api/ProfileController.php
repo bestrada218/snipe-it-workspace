@@ -224,6 +224,7 @@ class ProfileController extends Controller
             abort(403, trans('auth/message.two_factor.enter_two_factor_code'));
         }
 
+        $request->validate(['name' => ['sometimes', 'required', 'string', 'max:191']]);
         $accessTokenName = $request->input('name', 'Auth Token');
 
         if ($accessToken = auth()->user()->createToken($accessTokenName)->accessToken) {

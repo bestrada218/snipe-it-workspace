@@ -97,10 +97,10 @@ class AccessoriesController extends Controller
 
             $source_image = $cloned->image;
             if ($source_image) {
-                $new_image_name = 'clone-' . date('U') . '-' . $source_image;
+                $new_image_name = 'clone-'.date('U').'-'.$source_image;
                 Storage::disk('public')->copy(
-                    FileStorage::Accessories->publicPath() . $source_image,
-                    FileStorage::Accessories->publicPath() . $new_image_name,
+                    FileStorage::Accessories->publicPath().$source_image,
+                    FileStorage::Accessories->publicPath().$new_image_name,
                 );
                 $accessory->image = $new_image_name;
             }

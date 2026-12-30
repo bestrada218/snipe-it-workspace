@@ -103,8 +103,8 @@ return [
         'string' => 'El campo :attribute no debe ser mayor que :max caracteres.',
     ],
     'max_digits' => 'El campo :attribute no debe tener más de :max dígitos.',
-    'mimes' => 'El campo :attribute debe un archivo de tipo: :values.',
-    'mimetypes' => 'El campo :attribute debe un archivo de tipo: :values.',
+    'mimes' => 'El campo :attribute debe ser un archivo de tipo: :values.',
+    'mimetypes' => 'El campo :attribute debe ser un archivo de tipo: :values.',
     'min' => [
         'array' => 'El campo :attribute debe tener al menos :min elementos.',
         'file' => 'El campo :attribute debe ser de al menos :min kilobytes.',
@@ -161,6 +161,7 @@ return [
     'string' => 'El atributo: debe ser una cadena.',
     'two_column_unique_undeleted' => ':attribute debe ser único entre la :table1 y :table2. ',
     'unique_undeleted' => ':attribute debe ser único.',
+    'unique_undeleted_in_scope' => ':attribute debe ser único.',
     'non_circular' => ':attribute no debe crear una referencia circular.',
     'parent_must_be_top_level' => 'El :attribute seleccionado debe ser un elemento de primer nivel. Solo se permite un nivel de anidación.',
     'must_have_no_children' => 'Este elemento ya tiene elementos dependientes, así que no se le puede asignar uno superior.',

@@ -21,6 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class AccessoryCheckoutController extends Controller
 {
@@ -330,27 +331,36 @@ class AccessoryCheckoutController extends Controller
 
             $overAllocated = false;
 
-            DB::transaction(function () use ($accessory, $targetUser, $qty, $note, &$overAllocated): void {
-                $locked = Accessory::whereKey($accessory->id)->lockForUpdate()->first();
+            try {
+                DB::transaction(function () use ($accessory, $targetUser, $qty, $note, &$overAllocated): void {
+                    $locked = Accessory::whereKey($accessory->id)->lockForUpdate()->first();
 
-                if (! $locked || $locked->numRemaining() < $qty) {
-                    $overAllocated = true;
+                    if (! $locked || $locked->numRemaining() < $qty) {
+                        $overAllocated = true;
 
-                    return;
-                }
+                        return;
+                    }
 
-                for ($i = 0; $i < $qty; $i++) {
-                    $accessory_checkout = new AccessoryCheckout([
-                        'accessory_id' => $accessory->id,
-                        'created_at' => Carbon::now(),
-                        'assigned_to' => $targetUser->id,
-                        'assigned_type' => User::class,
-                        'note' => $note,
-                    ]);
-                    $accessory_checkout->created_by = auth()->id();
-                    $accessory_checkout->save();
-                }
-            });
+                    // Only what the person already holds counts: the quantity is what they asked for.
+                    DuplicateAssignments::confirmOrRefuse(request(), $locked, $targetUser);
+
+                    for ($i = 0; $i < $qty; $i++) {
+                        $accessory_checkout = new AccessoryCheckout([
+                            'accessory_id' => $accessory->id,
+                            'created_at' => Carbon::now(),
+                            'assigned_to' => $targetUser->id,
+                            'assigned_type' => User::class,
+                            'note' => $note,
+                        ]);
+                        $accessory_checkout->created_by = auth()->id();
+                        $accessory_checkout->save();
+                    }
+                });
+            } catch (ValidationException $e) {
+                $errors[] = $e->validator->errors()->first();
+
+                continue;
+            }
 
             if ($overAllocated) {
                 $errors[] = trans('admin/hardware/message.requests.row_over_allocated', [

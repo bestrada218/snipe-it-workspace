@@ -209,6 +209,10 @@ class DeleteAssetTool extends Tool
 
         $assetTag = $asset->asset_tag;
 
+        if ($blocker = $asset->deletionBlocker()) {
+            return Response::make(Response::error($blocker));
+        }
+
         $this->checkInIfAssigned($asset, $request->get('reason'));
         $asset->delete();
 
@@ -347,6 +351,11 @@ class DeleteAssetTool extends Tool
                 /** @var Asset $asset */
                 foreach ($deletable as $asset) {
                     try {
+                        if ($blocker = $asset->deletionBlocker()) {
+                            $failures[] = $blocker;
+
+                            continue;
+                        }
                         $this->checkInIfAssigned($asset, $reason);
                         if ($asset->delete()) {
                             $deletedCount++;

@@ -39,7 +39,7 @@ class StoreAssetRequest extends ImageUploadRequest
         $this->merge([
             'asset_tag' => $this->asset_tag ?? Asset::autoincrement_asset(),
             'company_id' => $idForCurrentUser,
-            'purchase_cost' => $this->filled('purchase_cost') && ! is_float($this->input('purchase_cost')) && preg_match('/^[\d.,]+$/', (string) $this->input('purchase_cost'))
+            'purchase_cost' => $this->filled('purchase_cost') && ! is_float($this->input('purchase_cost')) && ! is_array($this->input('purchase_cost')) && preg_match('/^[\d.,]+$/', (string) $this->input('purchase_cost'))
                 ? Helper::ParseCurrency($this->input('purchase_cost'))
                 : $this->input('purchase_cost'),
         ]);
@@ -59,7 +59,7 @@ class StoreAssetRequest extends ImageUploadRequest
 
         return array_merge(
             $modelRules,
-            ['status_id' => [new AssetCannotBeCheckedOutToNondeployableStatus]],
+            ['status_id' => ['nullable', 'integer', new AssetCannotBeCheckedOutToNondeployableStatus]],
             parent::rules(),
         );
     }

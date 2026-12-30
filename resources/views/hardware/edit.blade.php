@@ -20,7 +20,7 @@
             <x-slot:header>{{ $item->id ? collect([$item->asset_tag, $item->name])->filter()->implode(' · ') : trans('general.asset_information') }}</x-slot:header>
 
 
-  @if ($item->details_pending)
+  @if ($item->id && $item->details_pending)
       @include('hardware.partials.pending-details')
   @endif
 
@@ -96,7 +96,7 @@
         />
     @endif
 
-    @if ($item->details_pending)
+    @if ($item->id && $item->details_pending)
         {{-- Added in bulk: its placeholder model is not offered as a real one. --}}
         @include ('partials.forms.edit.model-select', ['translated_name' => trans('admin/hardware/form.model'), 'fieldname' => 'model_id', 'item' => $item->model?->is_placeholder ? null : $item])
     @else

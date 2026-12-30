@@ -294,6 +294,12 @@ class BulkAssetsController extends Controller
         }
 
         $assets = Asset::whereIn('id', $request->input('ids'))->get();
+        if ($assets->isEmpty()) {
+            return redirect($bulk_back_url)->with('warning', trans('admin/hardware/message.update.nothing_updated'));
+        }
+        if ($request->filled('model_id') && ! AssetModel::find($request->input('model_id'))) {
+            return redirect($bulk_back_url)->with('error', trans('validation.exists', ['attribute' => trans('admin/hardware/form.model')]));
+        }
         $warehouse = AssetReturns::warehouseEditAttributes($request);
         if ($warehouse !== []) {
             AssetReturns::requireUnassignedForWarehouseEdit($assets);
@@ -617,7 +623,11 @@ class BulkAssetsController extends Controller
             return redirect($bulk_back_url)->with('error', trans_choice('admin/hardware/message.delete.assigned_to_error', $assignedAssets->count(), ['asset_tag' => $assetTags]));
         }
 
-        foreach (Asset::wherein('id', $assetIds)->get() as $asset) {
+        $assets = Asset::wherein('id', $assetIds)->get();
+        if ($blocker = $assets->map(fn (Asset $asset) => $asset->deletionBlocker())->filter()->first()) {
+            return redirect($bulk_back_url)->with('error', $blocker);
+        }
+        foreach ($assets as $asset) {
             $asset->delete();
         }
 
@@ -694,6 +704,15 @@ class BulkAssetsController extends Controller
 
                 return redirect(route('hardware.bulkcheckout.show'))
                     ->with('error', trans('general.error_assets_already_checked_out'));
+            }
+
+            // All or nothing: one asset that cannot go stops the whole selection before any is assigned.
+            $unavailable = $assets->reject->availableForCheckout()->merge($assets->filter->hasOpenShipment())->unique('id');
+            if ($unavailable->isNotEmpty()) {
+                $request->session()->flashInput(['selected_assets' => $asset_ids]);
+
+                return redirect()->route('hardware.bulkcheckout.show')
+                    ->with('error', trans('admin/hardware/message.multi-checkout.unavailable', ['tags' => $unavailable->pluck('asset_tag')->implode(', ')]));
             }
 
             // Prevent checking out assets across companies if FMCS enabled.
@@ -1059,8 +1078,13 @@ class BulkAssetsController extends Controller
                 ->with('error', trans('admin/hardware/message.multi-audit.no_assets_selected'));
         }
 
+        $request->validate(['note' => ['nullable', 'string', 'max:65535']]);
         $asset_ids = array_filter($request->input('selected_assets'));
         $assets = Asset::whereIn('id', $asset_ids)->get();
+        if ($assets->isEmpty()) {
+            return redirect()->route('hardware.bulk-audit.show')
+                ->with('error', trans('admin/hardware/message.multi-audit.no_assets_selected'));
+        }
 
         $warehouse = AssetReturns::warehouseEditAttributes($request);
         if ($warehouse !== []) {
@@ -1188,12 +1212,17 @@ class BulkAssetsController extends Controller
             return redirect()->route('hardware.index')->with('error', trans('admin/hardware/message.restore.nothing_updated'));
         }
 
+        $failed = [];
         foreach ($assetIds as $assetId) {
             // Skip invalid or forged IDs. Prior code called ->restore() on
             // null and 500'd on the first bad id in the payload.
-            if ($asset = Asset::withTrashed()->find($assetId)) {
-                $asset->restore();
+            $asset = Asset::withTrashed()->find($assetId);
+            if ($asset?->trashed() && ! $asset->restore()) {
+                $failed[] = $asset->asset_tag.': '.$asset->getErrors()->first();
             }
+        }
+        if ($failed) {
+            return redirect()->route('hardware.index')->with('error', implode(' ', $failed));
         }
 
         return redirect()->route('hardware.index')->with('success', trans('admin/hardware/message.restore.success'));

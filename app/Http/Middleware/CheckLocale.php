@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Log;
 
 class CheckLocale
 {
+    public const LOCALE_PATTERN = '/^[a-z]{2,3}([-_][A-Za-z0-9]{2,4})?$/';
+
     private function warn_legacy_locale($language, $source)
     {
         if ($language != Helper::mapLegacyLocale($language)) {
@@ -46,7 +48,9 @@ class CheckLocale
 
         }
 
-        app()->setLocale(Helper::mapLegacyLocale($language));
+        $language = Helper::mapLegacyLocale($language);
+        // A stored value that is not a language code must not take every page down.
+        app()->setLocale(preg_match(self::LOCALE_PATTERN, (string) $language) ? $language : config('app.fallback_locale'));
 
         return $next($request);
     }

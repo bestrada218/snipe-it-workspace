@@ -114,7 +114,8 @@ class CreateMultipleAssetRequest extends ImageUploadRequest // should I extend f
             $serial_rules[] = 'distinct';
         }
         if ($serials_required) {
-            $serial_rules[] = 'required';
+            // First, so that an empty serial says it is required.
+            array_unshift($serial_rules, 'required');
         } else {
             $serial_rules[] = 'nullable';
         }
