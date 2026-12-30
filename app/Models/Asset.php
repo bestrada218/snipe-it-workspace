@@ -229,16 +229,16 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
         'warranty_months' => ['nullable', 'numeric', 'min:0', 'max:1200'],
         'last_checkout' => ['nullable', 'date_format:Y-m-d H:i:s'],
         'last_checkin' => ['nullable', 'date_format:Y-m-d H:i:s'],
-        'expected_checkin' => ['nullable', 'date', 'not_regex:/^\\d{5}/'],
+        'expected_checkin' => ['nullable', 'date', 'four_digit_year'],
         'last_audit_date' => ['nullable', 'date_format:Y-m-d H:i:s'],
-        'next_audit_date' => ['nullable', 'date', 'not_regex:/^\\d{5}/'],
+        'next_audit_date' => ['nullable', 'date', 'four_digit_year'],
         'location_id' => ['nullable', 'exists:locations,id', 'fmcs_location'],
         'rtd_location_id' => ['nullable', 'exists:locations,id', 'fmcs_location'],
         'purchase_date' => ['nullable', 'date', 'date_format:Y-m-d'],
         'serial' => ['nullable', 'string', 'max:191', 'unique_undeleted:assets,serial'],
         'purchase_cost' => ['nullable', 'numeric', 'gte:0', 'max:99999999999999999.99'],
         'supplier_id' => ['nullable', 'exists:suppliers,id'],
-        'asset_eol_date' => ['nullable', 'date', 'not_regex:/^\\d{5}/'],
+        'asset_eol_date' => ['nullable', 'date', 'four_digit_year'],
         'eol_explicit' => ['nullable', 'boolean'],
         'byod' => ['nullable', 'boolean'],
         'order_number' => ['nullable', 'string', 'max:191'],
@@ -2242,6 +2242,19 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
      **/
 
     /**
+     * A day as Y-m-d. A year of five digits would be read as another one, so it
+     * is kept for validation to refuse.
+     */
+    private static function readDay(mixed $value): mixed
+    {
+        if (! $value || (is_string($value) && preg_match('/^\s*\d{5}/', $value))) {
+            return $value ?: null;
+        }
+
+        return Carbon::parse($value)->format('Y-m-d');
+    }
+
+    /**
      * Make sure the next_audit_date is formatted as Y-m-d.
      *
      * This is kind of dumb and confusing, since we already cast it that way AND it's a date field
@@ -2253,8 +2266,8 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     protected function nextAuditDate(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => $value ? Carbon::parse($value)->format('Y-m-d') : null,
-            set: fn ($value) => $value ? Carbon::parse($value)->format('Y-m-d') : null,
+            get: fn ($value) => self::readDay($value),
+            set: fn ($value) => self::readDay($value),
         );
     }
 
@@ -2297,8 +2310,8 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
     protected function assetEolDate(): Attribute
     {
         return Attribute::make(
-            get: fn ($value) => $value ? Carbon::parse($value)->format('Y-m-d') : null,
-            set: fn ($value) => $value ? Carbon::parse($value)->format('Y-m-d') : null,
+            get: fn ($value) => self::readDay($value),
+            set: fn ($value) => self::readDay($value),
         );
     }
 

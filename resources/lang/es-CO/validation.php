@@ -191,6 +191,7 @@ return [
     'eloquent_model_class' => 'El campo :attribute debe ser el nombre completo de la clase de un modelo Eloquent.',
     'fmcs_company' => 'El campo :attribute es obligatorio porque el soporte completo para múltiples compañías está activo y no se permiten elementos sin compañía.',
     'fmcs_location' => 'La ubicación ":location" pertenece a :location_company, que no coincide con la compañía seleccionada.',
+    'four_digit_year' => ':attribute no es una fecha válida.',
     'fmcs_manager' => 'El campo :attribute no pertenece a la misma compañía.',
     'fmcs_department' => 'El campo :attribute no pertenece a la misma compañía.',
     'fmcs_target_compat' => 'El campo :attribute no pertenece a una compañía a la que esta persona pueda reportar.',

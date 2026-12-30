@@ -142,4 +142,15 @@ class AssetReliabilityTest extends TestCase
             ->get(route('profile.signature.view', ['filename' => 'missing.png']))
             ->assertStatus(302);
     }
+
+    public function test_dates_given_as_objects_are_saved_and_impossible_years_are_not(): void
+    {
+        $asset = Asset::factory()->create();
+        $asset->asset_eol_date = now()->addDays(10);
+        $this->assertTrue($asset->save(), (string) $asset->getErrors());
+
+        $asset->next_audit_date = null;
+        $asset->asset_eol_date = '99999-01-01';
+        $this->assertFalse($asset->save());
+    }
 }

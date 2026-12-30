@@ -20,6 +20,12 @@ class StoreComponentRequest extends ImageUploadRequest
         }
     }
 
+    public function rules(): array
+    {
+        // Read after the item is saved: junk would fail then and invite a second try.
+        return array_merge(['purchase_date' => 'nullable|date'], parent::rules());
+    }
+
     public function response(array $errors)
     {
         return $this->redirector->back()->withInput()->withErrors($errors, $this->errorBag);

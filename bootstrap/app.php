@@ -16,6 +16,7 @@ use App\Http\Middleware\LogAuthedUserHeader;
 use App\Http\Middleware\NumberAssetTagsInTurn;
 use App\Http\Middleware\PreventBackHistory;
 use App\Http\Middleware\RecoverLegacyPassportSession;
+use App\Http\Middleware\RefuseListsAsIds;
 use App\Http\Middleware\RejectMcpOnlyTokensOnRestApi;
 use App\Http\Middleware\RequireSensitiveConfirmation;
 use App\Http\Middleware\SecurityHeaders;
@@ -93,6 +94,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 // Workspace: hides the routes of inventory modules turned off in Settings.
                 CheckInventoryModule::class,
                 // Workspace: two saves at the same time never get the same tag number.
+                // Workspace: an id sent as a list is refused instead of saved as 0.
+                RefuseListsAsIds::class,
                 NumberAssetTagsInTurn::class,
             ],
         );

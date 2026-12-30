@@ -37,6 +37,7 @@ class AssetCheckinRequest extends Request
 
         $rules = [
             'requestable' => 'nullable|boolean',
+            'status_id' => 'nullable|integer|exists:status_labels,id,deleted_at,NULL',
             'note' => 'nullable|string|max:65535',
             'name' => 'nullable|string|max:191',
             'checkin_at' => 'nullable|date',

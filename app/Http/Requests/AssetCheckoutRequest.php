@@ -53,7 +53,7 @@ class AssetCheckoutRequest extends Request
             'assigned_user' => 'numeric|nullable|required_without_all:assigned_asset,assigned_location|prohibits:assigned_asset,assigned_location|exists_undeleted:users,id',
             'assigned_asset' => 'numeric|nullable|required_without_all:assigned_user,assigned_location|prohibits:assigned_user,assigned_location|exists_undeleted:assets,id',
             'assigned_location' => 'numeric|nullable|required_without_all:assigned_user,assigned_asset|prohibits:assigned_user,assigned_asset|exists_undeleted:locations,id',
-            'status_id' => 'nullable|exists:status_labels,id,deployable,1',
+            'status_id' => 'nullable|integer|exists:status_labels,id,deployable,1',
             'checkout_to_type' => 'required|in:asset,location,user',
             'checkout_at' => [
                 'nullable',

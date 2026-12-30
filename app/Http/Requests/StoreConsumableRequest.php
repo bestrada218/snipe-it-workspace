@@ -40,6 +40,8 @@ class StoreConsumableRequest extends ImageUploadRequest
                 'manufacturer_id' => 'integer|nullable',
                 'location_id' => 'integer|nullable',
                 'default_supplier_id' => 'integer|nullable',
+                // Read after the item is saved: junk would fail then and invite a second try.
+                'purchase_date' => 'nullable|date',
             ],
             parent::rules(),
         );

@@ -114,6 +114,9 @@ class ValidationServiceProvider extends ServiceProvider
                 ->exists();
         });
 
+        // A year of five digits is read as some other year. Dates given as objects are fine.
+        Validator::extend('four_digit_year', fn ($attribute, $value) => ! is_string($value) || ! preg_match('/^\s*\d{5}/', $value));
+
         /**
          * Unique-if-undeleted, scoped to one or more sibling columns on the same row.
          *
