@@ -15,6 +15,7 @@ return [
     'license_seats' => 'License Seats',
     'seat' => 'Seat',
     'seat_count' => 'Seat :count',
+    'remaining_seats' => 'Remaining seats',
     'seats' => 'Seats',
     'software_licenses' => 'Software Licenses',
     'user' => 'User',

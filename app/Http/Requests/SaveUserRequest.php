@@ -148,6 +148,11 @@ class SaveUserRequest extends FormRequest
             // user's pivot.
             $effective = Company::getIdsForCurrentUser($submitted);
 
+            $edited = $this->route('user');
+            if ($edited instanceof User && $edited->holdsAssetsOfCompaniesLeft($effective)) {
+                $validator->errors()->add('company_ids', trans('admin/users/message.error.multi_company_items_assigned'));
+            }
+
             if (empty($effective)) {
                 $settings = Setting::getSettings();
                 $actor = auth()->user();

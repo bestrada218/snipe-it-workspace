@@ -911,6 +911,7 @@ return [
     ],
 
     'file_upload_status' => [
+        'rejected' => 'The file :name could not be read and was not saved.',
 
         'upload' => [
             'success' => 'File successfully uploaded |:count files successfully uploaded',

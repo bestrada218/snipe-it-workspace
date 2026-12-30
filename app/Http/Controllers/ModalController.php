@@ -37,7 +37,6 @@ class ModalController extends Controller
             'model',
             'statuslabel',
             'supplier',
-            'upload-file',
             'user',
             'add-note',
         ];

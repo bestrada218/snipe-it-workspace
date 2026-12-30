@@ -76,7 +76,7 @@ class Consumable extends SnipeModel implements Checkoutable, Importable
      */
     public $rules = [
         'asset_tag' => 'nullable|string|max:255',
-        'name' => 'required|max:255',
+        'name' => 'required|max:255|not_array',
         'qty' => 'required|integer|min:0|max:99999',
         'category_id' => 'required|integer|exists:categories,id,category_type,consumable',
         'company_id' => 'integer|nullable|exists:companies,id|fmcs_company',

@@ -1134,9 +1134,21 @@ class User extends SnipeModel implements AuthenticatableContract, AuthorizableCo
      * @author A. Gianotto <snipe@snipe.net>
      *
      * @since  [v6.3.4]
-     *
-     * @return bool
      */
+    /**
+     * Whether leaving the companies not in $kept would strand assets of theirs.
+     */
+    public function holdsAssetsOfCompaniesLeft(array $kept): bool
+    {
+        if (! Setting::getSettings()->full_multiple_companies_support) {
+            return false;
+        }
+        // Companies the editor cannot see are never removed.
+        $left = array_diff(Company::getIdsForCurrentUser($this->companies()->pluck('companies.id')->all()), $kept);
+
+        return $left !== [] && $this->assets()->whereIn('assets.company_id', $left)->exists();
+    }
+
     public function isDeletable()
     {
         return Gate::allows('delete', $this)

@@ -156,7 +156,7 @@ class CategoriesController extends Controller
         try {
             DestroyCategoryAction::run($category);
         } catch (ItemStillHasChildren $e) {
-            return redirect()->route('categories.index')->with('error', trans('general.bulk_delete_associations.general_assoc_warning', ['item' => trans('general.category')]));
+            return redirect()->route('categories.index')->with('error', trans('general.bulk_delete_associations.general_assoc_warning', ['item' => trans('general.category'), 'item_name' => $category->name]));
         } catch (\Throwable $e) {
             Handler::reportOrRethrow($e);
 

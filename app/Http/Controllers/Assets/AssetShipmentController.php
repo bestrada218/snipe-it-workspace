@@ -49,7 +49,14 @@ class AssetShipmentController extends Controller
     public function store(Request $request, ?Asset $asset = null): RedirectResponse
     {
         $this->authorize('checkout', $asset ?? Asset::class);
-        $data = $request->validate(AssetShipments::rules() + ($asset ? [] : ['asset_id' => ['required', 'integer']]));
+        $data = $request->validate(AssetShipments::rules() + ($asset ? [] : ['asset_id' => ['required', 'integer']]), [], [
+            'recipient_id' => trans('asset-shipments.recipient'),
+            'platform' => trans('asset-shipments.platform'),
+            'carrier' => trans('asset-shipments.carrier'),
+            'tracking_number' => trans('asset-shipments.tracking'),
+            'purchase_approver_id' => trans('asset-shipments.purchase_approver'),
+            'approval_reference' => trans('asset-shipments.approval_reference'),
+        ]);
         if (! $asset) {
             $asset = Asset::rtd()->find($data['asset_id']) ?? throw ValidationException::withMessages([
                 'asset_id' => trans('asset-shipments.unavailable'),

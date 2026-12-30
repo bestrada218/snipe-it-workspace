@@ -3,6 +3,7 @@
 return [
     'does_not_exist' => 'La compañía no existe.',
     'deleted' => 'Compañía eliminada',
+    'not_found' => 'Esa compañía no existe.',
     'assoc_users' => 'Esta compañía está asociada al menos a otro elemento (ubicación, persona, licencia, activo, etc.) y no se puede eliminar. Quite esa referencia a la compañía e inténtelo de nuevo.',
     'create' => [
         'error' => 'La compañía no fue creada, por favor, inténtelo de nuevo.',

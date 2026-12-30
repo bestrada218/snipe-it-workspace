@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -239,7 +240,9 @@ class Location extends SnipeModel implements Importable
             && (($this->components_count ?? $this->components()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
             && (($this->consumables_count ?? $this->consumables()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
             && (($this->rtd_assets_count ?? $this->rtd_assets()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
-            && (($this->users_count ?? $this->users()->withoutGlobalScope(CompanyableScope::class)->count()) === 0);
+            && (($this->users_count ?? $this->users()->withoutGlobalScope(CompanyableScope::class)->count()) === 0)
+            && DB::table('accessory_stock_locations')->where('location_id', $this->id)->doesntExist()
+            && DB::table('permission_groups')->where('scope_location_id', $this->id)->doesntExist();
     }
 
     /**

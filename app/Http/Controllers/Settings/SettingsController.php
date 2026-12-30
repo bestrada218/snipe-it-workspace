@@ -741,6 +741,11 @@ class SettingsController extends Controller
 
         $setting->auto_increment_prefix = $request->input('auto_increment_prefix');
         $setting->auto_increment_assets = $request->input('auto_increment_assets', '0');
+        // A huge count would make every new tag too long, or run out of memory.
+        $request->validate([
+            'zerofill_count' => ['nullable', 'integer', 'min:0', 'max:20'],
+            'next_auto_tag_base' => ['nullable', 'integer', 'min:0', 'max:999999999999'],
+        ]);
         $setting->zerofill_count = $request->input('zerofill_count');
         $setting->next_auto_tag_base = $request->input('next_auto_tag_base');
 
@@ -839,10 +844,16 @@ class SettingsController extends Controller
         $setting->label2_asset_logo = $request->input('label2_asset_logo');
         $setting->label2_1d_type = $request->input('label2_1d_type');
         $setting->label2_2d_type = $request->input('label2_2d_type');
-        $setting->label2_2d_prefix = $request->input('label2_2d_prefix');
-        $setting->label2_2d_target = $request->input('label2_2d_target');
+        if ($request->has('label2_2d_prefix')) {
+            $setting->label2_2d_prefix = $request->input('label2_2d_prefix');
+        }
+        if ($request->has('label2_2d_target')) {
+            $setting->label2_2d_target = $request->input('label2_2d_target');
+        }
         $setting->label2_fields = $request->input('label2_fields');
-        $setting->label2_empty_row_count = $request->input('label2_empty_row_count');
+        if ($request->has('label2_empty_row_count')) {
+            $setting->label2_empty_row_count = $request->input('label2_empty_row_count');
+        }
         if (! $wasLabel2Enabled && ! $request->boolean('label2_enable')) {
             $setting->labels_per_page = $request->input('labels_per_page');
             $setting->labels_width = $request->input('labels_width');

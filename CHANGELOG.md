@@ -44,6 +44,8 @@ Based on **Snipe-IT v8.8.6**.
 - The delete confirmation only accepts addresses of this application.
 - The command that deletes old signatures and policy PDFs stops when you answer no. It used to delete them anyway.
 - The cache no longer rebuilds PHP objects, which closes a way to run code with a forged entry.
+- People limited to a location could check components out to assets of other locations through the API. They no longer can.
+- Giving a second unit of a category now asks for its reason and ticket everywhere: bulk accessory check-out, request fulfilment and the AI tools skipped it.
 
 ### Faster and lighter
 
@@ -59,6 +61,38 @@ Based on **Snipe-IT v8.8.6**.
 - Two people registering the return of the same item at once could leave it in two open returns.
 - Saving right after the cache was cleared could fail with a 500 error when several people came in at once.
 - `snipe-it-workspace logs` also shows the application errors, and the logs no longer grow without limit.
+
+#### Backups and restoring
+
+- Restoring a backup with the option to empty the database first could destroy it. The application now stays in maintenance while restoring, and a failed restore puts the previous data back.
+
+#### Importing
+
+- An import changes only what the file says: updating by ID no longer renames tags, blank cells keep custom fields, and rows that could not be saved are reported as failed.
+- The CSV for new assets refuses unreadable prices and files with an unclosed quote, and no longer numbers past the limit.
+
+#### Assets and tags
+
+- Saving several items at once, by the API or with a hand-typed tag, could create the same asset tag twice.
+- Editing an asset and checking it in at the same time kept only part of the changes in its history.
+- An asset with an open shipment, or with other assets assigned to it, can no longer be deleted. Two assets can no longer be assigned to each other.
+- Bulk check-out and bulk location changes now apply to everything or nothing, and say why.
+- Cloning an item still waiting for its details no longer fails.
+
+#### Returns, shipments and people
+
+- Returns that could stay open for ever, be both cancelled and received, or never reach the partner warehouse are fixed.
+- Merging, deleting and bulk editing people keeps history, managers and the items they hold.
+- A person cannot be deleted while a shipment to them is open, nor leave a company whose assets they hold.
+- An unknown language code no longer leaves an account unable to open any page.
+
+#### Other items and settings
+
+- Stock can no longer be set to zero by an empty quantity, and a warehouse that holds stock cannot be deleted.
+- Licences refuse impossible dates, expired licences cannot be assigned through the API, and used-up seats stay used up.
+- An empty encrypted custom field no longer stops others from saving the asset.
+- Huge values in settings can no longer stop new assets from being created.
+- Many smaller fixes: clear messages instead of server errors or raw text keys.
 
 ### Under the hood
 

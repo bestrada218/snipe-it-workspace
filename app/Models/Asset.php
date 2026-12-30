@@ -229,16 +229,16 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
         'warranty_months' => ['nullable', 'numeric', 'min:0', 'max:1200'],
         'last_checkout' => ['nullable', 'date_format:Y-m-d H:i:s'],
         'last_checkin' => ['nullable', 'date_format:Y-m-d H:i:s'],
-        'expected_checkin' => ['nullable', 'date'],
+        'expected_checkin' => ['nullable', 'date', 'not_regex:/^\\d{5}/'],
         'last_audit_date' => ['nullable', 'date_format:Y-m-d H:i:s'],
-        'next_audit_date' => ['nullable', 'date'],
+        'next_audit_date' => ['nullable', 'date', 'not_regex:/^\\d{5}/'],
         'location_id' => ['nullable', 'exists:locations,id', 'fmcs_location'],
         'rtd_location_id' => ['nullable', 'exists:locations,id', 'fmcs_location'],
         'purchase_date' => ['nullable', 'date', 'date_format:Y-m-d'],
         'serial' => ['nullable', 'string', 'max:191', 'unique_undeleted:assets,serial'],
         'purchase_cost' => ['nullable', 'numeric', 'gte:0', 'max:99999999999999999.99'],
         'supplier_id' => ['nullable', 'exists:suppliers,id'],
-        'asset_eol_date' => ['nullable', 'date'],
+        'asset_eol_date' => ['nullable', 'date', 'not_regex:/^\\d{5}/'],
         'eol_explicit' => ['nullable', 'boolean'],
         'byod' => ['nullable', 'boolean'],
         'order_number' => ['nullable', 'string', 'max:191'],
@@ -978,6 +978,11 @@ class Asset extends Depreciable implements Checkoutable, HasCustomFields, Import
      */
     protected function withValidator(Validator $validator): void
     {
+        // A deleted status may stay on the asset that has it, but is not given to another.
+        if ($this->isDirty('status_id')) {
+            $validator->addRules(['status_id' => [Rule::exists('status_labels', 'id')->whereNull('deleted_at')]]);
+        }
+
         // An item added in bulk is completed little by little: what is still
         // missing keeps it pending (FixedAssetBatch), but can be saved.
         if ($this->details_pending) {

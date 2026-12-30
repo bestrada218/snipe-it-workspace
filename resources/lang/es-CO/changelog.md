@@ -13,6 +13,8 @@ Basada en **Snipe-IT v8.8.6**.
 - La confirmación para eliminar solo acepta direcciones de esta aplicación.
 - El comando que elimina firmas y PDF de políticas antiguos se detiene al responder que no. Antes los eliminaba igual.
 - La caché ya no reconstruye objetos de PHP, lo que cierra una forma de ejecutar código con una entrada falsificada.
+- Las personas limitadas a una ubicación podían asignar componentes a activos de otras ubicaciones por la API. Ya no pueden.
+- Entregar una segunda unidad de una categoría pide ahora motivo y ticket en todas partes: la asignación en bloque de accesorios, la atención de solicitudes y las herramientas de IA lo omitían.
 
 ### Más rápida y liviana
 
@@ -28,6 +30,38 @@ Basada en **Snipe-IT v8.8.6**.
 - Dos personas que registraban la devolución del mismo elemento a la vez podían dejarlo en dos devoluciones abiertas.
 - Guardar justo después de vaciar la caché podía fallar con un error 500 si entraban varias personas a la vez.
 - `snipe-it-workspace logs` muestra también los errores de la aplicación, y los registros ya no crecen sin límite.
+
+#### Copias de seguridad y restauración
+
+- Restaurar una copia con la opción de vaciar primero la base de datos podía destruirla. Ahora la aplicación queda en mantenimiento mientras restaura, y una restauración que falla vuelve a poner los datos anteriores.
+
+#### Importación
+
+- Una importación cambia solo lo que dice el archivo: actualizar por ID ya no cambia las placas, las celdas vacías conservan los campos personalizados y las filas que no se pudieron guardar se informan como fallidas.
+- El CSV de activos nuevos rechaza precios ilegibles y archivos con una comilla sin cerrar, y ya no numera más allá del límite.
+
+#### Activos y placas
+
+- Guardar varios elementos a la vez, por la API o con una placa escrita a mano, podía crear dos veces la misma placa.
+- Editar un activo e ingresarlo al mismo tiempo dejaba en el historial solo una parte de los cambios.
+- Un activo con un envío abierto, o con otros activos asignados, ya no se puede eliminar. Dos activos ya no se pueden asignar el uno al otro.
+- La asignación en bloque y el cambio de ubicaciones en bloque se aplican a todo o a nada, y dicen por qué.
+- Clonar un elemento que está por completar ya no falla.
+
+#### Devoluciones, envíos y personas
+
+- Corregimos devoluciones que podían quedar abiertas para siempre, quedar canceladas y recibidas a la vez, o no llegar nunca a la bodega del proveedor.
+- Fusionar, eliminar y editar personas en bloque conserva el historial, los jefes y los elementos que tienen.
+- No se puede eliminar una persona con un envío abierto, ni sacarla de una compañía mientras tenga activos de ella.
+- Un código de idioma desconocido ya no deja una cuenta sin poder abrir ninguna página.
+
+#### Otros elementos y ajustes
+
+- Una cantidad vacía ya no puede dejar el inventario en cero, y no se puede eliminar una bodega con existencias.
+- Las licencias rechazan fechas imposibles, las vencidas no se pueden asignar por la API y los puestos gastados siguen gastados.
+- Un campo personalizado cifrado vacío ya no impide que otras personas guarden el activo.
+- Valores enormes en los ajustes ya no pueden impedir crear activos.
+- Muchas correcciones menores: mensajes claros en lugar de errores del servidor o claves de texto sin traducir.
 
 ### Por dentro
 

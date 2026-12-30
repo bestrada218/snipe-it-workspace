@@ -49,6 +49,7 @@ return [
 
     'error' => [
         'bulk_not_saved' => ':count could not be updated and were left as they were: :details',
+        'delete_has_shipments' => 'Nothing was deleted: a shipment to :name is still open. Complete or cancel it first.',
         'delete_has_reports' => 'Nothing was changed: :name still manages people or locations. Assign another manager first.',
         'create' => 'There was an issue creating the user. Please try again.',
         'update' => 'There was an issue updating the user. Please try again.',

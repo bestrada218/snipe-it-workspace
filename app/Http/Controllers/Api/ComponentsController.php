@@ -15,6 +15,7 @@ use App\Http\Transformers\ComponentsTransformer;
 use App\Models\Asset;
 use App\Models\Company;
 use App\Models\Component;
+use App\Models\LocationGroupScope;
 use App\Models\Setting;
 use Carbon\Carbon;
 use DomainException;
@@ -657,7 +658,8 @@ class ComponentsController extends Controller
         $this->authorize('checkout', $component);
 
         $validator = Validator::make($request->all(), [
-            'assigned_to' => 'required|exists:assets,id',
+            'assigned_to' => 'required|integer|exists:assets,id',
+            'note' => 'nullable|string|max:65535',
             'assigned_qty' => 'required|numeric|min:1|digits_between:1,'.$component->numRemaining(),
         ]);
 
@@ -683,7 +685,8 @@ class ComponentsController extends Controller
                 $asset = null;
             }
 
-            if (! $asset) {
+            // An asset outside the person's locations does not exist for them.
+            if (! $asset || ! LocationGroupScope::allows(auth()->user(), $asset)) {
                 return response()->json(Helper::formatStandardApiResponse('error', null, trans('admin/hardware/message.does_not_exist')));
             }
 

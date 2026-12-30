@@ -25,7 +25,9 @@ class AccessoryCheckoutRequest extends ImageUploadRequest
 
         $this->inferCheckoutToType();
 
-        if ($this->accessory) {
+        // Anything that is not a whole number is left for the rules to refuse.
+        $qtyText = $this->checkout_qty ?? 1;
+        if ($this->accessory && filter_var($qtyText, FILTER_VALIDATE_INT) !== false) {
 
             $this->diff = ($this->accessory->numRemaining() - $this->checkout_qty);
             $this->merge([
@@ -52,6 +54,7 @@ class AccessoryCheckoutRequest extends ImageUploadRequest
             // (number_currently_remaining, number_remaining_after_checkout)
             // which only this FormRequest produces, so they are kept
             // instance-local and not part of the shared rulesArray().
+            'checkout_qty' => ['nullable', 'integer', 'min:1'],
             'number_remaining_after_checkout' => [
                 'min:0',
                 'required',

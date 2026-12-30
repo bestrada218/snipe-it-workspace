@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class BulkAssetModelsController extends Controller
 {
@@ -125,6 +126,11 @@ class BulkAssetModelsController extends Controller
         if ($request->filled('require_serial')) {
             $update_array['require_serial'] = $request->input('require_serial');
         }
+
+        $request->validate([
+            'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('category_type', 'asset')->whereNull('deleted_at')],
+            'min_amt' => ['nullable', 'integer', 'min:0'],
+        ]);
 
         if (count($update_array) > 0) {
             AssetModel::whereIn('id', $models_raw_array)->update($update_array);

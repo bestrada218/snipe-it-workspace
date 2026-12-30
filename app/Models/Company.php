@@ -647,6 +647,8 @@ final class Company extends SnipeModel
             && (($this->components_count ?? $this->components()->count()) === 0)
             && (($this->consumables_count ?? $this->consumables()->count()) === 0)
             && (($this->users_count ?? $this->users()->count()) === 0)
+            && DB::table('locations')->where('company_id', $this->id)->whereNull('deleted_at')->doesntExist()
+            && DB::table('departments')->where('company_id', $this->id)->whereNull('deleted_at')->doesntExist()
             && (($this->children_count ?? $this->children()->count()) === 0);
     }
 

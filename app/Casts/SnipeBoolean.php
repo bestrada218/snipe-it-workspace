@@ -13,6 +13,7 @@ class SnipeBoolean implements CastsAttributes
      * Unused parameters are required by Laravel's CastsAttributes contract.
      *
      * @SuppressWarnings("PHPMD.UnusedFormalParameter")
+     *
      * @param  array<string, mixed>  $attributes
      */
     public function get(Model $model, string $key, mixed $value, array $attributes): mixed
@@ -28,10 +29,16 @@ class SnipeBoolean implements CastsAttributes
      * Unused parameters are required by Laravel's CastsAttributes contract.
      *
      * @SuppressWarnings("PHPMD.UnusedFormalParameter")
+     *
      * @param  array<string, mixed>  $attributes
      */
     public function set(Model $model, string $key, mixed $value, array $attributes): mixed
     {
-        return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        // Text that is neither yes nor no is kept, so that validation refuses it.
+        return filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? $value;
     }
 }

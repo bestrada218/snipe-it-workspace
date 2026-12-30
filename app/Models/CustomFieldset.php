@@ -183,6 +183,9 @@ class CustomFieldset extends SnipeModel
                 || (($field->field_encrypted == '1') && (Gate::allows('admin')))
             ) {
                 $rule[] = ($field->pivot->required == '1') ? 'required' : 'nullable';
+            } else {
+                // Without it, an empty field with a format refuses every save by others.
+                $rule[] = 'nullable';
             }
 
             if ($field->is_unique == '1') {

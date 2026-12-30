@@ -108,7 +108,8 @@ class ComponentCheckinController extends Controller
                 DB::table('components_assets')->where('id', '=', $component_asset_id)->delete();
             }
 
-            $asset = Asset::find($component_assets->asset_id);
+            // Also a deleted or hidden asset, so that history names what the component was in.
+            $asset = Asset::withoutGlobalScopes()->find($component_assets->asset_id);
 
             event(new CheckoutableCheckedIn($component, $asset, auth()->user(), $request->input('note'), Carbon::now()));
 

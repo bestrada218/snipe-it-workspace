@@ -195,10 +195,12 @@ class CustomFieldsController extends Controller
          * @var array
          */
         $data = $request->except(['field_encrypted']);
+        if (array_key_exists('format', $data)) {
+            $data['format'] ??= '';
+        }
 
-        $validator = Validator::make($data, $field->validationRules());
-        if ($validator->fails()) {
-            return response()->json(Helper::formatStandardApiResponse('error', null, $validator->errors()));
+        if ($error = $this->refuseFieldInput($data, $field)) {
+            return $error;
         }
 
         $field->fill($data);
@@ -223,16 +225,10 @@ class CustomFieldsController extends Controller
         $field = new CustomField;
 
         $data = $request->all();
-        $regex_format = null;
+        $data['format'] ??= '';
 
-        if ((array_key_exists('format', $data)) && (str_contains($data['format'], 'regex:'))) {
-            $regex_format = $data['format'];
-        }
-
-        $validator = Validator::make($data, $field->validationRules($regex_format));
-
-        if ($validator->fails()) {
-            return response()->json(Helper::formatStandardApiResponse('error', null, $validator->errors()));
+        if ($error = $this->refuseFieldInput($data, $field)) {
+            return $error;
         }
         $field->fill($data);
 
@@ -241,6 +237,24 @@ class CustomFieldsController extends Controller
         }
 
         return response()->json(Helper::formatStandardApiResponse('error', null, $field->getErrors()));
+    }
+
+    /**
+     * The error for a name or format that cannot be stored or applied.
+     */
+    private function refuseFieldInput(array $data, CustomField $field): ?JsonResponse
+    {
+        $format = $data['format'] ?? null;
+        $regex = is_string($format) && str_starts_with($format, 'regex:') ? $format : null;
+        $validator = Validator::make($data, array_merge($field->validationRules($regex), ['name' => ['sometimes', 'required', 'string']]));
+        if ($validator->fails()) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, $validator->errors()));
+        }
+        if ($regex !== null && @preg_match(substr($regex, 6), '') === false) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('validation.valid_regex', ['attribute' => 'format'])));
+        }
+
+        return null;
     }
 
     public function postReorder(Request $request, $id)
@@ -252,14 +266,14 @@ class CustomFieldsController extends Controller
         $fields = [];
         $order_array = [];
 
-        $items = $request->input('item');
+        $items = (array) $request->input('item', []);
 
         foreach ($items as $order => $field_id) {
             $order_array[$field_id] = $order;
         }
 
         foreach ($fieldset->fields as $field) {
-            $fields[$field->id] = ['required' => $field->pivot->required, 'order' => $order_array[$field->id]];
+            $fields[$field->id] = ['required' => $field->pivot->required, 'order' => $order_array[$field->id] ?? 0];
         }
 
         return $fieldset->fields()->sync($fields);

@@ -49,7 +49,7 @@ class ManufacturersController extends Controller
      */
     public function seed(): RedirectResponse
     {
-        $this->authorize('index', Manufacturer::class);
+        $this->authorize('create', Manufacturer::class);
 
         $manufacturers_count = Manufacturer::withTrashed()->count();
 
@@ -173,7 +173,7 @@ class ManufacturersController extends Controller
         try {
             DestroyManufacturerAction::run($manufacturer);
         } catch (ItemStillHasChildren $e) {
-            return redirect()->route('manufacturers.index')->with('error', trans('general.bulk_delete_associations.general_assoc_warning', ['item' => trans('general.manufacturer')]));
+            return redirect()->route('manufacturers.index')->with('error', trans('general.bulk_delete_associations.general_assoc_warning', ['item' => trans('general.manufacturer'), 'item_name' => $manufacturer->name]));
         } catch (\Throwable $e) {
             Handler::reportOrRethrow($e);
 

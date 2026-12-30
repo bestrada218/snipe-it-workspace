@@ -11,6 +11,7 @@ use App\Models\Actionlog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -110,7 +111,11 @@ class UploadedFilesController extends Controller
         if ($request->hasFile('file')) {
             // Loop over the attached files and add them to the object
             foreach ($request->file('file') as $file) {
-                $file_name = $request->handleFile(parent::getMapStoragePath()[$object_type], parent::getMapFilePrefix()[$object_type].'-'.$object->id, $file);
+                try {
+                    $file_name = $request->handleFile(parent::getMapStoragePath()[$object_type], parent::getMapFilePrefix()[$object_type].'-'.$object->id, $file);
+                } catch (RuntimeException) {
+                    return response()->json(Helper::formatStandardApiResponse('error', null, trans('general.file_upload_status.rejected', ['name' => $file->getClientOriginalName()])));
+                }
                 $files[] = $file_name;
                 $object->logUpload($file_name, $request->input('notes'), $file->getClientOriginalName());
             }

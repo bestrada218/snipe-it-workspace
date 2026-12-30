@@ -129,27 +129,27 @@ class SuppliersController extends Controller
             DestroySupplierAction::run(supplier: $supplier);
         } catch (ItemStillHasAssets $e) {
             return redirect()->route('suppliers.index')->with('error', trans('general.bulk_delete_associations.assoc_assets', [
-                'asset_count' => (int) $supplier->assets_count, 'item' => trans('general.supplier'),
+                'asset_count' => (int) $supplier->assets_count, 'item' => trans('general.supplier'), 'item_name' => $supplier->name,
             ]));
         } catch (ItemStillHasMaintenances $e) {
             return redirect()->route('suppliers.index')->with('error', trans('general.bulk_delete_associations.assoc_maintenances', [
-                'asset_maintenances_count' => $supplier->asset_maintenances_count, 'item' => trans('general.supplier'),
+                'maintenance_count' => $supplier->asset_maintenances_count, 'item' => trans('general.supplier'), 'item_name' => $supplier->name,
             ]));
         } catch (ItemStillHasLicenses $e) {
             return redirect()->route('suppliers.index')->with('error', trans('general.bulk_delete_associations.assoc_licenses', [
-                'licenses_count' => (int) $supplier->licenses_count, 'item' => trans('general.supplier'),
+                'license_count' => (int) $supplier->licenses_count, 'item' => trans('general.supplier'), 'item_name' => $supplier->name,
             ]));
         } catch (ItemStillHasAccessories $e) {
             return redirect()->route('suppliers.index')->with('error', trans('general.bulk_delete_associations.assoc_accessories', [
-                'accessories_count' => (int) $supplier->accessories_count, 'item' => trans('general.supplier'),
+                'accessory_count' => (int) $supplier->accessories_count, 'item' => trans('general.supplier'), 'item_name' => $supplier->name,
             ]));
         } catch (ItemStillHasConsumables $e) {
             return redirect()->route('suppliers.index')->with('error', trans('general.bulk_delete_associations.assoc_consumables', [
-                'consumables_count' => (int) $supplier->consumables_count, 'item' => trans('general.supplier'),
+                'consumable_count' => (int) $supplier->consumables_count, 'item' => trans('general.supplier'), 'item_name' => $supplier->name,
             ]));
         } catch (ItemStillHasComponents $e) {
             return redirect()->route('suppliers.index')->with('error', trans('general.bulk_delete_associations.assoc_components', [
-                'components_count' => (int) $supplier->components_count, 'item' => trans('general.supplier'),
+                'component_count' => (int) $supplier->components_count, 'item' => trans('general.supplier'), 'item_name' => $supplier->name,
             ]));
         } catch (\Throwable $e) {
             Handler::reportOrRethrow($e);

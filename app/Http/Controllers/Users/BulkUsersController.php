@@ -9,6 +9,7 @@ use App\Models\Accessory;
 use App\Models\AccessoryCheckout;
 use App\Models\Actionlog;
 use App\Models\Asset;
+use App\Models\AssetShipment;
 use App\Models\CheckoutAcceptance;
 use App\Models\Company;
 use App\Models\Component;
@@ -321,6 +322,15 @@ class BulkUsersController extends Controller
                 ->with('error', trans('admin/users/general.cannot_make_floater'));
         }
 
+        if ($bulkCompanyIds || $clearCompanies) {
+            foreach ($users as $user) {
+                if ($user->holdsAssetsOfCompaniesLeft($clearCompanies ? [] : $allowedIds)) {
+                    return redirect()->route('users.index')
+                        ->with('error', $user->username.': '.trans('admin/users/message.error.multi_company_items_assigned'));
+                }
+            }
+        }
+
         // Save per-user so Loggable writes field changes to the Activity Report.
         // A mass update() bypasses model lifecycle events entirely.
         $notSaved = [];
@@ -514,6 +524,9 @@ class BulkUsersController extends Controller
                 if ($user->managesUsers()->whereNotIn('id', $users->modelKeys())->exists() || $user->managedLocations()->exists()) {
                     return redirect()->route('users.index')->with('error', trans('admin/users/message.error.delete_has_reports', ['name' => $user->username]));
                 }
+                if (AssetShipment::query()->open()->where('recipient_id', $user->id)->exists()) {
+                    return redirect()->route('users.index')->with('error', trans('admin/users/message.error.delete_has_shipments', ['name' => $user->username]));
+                }
             }
         }
 
@@ -643,6 +656,9 @@ class BulkUsersController extends Controller
 
         // Get the users
         $merge_into_user = User::find($request->input('merge_into_id'));
+        if (! $merge_into_user) {
+            return redirect()->route('users.index')->with('error', trans('admin/users/message.user_not_found'));
+        }
         $users_to_merge = User::whereIn('id', $user_ids_to_merge)->with('assets', 'manager', 'userlog', 'licenses', 'consumables', 'accessories', 'managedLocations', 'uploads', 'acceptances')->get();
         $admin = User::find(auth()->id());
 

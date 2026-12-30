@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\AssetShipment;
 use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -37,6 +38,7 @@ class DeleteUserRequest extends FormRequest
                 'assigned_licenses' => $user_to_delete->licenses()->count(),
                 'assigned_accessories' => $user_to_delete->accessories()->count(),
                 'deleted_at' => $user_to_delete->deleted_at,
+                'open_shipments' => AssetShipment::query()->open()->where('recipient_id', $user_to_delete->id)->count(),
             ]);
         }
     }
@@ -56,6 +58,7 @@ class DeleteUserRequest extends FormRequest
             'assigned_licenses' => Rule::in([0]),
             'assigned_accessories' => Rule::in([0]),
             'deleted_at' => Rule::in([null]),
+            'open_shipments' => Rule::in([0]),
         ];
     }
 
@@ -91,6 +94,8 @@ class DeleteUserRequest extends FormRequest
                 'assigned_accessories.in' => trans_choice('admin/users/message.error.delete_has_accessories_var', $user_to_delete->accessories()->count(), ['count' => $user_to_delete->accessories()->count()]),
 
                 'deleted_at.in' => trans('admin/users/message.user_deleted_warning'),
+
+                'open_shipments.in' => trans('admin/users/message.error.delete_has_shipments', ['name' => $user_to_delete->display_name]),
 
             ], $messages);
         }

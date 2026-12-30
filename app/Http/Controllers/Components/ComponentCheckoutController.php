@@ -136,6 +136,9 @@ class ComponentCheckoutController extends Controller
 
         // Check if the asset exists
         $asset = Asset::find($request->input('asset_id'));
+        if (! $asset) {
+            return redirect()->back()->withInput()->with('error', trans('admin/hardware/message.does_not_exist'));
+        }
 
         if (! $component->canCheckoutTo($asset)) {
             return redirect()->route('components.checkout.show', $componentId)->with('error', trans('general.error_checkout_company_mismatch', [

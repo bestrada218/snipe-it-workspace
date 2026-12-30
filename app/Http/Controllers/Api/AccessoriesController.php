@@ -333,6 +333,11 @@ class AccessoriesController extends Controller
         // silently overwriting. `order_number` no longer lives on the
         // parent — resolveOrderForAdjustment turns it into an Order +
         // OrderItem pair and passes the Order's id to the trait.
+        // An empty or written-out quantity would otherwise count as zero.
+        if ($request->has('qty') && filter_var($request->input('qty'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) === false) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('validation.integer', ['attribute' => 'qty'])));
+        }
+
         $qtyBefore = (int) $accessory->qty;
         $qtyRequested = $request->has('qty') ? (int) $request->input('qty') : $qtyBefore;
         $qtyDelta = $qtyRequested - $qtyBefore;
@@ -355,7 +360,12 @@ class AccessoriesController extends Controller
         }
         $accessory = $request->handleImages($accessory);
 
+        // One transaction: a refused quantity saves none of the other changes either.
+        DB::beginTransaction();
+
         if (! $accessory->save()) {
+            DB::rollBack();
+
             return response()->json(Helper::formatStandardApiResponse('error', null, $accessory->getErrors()));
         }
 
@@ -368,12 +378,16 @@ class AccessoriesController extends Controller
                     $orderId,
                 );
             } catch (DomainException) {
+                DB::rollBack();
+
                 return response()->json(
                     Helper::formatStandardApiResponse('error', null, trans('general.adjust_quantity_below_zero')),
                     422,
                 );
             }
         }
+
+        DB::commit();
 
         return response()->json(Helper::formatStandardApiResponse('success', $accessory, trans('admin/accessories/message.update.success')));
     }
@@ -679,6 +693,9 @@ class AccessoriesController extends Controller
     public function checkout(AccessoryCheckoutRequest $request, Accessory $accessory)
     {
         $this->authorize('checkout', $accessory);
+        if ($accessory->archived) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, trans('general.cannot_checkout_archived', ['item_type' => trans('general.accessory')])));
+        }
         $target = $this->determineCheckoutTarget();
 
         if (! $accessory->canCheckoutTo($target)) {

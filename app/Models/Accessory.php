@@ -390,7 +390,7 @@ class Accessory extends SnipeModel implements Checkoutable, Importable
      */
     public $rules = [
         'asset_tag' => 'nullable|string|max:255',
-        'name' => 'required|max:255',
+        'name' => 'required|max:255|not_array',
         'qty' => 'nullable|integer|min:0',
         'category_id' => 'required|integer|exists:categories,id',
         'company_id' => 'integer|nullable|exists:companies,id|fmcs_company',

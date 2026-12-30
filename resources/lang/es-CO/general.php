@@ -904,6 +904,7 @@ return [
     ],
 
     'file_upload_status' => [
+        'rejected' => 'No se pudo leer el archivo :name y no se guardó.',
 
         'upload' => [
             'success' => 'Archivo cargado correctamente |:count archivos cargados correctamente',

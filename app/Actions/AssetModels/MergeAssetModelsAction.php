@@ -31,7 +31,8 @@ class MergeAssetModelsAction
         return DB::transaction(function () use ($target, $sources, $admin) {
             $moved = 0;
             foreach ($sources as $source) {
-                $moved += Asset::where('model_id', $source->id)
+                // Deleted assets move too, so that restoring one finds its model.
+                $moved += Asset::withTrashed()->where('model_id', $source->id)
                     ->update(['model_id' => $target->id]);
                 $source->delete();
                 self::logMerge($source, $target, $admin);

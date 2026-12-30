@@ -15,6 +15,7 @@ return [
     'license_seats' => 'Total de licencias',
     'seat' => 'Licencia',
     'seat_count' => 'Licencia :count',
+    'remaining_seats' => 'Licencias disponibles',
     'seats' => 'Total de licencias',
     'software_licenses' => 'Licencias de software',
     'user' => 'Usuario',

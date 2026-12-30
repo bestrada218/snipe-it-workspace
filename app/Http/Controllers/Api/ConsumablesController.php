@@ -430,12 +430,12 @@ class ConsumablesController extends Controller
             return ['total' => 0, 'rows' => []];
         }
         $this->authorize('view', Consumable::class);
-        
+
         $query = ConsumableAssignment::where('consumable_id', $consumable->id)
             ->leftJoin('users', 'consumables_users.assigned_to', '=', 'users.id')
             ->leftJoin('users as admin_users', 'consumables_users.created_by', '=', 'admin_users.id')
             ->select('consumables_users.*');
-        
+
         $status = (string) $request->input('status', '');
         if ($status === 'outstanding') {
             $query->outstanding();
@@ -529,7 +529,12 @@ class ConsumablesController extends Controller
 
         $this->authorize('checkout', $consumable);
 
-        $consumable->checkout_qty = $request->input('checkout_qty', 1);
+        $request->validate([
+            'checkout_qty' => ['sometimes', 'required', 'integer', 'min:1'],
+            'assigned_to' => ['nullable', 'integer'],
+            'note' => ['nullable', 'string', 'max:65535'],
+        ]);
+        $consumable->checkout_qty = (int) $request->input('checkout_qty', 1);
 
         // Make sure there is at least one available to checkout
         if ($consumable->numRemaining() <= 0) {
@@ -755,15 +760,21 @@ class ConsumablesController extends Controller
         $consumable = $assignments->first()->consumable;
         $this->authorize('checkout', $consumable);
 
-        $now = now();
-        $consumed = 0;
-        foreach ($assignments as $assignment) {
-            $assignment->consumed_at = $now;
-            if ($assignment->save()) {
-                $consumed++;
-                $this->writeConsumeLog($consumable, $assignment);
+        $consumed = DB::transaction(function () use ($consumable, $assignments): int {
+            // Read again with a lock, so the same unit is not consumed twice at once.
+            $pending = ConsumableAssignment::whereKey($assignments->modelKeys())->whereNull('consumed_at')->lockForUpdate()->get();
+            $now = now();
+            $consumed = 0;
+            foreach ($pending as $assignment) {
+                $assignment->consumed_at = $now;
+                if ($assignment->save()) {
+                    $consumed++;
+                    $this->writeConsumeLog($consumable, $assignment);
+                }
             }
-        }
+
+            return $consumed;
+        });
 
         return response()->json(Helper::formatStandardApiResponse(
             'success',

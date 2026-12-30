@@ -26,7 +26,7 @@ class DailyDigest
     public static function sections(): array
     {
         $sections = [
-            'shipments' => ['count' => AssetShipment::query()->open()->whereNull('received_at')->whereDate('expected_on', '<=', today())->count()],
+            'shipments' => ['count' => AssetShipment::query()->open()->whereHas('asset')->whereNull('received_at')->whereDate('expected_on', '<=', today())->count()],
             'replacements' => ['count' => AssetReplacement::query([null, today()->addDays(15)->toDateString()])->count()],
             'returns' => ['count' => AssetReturn::query()->stalled()->count()],
             'backups' => ['count' => self::backupProblems()],

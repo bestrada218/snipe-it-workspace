@@ -73,7 +73,7 @@ class Component extends SnipeModel implements Checkoutable, Importable
      */
     public $rules = [
         'asset_tag' => 'nullable|string|max:255',
-        'name' => 'required|max:191',
+        'name' => 'required|max:191|not_array',
         'qty' => 'required|integer|min:1',
         'category_id' => 'required|integer|exists:categories,id',
         'supplier_id' => 'nullable|integer|exists:suppliers,id',

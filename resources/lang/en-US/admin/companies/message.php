@@ -3,6 +3,7 @@
 return [
     'does_not_exist' => 'Company does not exist.',
     'deleted' => 'Deleted company',
+    'not_found' => 'That company does not exist.',
     'assoc_users' => 'This company is currently associated with at least one other item (location, user, license, asset, etc.) in Snipe-IT and cannot be deleted. Please update your models to no longer reference this company and try again. ',
     'create' => [
         'error' => 'Company was not created, please try again.',

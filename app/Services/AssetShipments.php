@@ -91,7 +91,7 @@ final class AssetShipments
                     'purchase_approver_name' => $approver->display_name,
                     'approval_reference' => $validated['approval_reference'],
                     'approval_key' => $key,
-                    'approval_filename' => mb_substr(preg_replace('/[\x00-\x1f\x7f]/u', '', $file->getClientOriginalName()) ?: $key, 0, 255),
+                    'approval_filename' => self::storedName(preg_replace('/[\x00-\x1f\x7f]/u', '', $file->getClientOriginalName()) ?: $key),
                     'expected_on' => $validated['expected_on'],
                 ]);
 
@@ -224,6 +224,19 @@ final class AssetShipments
         if (! $log->logaction($action)) {
             self::unavailable();
         }
+    }
+
+    /**
+     * The name as the column holds it, keeping the extension of a long one.
+     */
+    private static function storedName(string $name): string
+    {
+        if (mb_strlen($name) <= 191) {
+            return $name;
+        }
+        $extension = mb_substr((string) pathinfo($name, PATHINFO_EXTENSION), 0, 10);
+
+        return mb_substr($name, 0, 190 - mb_strlen($extension)).'.'.$extension;
     }
 
     private static function unavailable(): never
