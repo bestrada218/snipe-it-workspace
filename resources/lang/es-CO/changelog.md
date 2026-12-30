@@ -24,6 +24,10 @@ Basada en **Snipe-IT v8.8.6**.
 - En las instalaciones con `DB_CONNECTION=mariadb` no se podían crear clientes de la API ni se guardaba quién los aprobaba. Al actualizar se reparan ambas cosas.
 - En los servidores instalados desde cero, Configuración → OAuth fallaba con un error y las claves de API de cada persona no aparecían en la lista. Al actualizar se repara y las claves que ya existen siguen funcionando.
 - `snipe-it-workspace update` sigue la versión publicada aunque se haya reemplazado su historial en GitHub. Si el servidor tiene cambios propios, se detiene antes de tocar nada y dice qué hacer.
+- Cuando varias personas registraban elementos al mismo tiempo, algunas recibían un error y un aviso falso de que el elemento se había guardado con otra placa. Ahora los registros toman el número por turnos, y el aviso solo aparece si el elemento se guardó.
+- Dos personas que registraban la devolución del mismo elemento a la vez podían dejarlo en dos devoluciones abiertas.
+- Guardar justo después de vaciar la caché podía fallar con un error 500 si entraban varias personas a la vez.
+- `snipe-it-workspace logs` muestra también los errores de la aplicación, y los registros ya no crecen sin límite.
 
 ### Por dentro
 

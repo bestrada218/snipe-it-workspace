@@ -13,6 +13,7 @@ use App\Http\Middleware\EnforceMcpScopeHandshake;
 use App\Http\Middleware\EnsureOAuthClientApproved;
 use App\Http\Middleware\IssueFreshApiTokenIfTwoFactorComplete;
 use App\Http\Middleware\LogAuthedUserHeader;
+use App\Http\Middleware\NumberAssetTagsInTurn;
 use App\Http\Middleware\PreventBackHistory;
 use App\Http\Middleware\RecoverLegacyPassportSession;
 use App\Http\Middleware\RejectMcpOnlyTokensOnRestApi;
@@ -61,6 +62,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
                 ShareAuthenticatedUserWithViews::class,
                 // Workspace: hides the routes of inventory modules turned off in Settings.
                 CheckInventoryModule::class,
+                // Workspace: two saves at the same time never get the same tag number.
+                NumberAssetTagsInTurn::class,
             ],
             replace: [
                 StartSession::class => RecoverLegacyPassportSession::class,

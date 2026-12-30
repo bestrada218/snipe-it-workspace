@@ -55,6 +55,10 @@ Based on **Snipe-IT v8.8.6**.
 - On installations set to `DB_CONNECTION=mariadb`, no API client could be created and the person who approved one was not saved. Updating repairs both.
 - On servers installed from scratch, Settings → OAuth failed with an error and a person's API keys were not listed. Updating repairs it and the existing keys keep working.
 - `snipe-it-workspace update` follows the published version even when its history on GitHub was replaced. If the server has changes of its own it stops before touching anything and says what to do.
+- When several people registered items at the same time, some got an error and a false notice saying the item was saved with another tag. Saves now take their number in turn, and the notice only appears when the item was saved.
+- Two people registering the return of the same item at once could leave it in two open returns.
+- Saving right after the cache was cleared could fail with a 500 error when several people came in at once.
+- `snipe-it-workspace logs` also shows the application errors, and the logs no longer grow without limit.
 
 ### Under the hood
 

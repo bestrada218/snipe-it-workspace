@@ -183,20 +183,24 @@ final class AssetReturns
      */
     public static function create(User $person, array $input, User $actor): AssetReturn
     {
-        $returnable = self::returnableItems($person)->keyBy('key');
-        $chosen = collect($input['items'] ?? [])->filter(fn ($item) => ! empty($item['include']));
+        return DB::transaction(function () use ($person, $input, $actor) {
+            // One return at a time per person: two people registering the same
+            // items together must not leave them in two open returns.
+            User::whereKey($person->id)->lockForUpdate()->first();
 
-        if ($chosen->isEmpty()) {
-            throw ValidationException::withMessages(['items' => trans('asset-returns.choose_items')]);
-        }
+            $returnable = self::returnableItems($person)->keyBy('key');
+            $chosen = collect($input['items'] ?? [])->filter(fn ($item) => ! empty($item['include']));
 
-        $rows = $chosen->map(function (array $item, string $key) use ($returnable) {
-            $found = $returnable->get($key) ?? throw ValidationException::withMessages(['items' => trans('asset-returns.item_unavailable')]);
+            if ($chosen->isEmpty()) {
+                throw ValidationException::withMessages(['items' => trans('asset-returns.choose_items')]);
+            }
 
-            return self::itemRow($found['type'] === 'asset' ? Asset::class : Accessory::class, $found['id'], $found['checkout_id'], $item, 'items.'.$key);
-        });
+            $rows = $chosen->map(function (array $item, string $key) use ($returnable) {
+                $found = $returnable->get($key) ?? throw ValidationException::withMessages(['items' => trans('asset-returns.item_unavailable')]);
 
-        return DB::transaction(function () use ($person, $input, $actor, $rows) {
+                return self::itemRow($found['type'] === 'asset' ? Asset::class : Accessory::class, $found['id'], $found['checkout_id'], $item, 'items.'.$key);
+            });
+
             $return = AssetReturn::create([
                 'user_id' => $person->id,
                 'reason' => $input['reason'],

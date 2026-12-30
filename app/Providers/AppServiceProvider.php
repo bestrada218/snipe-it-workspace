@@ -15,8 +15,10 @@ use App\Observers\MaintenanceObserver;
 use App\Observers\SettingObserver;
 use App\Services\Backups\GoogleDriveDisk;
 use App\Services\Mail\MailSettings;
+use App\Services\SharedFileStore;
 use App\View\Composers\ImpersonationBannerComposer;
 use App\View\Composers\SidebarComposer;
+use Illuminate\Cache\CacheManager;
 use Illuminate\Http\Client\Response as HttpClientResponse;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Routing\UrlGenerator;
@@ -136,6 +138,12 @@ class AppServiceProvider extends ServiceProvider
     public function register()
     {
         $this->configurePdfLibrary();
+
+        $this->app->resolving('cache', fn (CacheManager $cache) => $cache->extend('file', fn ($app, array $config) => $this->repository(
+            (new SharedFileStore($app['files'], $config['path'], $config['permission'] ?? null, $this->getSerializableClasses($config)))
+                ->setLockDirectory($config['lock_path'] ?? null),
+            $config,
+        )));
 
         if ($this->app->environment('local')) {
             $this->app->register(\Laravel\Telescope\TelescopeServiceProvider::class);

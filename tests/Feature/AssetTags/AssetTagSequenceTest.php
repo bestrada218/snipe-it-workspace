@@ -7,6 +7,7 @@ use App\Models\Accessory;
 use App\Models\Asset;
 use App\Models\User;
 use App\Services\AssetTagSequence;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -137,6 +138,36 @@ class AssetTagSequenceTest extends TestCase
 
         $this->assertTrue(Asset::where('asset_tag', 'BR-502-DT-W11')->exists());
         $this->assertFalse(Asset::where('asset_tag', 'BR-501-DT-W11')->exists());
+    }
+
+    public function test_the_changed_number_is_only_announced_when_the_item_is_saved(): void
+    {
+        Accessory::factory()->create(['asset_tag' => 'HQ-501-HS']);
+
+        $this->actingAs(User::factory()->superuser()->create())
+            ->post(route('accessories.store'), ['asset_tag' => 'BR-501-HS', 'asset_tag_from_builder' => 1])
+            ->assertSessionHasErrors('name')
+            ->assertSessionMissing('warning');
+    }
+
+    public function test_builder_saves_take_turns_and_free_the_turn(): void
+    {
+        $template = Asset::factory()->make();
+        $during = null;
+        Asset::created(function () use (&$during) {
+            $during ??= Cache::lock('asset-tag-numbering', 5)->get();
+        });
+
+        $this->actingAs(User::factory()->superuser()->create())
+            ->post(route('hardware.store'), [
+                'asset_tags' => [1 => 'BR-001-LP-W11'],
+                'asset_tag_from_builder' => 1,
+                'model_id' => $template->model_id,
+                'status_id' => $template->status_id,
+            ])->assertSessionHasNoErrors();
+
+        $this->assertFalse($during, 'Another save could choose a number at the same time.');
+        $this->assertTrue(Cache::lock('asset-tag-numbering', 5)->get(), 'The turn was not freed.');
     }
 
     public function test_two_people_building_the_same_tag_get_consecutive_numbers(): void

@@ -10,11 +10,19 @@ volumes:
   db_data:
   storage:
 
+# Keeps the container logs from filling the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
 services:
   app:
     build: .
     image: snipe-it-workspace:latest
     restart: unless-stopped
+    logging: *logging
     volumes:
       - storage:/var/lib/snipeit
     ports:
@@ -29,6 +37,7 @@ services:
   db:
     image: mariadb:11.4.14
     restart: unless-stopped
+    logging: *logging
     volumes:
       - db_data:/var/lib/mysql
     environment:

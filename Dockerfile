@@ -61,6 +61,10 @@ RUN echo export APACHE_RUN_GROUP=staff >> /etc/apache2/envvars
 
 COPY docker/000-default.conf /etc/apache2/sites-enabled/000-default.conf
 
+# Errors of the application (written to stderr) reach the container log
+# instead of a file that is lost when the container is replaced.
+RUN ln -sfT /dev/stderr /var/log/apache2/error.log
+
 #SSL
 RUN mkdir -p /var/lib/snipeit/ssl
 #COPY docker/001-default-ssl.conf /etc/apache2/sites-enabled/001-default-ssl.conf

@@ -21,6 +21,9 @@ use Illuminate\Validation\ValidationException;
  */
 trait ReservesAssetTagSequence
 {
+    /** The number the form showed, when the record was saved with another. */
+    public ?int $previewedTagSequence = null;
+
     public static function bootReservesAssetTagSequence(): void
     {
         static::saving(fn ($model) => AssetTagSequence::assertAvailable($model));
@@ -43,7 +46,7 @@ trait ReservesAssetTagSequence
     {
         for ($attempt = 1; ; $attempt++) {
             try {
-                return DB::transaction(function () use ($query): bool {
+                $inserted = DB::transaction(function () use ($query): bool {
                     $inserted = parent::performInsert($query);
                     if ($inserted) {
                         AssetTagSequence::reserve($this);
@@ -51,6 +54,15 @@ trait ReservesAssetTagSequence
 
                     return $inserted;
                 });
+                if ($inserted && $this->previewedTagSequence !== null) {
+                    session()->flash('warning', trans('asset-tags.sequence_reassigned', [
+                        'previous' => sprintf('%03d', $this->previewedTagSequence),
+                        'tag' => $this->asset_tag,
+                    ]));
+                    $this->previewedTagSequence = null;
+                }
+
+                return $inserted;
             } catch (ValidationException $e) {
                 // Lost the number to a save that committed in the meantime.
                 // A builder-made tag retries with the next free number.

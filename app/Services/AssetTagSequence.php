@@ -240,11 +240,8 @@ final class AssetTagSequence
             return false;
         }
 
+        $model->previewedTagSequence ??= $previous['sequence'];
         $model->asset_tag = self::withSequence($model->asset_tag, (int) $next);
-        session()->flash('warning', trans('asset-tags.sequence_reassigned', [
-            'previous' => sprintf('%03d', $previous['sequence']),
-            'tag' => $model->asset_tag,
-        ]));
 
         return true;
     }
