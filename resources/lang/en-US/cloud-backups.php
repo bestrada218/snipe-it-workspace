@@ -21,7 +21,6 @@ return [
     'password_title' => 'Encryption password',
     'password' => 'Encryption password',
     'password_confirmation' => 'Repeat the password',
-    'password_help' => 'At least 12 characters. Keep it outside the server too (in a password manager): restoring a backup needs the password it was made with.',
     'password_required' => 'Set an encryption password: no copy leaves the server unencrypted.',
     'saved_secret' => 'Saved. Leave it blank to keep it.',
 
@@ -36,7 +35,6 @@ return [
     's3_root' => 'Folder inside the bucket',
     's3_help' => 'Use a key that can only write to this bucket.',
     'google_account' => 'Service account (JSON)',
-    'google_account_help' => 'Upload the service account .json file or paste its contents.',
     'google_account_placeholder' => '{ "type": "service_account", … }',
     'google_folder' => 'Folder ID',
     'google_folder_help' => 'What comes after /folders/ in the folder address. Share the folder with the service account email.',

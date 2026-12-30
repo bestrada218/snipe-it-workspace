@@ -12,7 +12,6 @@ return [
     'no_notes' => 'Todavía no hay notas.',
     'edit_notes' => 'Editar notas',
     'details' => 'Detalles',
-    'show_empty' => 'Mostrar campos vacíos',
     'recent_activity' => 'Actividad reciente',
     'see_history' => 'Ver todo el historial',
     'costs' => 'Compra y costos',
@@ -28,5 +27,4 @@ return [
     'overdue' => 'Vencida hace :time',
     'by' => 'por :name',
     'history_empty' => 'Todavía no hay nada registrado.',
-    'table_view' => 'Ver como tabla',
 ];

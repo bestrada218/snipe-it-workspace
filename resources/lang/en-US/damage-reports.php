@@ -18,7 +18,6 @@ return [
     'yes' => 'Yes',
     'no' => 'No',
     'activity_title' => 'Damage reported',
-    'status_change' => 'Status change',
     'statuses' => 'Statuses that require a damage report',
     'statuses_help' => 'Moving an asset into one of these statuses (broken or damaged, no longer assignable) requires documenting what is damaged, whether it can be repaired and whether a repair was attempted.',
 ];

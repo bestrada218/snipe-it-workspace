@@ -67,21 +67,11 @@
                                             <td><strong class="return-tag">{{ $item['tag'] }}</strong></td>
                                             <td>{{ $item['name'] }}@if ($item['category'])<span class="return-item-category">{{ $item['category'] }}</span>@endif</td>
                                             <td class="return-destination">
-                                                <select class="form-control" name="items[{{ $key }}][destination]" data-return-destination aria-label="{{ trans('asset-returns.destination') }}">
-                                                    @foreach (\App\Models\AssetReturnItem::DESTINATIONS as $option)
-                                                        <option value="{{ $option }}" @selected($destination === $option)>{{ trans('asset-returns.destinations.'.$option, ['partner' => $partner]) }}</option>
-                                                    @endforeach
-                                                </select>
-                                                <div data-when="partner">
-                                                    <span class="return-question">{{ trans('asset-returns.previously_with_partner', ['partner' => $partner]) }}</span>
-                                                    @foreach (['1' => 'yes', '0' => 'no'] as $value => $text)
-                                                        <label><input type="radio" name="items[{{ $key }}][previously_with_partner]" value="{{ $value }}" @checked((string) old('items.'.$key.'.previously_with_partner') === (string) $value)> {{ trans('asset-returns.'.$text) }}</label>
-                                                    @endforeach
-                                                </div>
-                                                <div data-when="storage">
-                                                    <x-input.warehouse-location-select :name="'items['.$key.'][location_id]'" :tree="$ownWarehouseTree" :selected="old('items.'.$key.'.location_id')" :aria-label="trans('asset-returns.storage_location')" />
-                                                    <span class="return-item-category">{{ trans('asset-returns.only_last_level') }}</span>
-                                                </div>
+                                                @include('asset-returns.partials.destination', [
+                                                    'field' => fn (string $name) => 'items['.$key.']['.$name.']',
+                                                    'previously' => old('items.'.$key.'.previously_with_partner'),
+                                                    'location' => old('items.'.$key.'.location_id'),
+                                                ])
                                                 <x-form.error :name="'items.'.$key" />
                                             </td>
                                         </tr>

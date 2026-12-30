@@ -962,5 +962,5 @@ return [
     'help_all_sections' => 'Todas las secciones',
     'help_previous' => 'Anterior',
     'help_next' => 'Siguiente',
-    'help_back_to_top' => 'Volver arriba',
+    'export_library_failed' => 'No se pudo descargar la herramienta para exportar. Revisa tu conexión e inténtalo de nuevo.',
 ];

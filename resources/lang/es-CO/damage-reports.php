@@ -18,7 +18,6 @@ return [
     'yes' => 'Sí',
     'no' => 'No',
     'activity_title' => 'Daño reportado',
-    'status_change' => 'Cambio de estado',
     'statuses' => 'Estados que requieren reporte de daño',
     'statuses_help' => 'Al pasar un activo a uno de estos estados (equipo malo o dañado, que ya no se puede asignar) se exige documentar qué está dañado, si se puede reparar y si ya se intentó reparar.',
 ];

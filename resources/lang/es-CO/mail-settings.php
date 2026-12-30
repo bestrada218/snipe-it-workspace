@@ -3,7 +3,6 @@
 return [
     'transport_problem' => 'Revisa el servidor de correo, las credenciales y el certificado TLS.',
     'title' => 'Correo',
-    'open' => 'Correo y resumen diario',
     'card_help' => 'Servidor de envío de correos y resumen diario de pendientes.',
     'intro' => 'Desde aquí se configura el correo que usa el sistema para enviar todo: alertas, aceptaciones, recuperación de contraseñas y el resumen diario.',
     'server_title' => 'Servidor de correo',

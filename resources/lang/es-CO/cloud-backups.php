@@ -21,7 +21,6 @@ return [
     'password_title' => 'Contraseña de cifrado',
     'password' => 'Contraseña de cifrado',
     'password_confirmation' => 'Repite la contraseña',
-    'password_help' => 'Mínimo 12 caracteres. Guárdala también fuera del servidor (en un gestor de contraseñas): para restaurar un backup hace falta la contraseña que tenía cuando se hizo.',
     'password_required' => 'Escribe una contraseña de cifrado: ninguna copia sale del servidor sin cifrar.',
     'saved_secret' => 'Guardada. Déjala vacía para conservarla.',
 
@@ -36,7 +35,6 @@ return [
     's3_root' => 'Carpeta dentro del bucket',
     's3_help' => 'Usa una llave que solo pueda escribir en este bucket.',
     'google_account' => 'Cuenta de servicio (JSON)',
-    'google_account_help' => 'Sube el archivo .json de la cuenta de servicio o pega su contenido.',
     'google_account_placeholder' => '{ "type": "service_account", … }',
     'google_folder' => 'ID de la carpeta',
     'google_folder_help' => 'Lo que va después de /folders/ en la dirección de la carpeta. Compártela con el correo de la cuenta de servicio.',

@@ -140,20 +140,12 @@
                                             <form method="POST" action="{{ route('returns.items.update', [$return, $item]) }}" data-return-item>
                                                 @csrf
                                                 @method('PUT')
-                                                <select class="form-control" name="destination" data-return-destination aria-label="{{ trans('asset-returns.destination') }}">
-                                                    @foreach (\App\Models\AssetReturnItem::DESTINATIONS as $option)
-                                                        <option value="{{ $option }}" @selected($item->destination === $option)>{{ trans('asset-returns.destinations.'.$option, ['partner' => $partner]) }}</option>
-                                                    @endforeach
-                                                </select>
-                                                <div data-when="partner">
-                                                    <span class="return-question">{{ trans('asset-returns.previously_with_partner', ['partner' => $partner]) }}</span>
-                                                    @foreach (['1' => 'yes', '0' => 'no'] as $value => $text)
-                                                        <label><input type="radio" name="previously_with_partner" value="{{ $value }}" @checked($item->previously_with_partner !== null && (int) $item->previously_with_partner === (int) $value)> {{ trans('asset-returns.'.$text) }}</label>
-                                                    @endforeach
-                                                </div>
-                                                <div data-when="storage">
-                                                    <x-input.warehouse-location-select name="location_id" :tree="$ownWarehouseTree" :selected="$item->location_id" :aria-label="trans('asset-returns.storage_location')" />
-                                                </div>
+                                                @include('asset-returns.partials.destination', [
+                                                    'field' => fn (string $name) => $name,
+                                                    'destination' => $item->destination,
+                                                    'previously' => $item->previously_with_partner === null ? null : (int) $item->previously_with_partner,
+                                                    'location' => $item->location_id,
+                                                ])
                                                 <button class="btn btn-default btn-sm" type="submit">{{ trans('general.save') }}</button>
                                             </form>
                                         </details>

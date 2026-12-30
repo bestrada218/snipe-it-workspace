@@ -3,7 +3,6 @@
 return [
     'transport_problem' => 'Check the mail server, credentials, and TLS certificate.',
     'title' => 'Email',
-    'open' => 'Email and daily summary',
     'card_help' => 'Outgoing mail server and the daily summary of pending items.',
     'intro' => 'Set up here the email account the app sends everything with: alerts, acceptances, password resets and the daily summary.',
     'server_title' => 'Mail server',

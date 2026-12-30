@@ -962,5 +962,5 @@ return [
     'help_all_sections' => 'All sections',
     'help_previous' => 'Previous',
     'help_next' => 'Next',
-    'help_back_to_top' => 'Back to top',
+    'export_library_failed' => 'The export tool could not be downloaded. Check your connection and try again.',
 ];

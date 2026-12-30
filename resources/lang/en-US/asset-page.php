@@ -12,7 +12,6 @@ return [
     'no_notes' => 'No notes yet.',
     'edit_notes' => 'Edit notes',
     'details' => 'Details',
-    'show_empty' => 'Show empty fields',
     'recent_activity' => 'Recent activity',
     'see_history' => 'See the full history',
     'costs' => 'Purchase and costs',
@@ -28,5 +27,4 @@ return [
     'overdue' => 'Overdue by :time',
     'by' => 'by :name',
     'history_empty' => 'Nothing recorded yet.',
-    'table_view' => 'Show as a table',
 ];

@@ -3,8 +3,6 @@
 return [
     'title' => 'Asignaciones duplicadas',
     'intro' => 'Personas con dos o más unidades asignadas en una misma categoría.',
-    'person' => 'Persona',
-    'category' => 'Categoría',
     'units' => 'Unidades asignadas',
     'empty' => 'No hay asignaciones duplicadas en tu inventario visible.',
     'warning_title' => 'Ya hay una asignación de esta categoría',
@@ -27,8 +25,6 @@ return [
     'evidence_help' => 'Adjunta un PDF o una imagen JPG, PNG o WebP.',
     'no_approvers' => 'Un superadministrador debe configurar al menos un aprobador en Configuración general.',
     'evidence_store_failed' => 'No se pudo guardar el comprobante. Intenta adjuntarlo de nuevo.',
-    'justifications' => 'Justificaciones registradas',
-    'no_justifications' => 'Aún no hay justificaciones registradas para esta persona y categoría.',
     'no_evidence' => 'Sin comprobante registrado',
     'show_items' => 'Ver artículos',
     'units_count' => '{1} :count unidad|[2,*] :count unidades',

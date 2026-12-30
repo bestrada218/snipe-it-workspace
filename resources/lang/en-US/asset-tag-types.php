@@ -10,7 +10,6 @@ return [
     'in_use_column' => 'In use',
     'remove' => 'Remove',
     'add' => 'Add type',
-    'new_types' => 'New types',
     'code_placeholder' => 'e.g. LT',
     'name_placeholder' => 'e.g. Tablet',
     'rename_warning' => 'Changing a code updates every tag that uses it (in every module, deleted records included) and the change is written to each item\'s history.',

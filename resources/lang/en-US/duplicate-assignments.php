@@ -3,8 +3,6 @@
 return [
     'title' => 'Duplicate assignments',
     'intro' => 'People with two or more units assigned in the same category.',
-    'person' => 'Person',
-    'category' => 'Category',
     'units' => 'Assigned units',
     'empty' => 'There are no duplicate assignments in the inventory you can view.',
     'warning_title' => 'This category already has an assignment',
@@ -27,8 +25,6 @@ return [
     'evidence_help' => 'Attach a PDF or a JPG, PNG, or WebP image.',
     'no_approvers' => 'A super administrator must configure at least one approver in General Settings.',
     'evidence_store_failed' => 'The evidence could not be saved. Try attaching it again.',
-    'justifications' => 'Recorded justifications',
-    'no_justifications' => 'No justifications have been recorded for this person and category.',
     'no_evidence' => 'No evidence recorded',
     'show_items' => 'View items',
     'units_count' => '{1} :count unit|[2,*] :count units',

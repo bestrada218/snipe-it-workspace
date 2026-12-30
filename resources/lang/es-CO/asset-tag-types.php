@@ -10,7 +10,6 @@ return [
     'in_use_column' => 'En uso',
     'remove' => 'Quitar',
     'add' => 'Agregar tipo',
-    'new_types' => 'Tipos nuevos',
     'code_placeholder' => 'Ej.: LT',
     'name_placeholder' => 'Ej.: Tablet',
     'rename_warning' => 'Si cambias un código, todas las placas que lo usan se actualizan (en todos los módulos, incluidos los eliminados) y el cambio queda en el historial de cada elemento.',
