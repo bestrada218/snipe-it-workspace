@@ -22,6 +22,8 @@ Basada en **Snipe-IT v8.8.6**.
 ### Correcciones
 
 - En las instalaciones con `DB_CONNECTION=mariadb` no se podían crear clientes de la API ni se guardaba quién los aprobaba. Al actualizar se reparan ambas cosas.
+- En los servidores instalados desde cero, Configuración → OAuth fallaba con un error y las claves de API de cada persona no aparecían en la lista. Al actualizar se repara y las claves que ya existen siguen funcionando.
+- `snipe-it-workspace update` sigue la versión publicada aunque se haya reemplazado su historial en GitHub. Si el servidor tiene cambios propios, se detiene antes de tocar nada y dice qué hacer.
 
 ### Por dentro
 

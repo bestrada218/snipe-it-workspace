@@ -80,6 +80,16 @@ The application is unavailable for one or two minutes. To update automatically e
 snipe-it-workspace auto-update on
 ```
 
+<details>
+<summary>The update stops with "Not possible to fast-forward"</summary>
+
+It happens on servers installed before version 0.3.2, because the history on GitHub was replaced. Nothing was changed on the server. Run this once; it goes straight to the latest version, whatever version the server has:
+
+```bash
+cd /opt/snipe-it-workspace && git fetch origin main && git checkout -B main origin/main && snipe-it-workspace update --force
+```
+</details>
+
 ## Everyday commands
 
 | Command | What it does |
