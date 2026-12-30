@@ -63,6 +63,8 @@ class SQLStreamer
                assume that (blahblah), or (blahblah); are values for INSERT and are always acceptable. */
             "<^/\*![0-9]{5} SET NAMES '?[a-zA-Z0-9_-]+'? \*/;$>" => false, // using weird delimiters (<,>) for readability. allow quoted or unquoted charsets
             "<^/\*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' \*/;$>" => false, // same, now handle zero-values
+            // Timestamps in the dump are written in UTC.
+            "<^/\*!40103 SET TIME_ZONE='\+00:00' \*/;$>" => false,
         ];
 
         foreach ($allowed_statements as $statement => $statechange) {
@@ -142,6 +144,13 @@ class SQLStreamer
         $bytes_read = 0;
         if (! $this->input) {
             throw new Exception('No Input available for line_aware_piping');
+        }
+
+        // Tables are loaded in alphabetical order, so a foreign key can point to
+        // one that is not there yet. The dump turns these checks off with lines
+        // that the filter drops.
+        if ($this->output && ! $this->should_guess && fwrite($this->output, "SET FOREIGN_KEY_CHECKS=0;\nSET UNIQUE_CHECKS=0;\n") === false) {
+            throw new Exception('Unable to write to pipe');
         }
 
         while (($buffer = fgets($this->input, SQLStreamer::$buffer_size)) !== false) {

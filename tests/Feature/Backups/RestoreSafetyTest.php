@@ -3,6 +3,7 @@
 namespace Tests\Feature\Backups;
 
 use App\Console\Commands\RestoreFromBackup;
+use App\Console\Commands\SQLStreamer;
 use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -108,6 +109,53 @@ class RestoreSafetyTest extends TestCase
         } finally {
             $lock->release();
         }
+    }
+
+    public function test_the_filtered_dump_keeps_foreign_keys_off_and_times_in_utc(): void
+    {
+        $dump = "/*!40103 SET TIME_ZONE='+00:00' */;\n/*!40014 SET FOREIGN_KEY_CHECKS=0 */;\n".self::SQL."GRANT ALL ON *.* TO 'x';\n";
+        $input = fopen('php://memory', 'w+');
+        fwrite($input, $dump);
+        rewind($input);
+        $output = fopen('php://memory', 'w+');
+
+        (new SQLStreamer($input, $output, ''))->line_aware_piping();
+        rewind($output);
+        $filtered = stream_get_contents($output);
+
+        $this->assertStringStartsWith('SET FOREIGN_KEY_CHECKS=0;', $filtered);
+        $this->assertStringContainsString("SET TIME_ZONE='+00:00'", $filtered);
+        $this->assertStringContainsString('CREATE TABLE `settings`', $filtered);
+        $this->assertStringNotContainsString('GRANT', $filtered);
+    }
+
+    public function test_a_restore_that_fails_halfway_puts_the_safety_copy_back(): void
+    {
+        $filename = $this->plant(fn (ZipArchive $zip) => $zip->addFromString('db-dumps/mysql-snipeit.sql', self::SQL));
+        $calls = [];
+        Artisan::shouldReceive('output')->andReturn('');
+        Artisan::shouldReceive('call')->andReturnUsing(function (string $command, array $parameters = []) use (&$calls, $filename) {
+            $calls[] = [$command, basename($parameters['filename'] ?? '')];
+            if ($command === 'snipeit:backup') {
+                $copy = config('backup.backup.destination.filename_prefix').$parameters['--filename'];
+                Storage::copy('app/backups/'.$filename, 'app/backups/'.$copy);
+                $this->planted[] = $copy;
+            }
+
+            return $command === 'snipeit:restore' && basename($parameters['filename']) === $filename ? 1 : 0;
+        });
+
+        $this->actingAs(User::factory()->superuser()->create())
+            ->post(route('settings.backups.restore', $filename))
+            ->assertRedirect(route('settings.backups.index'));
+
+        $safetyCopy = end($this->planted);
+        $this->assertSame(
+            ['snipeit:backup', 'down', 'db:wipe', 'snipeit:restore', 'db:wipe', 'snipeit:restore', 'migrate', 'up'],
+            array_column($calls, 0)
+        );
+        $this->assertSame($safetyCopy, $calls[5][1]);
+        $this->assertSame(trans('admin/settings/message.restore.rolled_back', ['backup' => $safetyCopy]), session('error'));
     }
 
     private function plant(callable $fill): string

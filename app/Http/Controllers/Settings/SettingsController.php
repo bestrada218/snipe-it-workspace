@@ -34,6 +34,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -1298,9 +1299,11 @@ class SettingsController extends Controller
 
                 if ($validator->passes()) {
 
-                    $upload_filename = 'uploaded-'.date('U').'-'.Str::slug(pathinfo($request->file('file')->getClientOriginalName(), PATHINFO_FILENAME)).'.zip';
+                    $upload_filename = 'uploaded-'.date('U').'-'.Str::limit(Str::slug(pathinfo($request->file('file')->getClientOriginalName(), PATHINFO_FILENAME)), 100, '').'.zip';
 
-                    Storage::putFileAs('app/backups', $request->file('file'), $upload_filename);
+                    if (Storage::putFileAs('app/backups', $request->file('file'), $upload_filename) === false) {
+                        return redirect()->route('settings.backups.index')->with('error', trans('general.file_upload_status.upload.error'));
+                    }
 
                     return redirect()->route('settings.backups.index')->with('success', 'File uploaded');
                 }
@@ -1319,7 +1322,7 @@ class SettingsController extends Controller
      *
      * @since [v6.0]
      */
-    public function postRestore(Request $request, $filename = null): RedirectResponse
+    public function postRestore(Request $request, $filename = null): RedirectResponse|Response
     {
         $filename = basename((string) $filename);
 
@@ -1487,67 +1490,37 @@ class SettingsController extends Controller
                 $restore_params['--sanitize-with-prefix'] = $prefix;
             }
 
-            if (Artisan::call('db:wipe', ['--force' => true]) !== 0) {
-                Log::error('Could not prepare the database for restore. Pre-restore backup available at '.$preBackupHint);
-
-                return redirect()->route('settings.backups.index')->with('error', trans('admin/settings/message.restore.wipe_failed', [
-                    'backup' => $preRestoreBackupFilename,
-                ]));
+            // Nobody else may use the application while its database is being
+            // replaced: half-loaded tables answer with errors, and an empty
+            // database would offer the setup page to whoever asks.
+            $wasDown = app()->isDownForMaintenance();
+            if (! $wasDown) {
+                Artisan::call('down', ['--retry' => 30]);
             }
 
-            // run the restore command
-            $restoreExit = Artisan::call('snipeit:restore', $restore_params);
-            $restoreOutput = Artisan::output();
-            Log::debug('snipeit:restore output: '.$restoreOutput);
+            try {
+                if (! $this->replaceDatabase($restore_params)) {
+                    Log::error('Restore failed. Putting back the pre-restore backup at '.$preBackupHint);
 
-            // snipeit:restore returns 0 even on some internal errors, so we also
-            // scan its output for its own "Could not access file" / "DB_CONNECTION
-            // must be MySQL" style error strings.
-            $restoreLooksFailed = $restoreExit !== 0 || str_contains(strtolower($restoreOutput), 'could not access file') || str_contains(strtolower($restoreOutput), 'db_connection must be mysql');
+                    $rolledBack = $this->replaceDatabase([
+                        '--force' => true,
+                        '--no-progress' => true,
+                        'filename' => $this->localBackupPath($preRestoreDiskPath),
+                    ]);
 
-            if ($restoreLooksFailed) {
-                Log::error('Restore failed after db:wipe. Pre-restore backup available at '.$preBackupHint);
-
-                return redirect()->route('settings.backups.index')->with('error', trans('admin/settings/message.restore.failed_with_backup', [
-                    'backup' => $preRestoreBackupFilename,
-                ]));
-            }
-
-            /* Run migrations */
-            Log::debug('Migrating database...');
-            $migrateExit = Artisan::call('migrate', ['--force' => true]);
-            $migrate_output = Artisan::output();
-            Log::debug($migrate_output);
-
-            if ($migrateExit !== 0) {
-                Log::error('Migrate failed after restore. Pre-restore backup available at '.$preBackupHint);
-
-                return redirect()->route('settings.backups.index')->with('error', trans('admin/settings/message.restore.failed_with_backup', [
-                    'backup' => $preRestoreBackupFilename,
-                ]));
-            }
-
-            // Check that the last migration in the migrations dir actually ran.
-            $migrationFiles = glob(database_path('migrations/*.php'));
-            if ($migrationFiles !== false && $migrationFiles !== []) {
-                sort($migrationFiles);
-                $newestMigration = basename((string) end($migrationFiles), '.php');
-                $migrationApplied = DB::table('migrations')
-                    ->where('migration', $newestMigration)
-                    ->exists();
-                if (! $migrationApplied) {
-                    Log::error(
-                        'Migrate reported success after restore, but the newest migration ('
-                        .$newestMigration
-                        .') is not recorded in the migrations table. Schema is out of date. Pre-restore backup available at '
-                        .$preBackupHint
-                    );
-
-                    Auth::logout();
-
-                    return redirect()->route('login')->with('error', trans('admin/settings/message.restore.failed_with_backup', [
+                    $message = trans('admin/settings/message.restore.'.($rolledBack ? 'rolled_back' : 'failed_with_backup'), [
                         'backup' => $preRestoreBackupFilename,
-                    ]));
+                    ]);
+
+                    // Without a database there is no page to go back to.
+                    return $rolledBack || Setting::setupCompleted()
+                        ? redirect()->route('settings.backups.index')->with('error', $message)
+                        : response($message, 503)->header('Content-Type', 'text/plain; charset=UTF-8');
+                }
+            } finally {
+                // Stays in maintenance mode when the database is unusable.
+                if (! $wasDown && Setting::setupCompleted()) {
+                    Artisan::call('up');
                 }
             }
 
@@ -1579,6 +1552,74 @@ class SettingsController extends Controller
             $restoreLock->release();
             $this->releaseOperationLock(self::BACKUP_RESTORE_LOCK);
         }
+    }
+
+    /** Loads a backup over the current database. False when any step fails. */
+    private function replaceDatabase(array $restoreParameters): bool
+    {
+        try {
+            if (Artisan::call('db:wipe', ['--force' => true]) !== 0) {
+                Log::error('Could not empty the database for the restore.');
+
+                return false;
+            }
+
+            $restoreExit = Artisan::call('snipeit:restore', $restoreParameters);
+            $restoreOutput = Artisan::output();
+            Log::debug('snipeit:restore output: '.$restoreOutput);
+
+            // snipeit:restore returns 0 even on some internal errors, so its
+            // output is checked too.
+            if ($restoreExit !== 0 || str_contains(strtolower($restoreOutput), 'could not access file') || str_contains(strtolower($restoreOutput), 'db_connection must be mysql')) {
+                Log::error('snipeit:restore failed: '.$restoreOutput);
+
+                return false;
+            }
+
+            $migrateExit = Artisan::call('migrate', ['--force' => true]);
+            Log::debug(Artisan::output());
+            if ($migrateExit !== 0) {
+                Log::error('Migrate failed after restore.');
+
+                return false;
+            }
+
+            // Check that the last migration in the migrations dir actually ran.
+            $migrationFiles = glob(database_path('migrations/*.php')) ?: [];
+            if ($migrationFiles !== []) {
+                sort($migrationFiles);
+                $newestMigration = basename((string) end($migrationFiles), '.php');
+                if (! DB::table('migrations')->where('migration', $newestMigration)->exists()) {
+                    Log::error('Schema is out of date after restore: '.$newestMigration.' is not recorded.');
+
+                    return false;
+                }
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::error('Restore step failed: '.$e->getMessage());
+
+            return false;
+        }
+    }
+
+    /** A path on this machine for a file on the backup disk. */
+    private function localBackupPath(string $diskPath): string
+    {
+        $disk = Storage::disk('backup');
+        if (config('filesystems.disks.backup.driver') === 'local') {
+            return $disk->path($diskPath);
+        }
+
+        $directory = storage_path('app/restore-temp');
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
+        $path = $directory.'/'.basename($diskPath);
+        file_put_contents($path, $disk->readStream($diskPath));
+
+        return $path;
     }
 
     /**

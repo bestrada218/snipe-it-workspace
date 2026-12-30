@@ -43,6 +43,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
             EnsureOAuthClientApproved::class,
         ]);
 
+        // The container's health check keeps answering during a restore.
+        $middleware->preventRequestsDuringMaintenance(except: ['health']);
+
         $middleware->authenticateSessions();
 
         // IdPs POST signed assertions here with no Snipe-IT CSRF token.

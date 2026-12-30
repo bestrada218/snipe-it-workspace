@@ -24,6 +24,7 @@ return [
         'archive_invalid' => 'La copia de seguridad seleccionada (:filename) no es un archivo zip válido. La restauración se canceló antes de tocar la base de datos.',
         'zip_extension_missing' => 'La extensión zip de PHP no está cargada en este servidor. No se puede validar la copia de seguridad y la restauración se canceló para evitar pérdida de datos. Pida a su administrador de servidores que instale ext-zip.',
         'pre_backup_failed' => 'No se pudo crear la copia de seguridad previa a la restauración. La restauración se canceló para no borrar la base de datos actual sin forma de recuperarla.',
+        'rolled_back' => 'La restauración falló, así que se volvieron a poner los datos que tenías y no se perdió nada. El registro de la aplicación dice qué salió mal. También quedó una copia de seguridad llamada :backup.',
         'failed_with_backup' => 'La restauración falló. La base de datos anterior se borró durante el intento, pero se guardó una copia previa en :backup que puede usar para recuperarla.',
     ],
     'purge' => [
