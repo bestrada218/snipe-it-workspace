@@ -378,12 +378,17 @@ $(function () {
         var headericon = $context.attr('data-icon');
         var title = $context.attr('data-title');
 
+        // Only this application's own addresses can be confirmed here.
+        var target = new URL(href || '', window.location.href);
+        if (target.origin !== window.location.origin) {
+            return false;
+        }
+
         // deleteForm is the ID of the modal form itself
-        $('#deleteForm').attr('action', href);
+        $('#deleteForm').attr('action', target.pathname + target.search);
         $dataConfirmModal.find('.modal-header-icon').addClass(headericon);
-        $dataConfirmModal.find('.modal-title').text('').text(title).prepend('<i class="fa ' + headericon + '"></i> ');
-        $dataConfirmModal.find('.modal-body').text('').text(message);
-        $dataConfirmModal.attr('action', href);
+        $dataConfirmModal.find('.modal-title').text(' ' + (title || '')).prepend($('<i>').addClass('fa').addClass(headericon));
+        $dataConfirmModal.find('.modal-body').text(message);
 
         // Fire the modal
         $dataConfirmModal.modal({
@@ -2148,10 +2153,13 @@ $(document).ready(function () {
     // eye state doesn't visually drift between the two addons.
     $(document).on('click', '.toggle-password', function () {
         var toggleTarget = $(this).attr('data-toggle');
-        var $inputs = $(toggleTarget);
+        // find() only ever selects; $() would build elements from markup.
+        var $inputs = $(document).find(toggleTarget);
         var reveal = $inputs.first().attr('type') === 'password';
         $inputs.attr('type', reveal ? 'text' : 'password');
-        var $eyes = $('.toggle-password[data-toggle="' + toggleTarget + '"]');
+        var $eyes = $('.toggle-password').filter(function () {
+            return $(this).attr('data-toggle') === toggleTarget;
+        });
         $eyes.toggleClass('fa-eye', ! reveal);
         $eyes.toggleClass('fa-eye-slash', reveal);
     });

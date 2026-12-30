@@ -21,7 +21,7 @@ class AssetReturn extends Model
 
     public const REASONS = ['termination', 'change'];
 
-    public const COMPANY_SCOPE = 'visible-to-company';
+    public const VIEWER_SCOPE = 'visible-to-viewer';
 
     public const ACCESSORY_SCOPE = 'visible-with-accessory-access';
 
@@ -47,12 +47,14 @@ class AssetReturn extends Model
             }
         });
 
-        static::addGlobalScope(self::COMPANY_SCOPE, function (Builder $returns): void {
+        static::addGlobalScope(self::VIEWER_SCOPE, function (Builder $returns): void {
             $viewer = Auth::user();
-            if ($viewer === null || $viewer->isSuperUser() || ! Company::isFullMultipleCompanySupportEnabled()) {
+            if ($viewer === null || $viewer->isSuperUser()
+                || (! Company::isFullMultipleCompanySupportEnabled() && LocationGroupScope::allowedIds($viewer) === null)) {
                 return;
             }
 
+            // The person and the items carry the company and location limits.
             $returns->whereHas('person')->whereDoesntHave('items', function (Builder $items): void {
                 $items->whereDoesntHaveMorph('item', [Asset::class, Accessory::class]);
             });
@@ -124,7 +126,6 @@ class AssetReturn extends Model
         return $this->items->contains(fn (AssetReturnItem $item) => $item->goesToPartner());
     }
 
-    /** The next box-shipment step still to do, or null when all are done. */
     /** The last shipping step marked, which can still be undone (not the arrival: it checks items in). */
     public function lastShippingStep(): ?string
     {
@@ -138,6 +139,7 @@ class AssetReturn extends Model
         return $last;
     }
 
+    /** The next box-shipment step still to do, or null when all are done. */
     public function nextShippingStep(): ?string
     {
         foreach (self::SHIPPING_STEPS as $step) {

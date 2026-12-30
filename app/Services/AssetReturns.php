@@ -141,7 +141,7 @@ final class AssetReturns
      */
     public static function returnableItems(User $person): Collection
     {
-        $pending = AssetReturnItem::whereHas('assetReturn', fn ($query) => $query->withoutGlobalScopes([AssetReturn::COMPANY_SCOPE, AssetReturn::ACCESSORY_SCOPE])
+        $pending = AssetReturnItem::whereHas('assetReturn', fn ($query) => $query->withoutGlobalScopes([AssetReturn::VIEWER_SCOPE, AssetReturn::ACCESSORY_SCOPE])
             ->open())->get(['item_type', 'item_id', 'accessory_checkout_id']);
         $pendingAssets = $pending->where('item_type', Asset::class)->pluck('item_id')->all();
         $pendingCheckouts = $pending->where('item_type', Accessory::class)->pluck('accessory_checkout_id')->all();

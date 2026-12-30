@@ -159,13 +159,14 @@
      */
     function shuffle(o)
     {
-        for(var j, x, i = o.length; i; j = parseInt(Math.random() * i), x = o[--i], o[i] = o[j], o[j] = x);
+        for(var j, x, i = o.length; i; j = randomFromInterval(0, i - 1), x = o[--i], o[i] = o[j], o[j] = x);
 
         return o;
     }
 
     /**
-     * Get a random number in the given interval.
+     * Get a random number in the given interval, from the browser's
+     * cryptographic generator: these numbers become passwords.
      *
      * @param {number} from
      * @param {number} to
@@ -174,7 +175,16 @@
      */
     function randomFromInterval(from, to)
     {
-        return Math.floor(Math.random()*(to-from+1)+from);
+        var size = to - from + 1,
+            limit = Math.floor(0x100000000 / size) * size,
+            value = new Uint32Array(1);
+
+        // Values past the last full round would favour the first characters.
+        do {
+            window.crypto.getRandomValues(value);
+        } while (value[0] >= limit);
+
+        return from + (value[0] % size);
     }
 
     /**

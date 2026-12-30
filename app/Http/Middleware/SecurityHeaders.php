@@ -93,10 +93,6 @@ class SecurityHeaders
             }
             $csp_policy[] = "font-src 'self' data:";
             $csp_policy[] = "img-src 'self' data: ".config('app.url').' '.config('app.additional_csp_urls').' '.config('filesystems.disks.public.url').' https://secure.gravatar.com http://gravatar.com maps.google.com maps.gstatic.com *.googleapis.com';
-            $csp_policy[] = "base-uri 'self'";
-            if (config('app.allow_iframing') == false) {
-                $csp_policy[] = "frame-ancestors 'none'";
-            }
 
             $csp_policy = implode(';', $csp_policy);
 

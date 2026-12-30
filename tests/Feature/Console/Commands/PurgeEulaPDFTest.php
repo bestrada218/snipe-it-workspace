@@ -72,6 +72,27 @@ class PurgeEulaPDFTest extends TestCase
         $disk->assertExists($eulaPath.$acceptanceToKeep->stored_eula_file);
     }
 
+    public function test_answering_no_deletes_nothing(): void
+    {
+        $this->freezeSecond();
+        $disk = Storage::fake();
+        $signature = FileStorage::Signatures->privateStorageKey().'signature-to-keep.png';
+        $eula = FileStorage::EulaPdfs->privateStorageKey().'eula-to-keep.pdf';
+        $disk->put($signature, 'fake signature');
+        $disk->put($eula, 'fake EULA');
+        $acceptance = CheckoutAcceptance::factory()->create([
+            'signature_filename' => 'signature-to-keep.png',
+            'stored_eula_file' => 'eula-to-keep.pdf',
+            'updated_at' => now()->subDays(31),
+        ]);
+
+        $this->artisan('snipeit:purge-eula-pdfs', ['--older-than-days' => 30])
+            ->expectsConfirmation("\n****************************************************\nTHIS WILL DELETE ALL OF THE SIGNATURES AND EULA PDF FILES SINCE ".now()->subDays(30).". \nThere is NO undo! \n****************************************************\n\nDo you wish to continue? No backsies! [y|N]", 'no');
+
+        $this->assertNotSoftDeleted($acceptance);
+        $disk->assertExists([$signature, $eula]);
+    }
+
     public function test_only_purges_records_for_the_given_company(): void
     {
         $intervalDate = now()->subDays(30);

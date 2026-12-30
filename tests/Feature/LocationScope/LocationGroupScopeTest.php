@@ -4,6 +4,7 @@ namespace Tests\Feature\LocationScope;
 
 use App\Models\Asset;
 use App\Models\AssetModel;
+use App\Models\AssetReturn;
 use App\Models\Group;
 use App\Models\License;
 use App\Models\Location;
@@ -212,6 +213,20 @@ class LocationGroupScopeTest extends TestCase
         foreach (['settings.asset_tag_migration.index', 'settings.asset_tags.index'] as $page) {
             $this->get(route($page))->assertForbidden();
         }
+    }
+
+    public function test_scoped_user_only_sees_and_changes_returns_of_their_tree(): void
+    {
+        $inside = AssetReturn::factory()->create(['user_id' => User::factory()->create(['location_id' => $this->northFloor->id])->id, 'ticket_number' => 'INSIDE-TICKET']);
+        $outside = AssetReturn::factory()->create(['user_id' => User::factory()->create(['location_id' => $this->south->id])->id, 'ticket_number' => 'OUTSIDE-TICKET']);
+        $user = $this->scopedUser(User::factory()->viewAssets()->checkinAssets(), $this->north);
+
+        $this->actingAs($user)->get(route('returns.index'))->assertOk()->assertSee('INSIDE-TICKET')->assertDontSee('OUTSIDE-TICKET');
+        $this->get(route('returns.show', $inside))->assertOk();
+        $this->get(route('returns.show', $outside))->assertNotFound();
+        $this->post(route('returns.notes', $outside), ['note' => 'Out of scope'])->assertNotFound();
+        $this->post(route('returns.cancel', $outside))->assertNotFound();
+        $this->assertNull($outside->fresh()?->cancelled_at);
     }
 
     private function tagSite(string $code, Location $location): AssetTagSite

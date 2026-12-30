@@ -138,7 +138,7 @@ class Settings
         return $this->update([
             'webhook_selected' => 'google',
             'webhook_botname' => 'SnipeBot5000',
-            'webhook_endpoint' => 'https://chat.googleapis.com/v1/spaces/AAAATQckuT4/messages?key=AIzaSyDdI0hCZtE6vySjMm-WEfRq3CPzqKqqsHI&token=bZDaFDK4lO78HhHmC8BEWI6aAKkgqX2gFv2gHVAc8',
+            'webhook_endpoint' => 'https://chat.googleapis.com/v1/spaces/TEST-SPACE/messages?key=test-key&token=test-token',
         ]);
     }
 
