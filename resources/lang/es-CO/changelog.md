@@ -1,5 +1,32 @@
 # Cambios por versión
 
+## 0.5.0
+
+Basada en **Snipe-IT v8.8.6**.
+
+### Seguridad
+
+- Las personas limitadas a una ubicación podían abrir y cambiar devoluciones de personas de otras ubicaciones. Ahora solo ven las devoluciones de sus ubicaciones.
+- Livewire 4.4.14 corrige un problema crítico que permitía ejecutar código en el servidor a una persona con sesión iniciada y permiso para importar o para editar campos personalizados.
+- Actualizamos los paquetes que manejan correos, imágenes SVG, textos con formato y hojas de cálculo con sus últimas correcciones de seguridad.
+- Las contraseñas generadas usan los números aleatorios seguros del navegador.
+- La confirmación para eliminar solo acepta direcciones de esta aplicación.
+- El comando que elimina firmas y PDF de políticas antiguos se detiene al responder que no. Antes los eliminaba igual.
+- La caché ya no reconstruye objetos de PHP, lo que cierra una forma de ejecutar código con una entrada falsificada.
+
+### Más rápida y liviana
+
+- Las páginas con tablas descargan 0,5 MB de código en vez de 3,3 MB. Las herramientas para exportar a Excel o PDF se descargan la primera vez que se usan.
+- Quitamos lo que ya no se usaba: paquetes sin uso, instaladores del Snipe-IT original, imágenes de Docker alternativas, soporte para Internet Explorer 8 y textos sin uso.
+
+### Correcciones
+
+- En las instalaciones con `DB_CONNECTION=mariadb` no se podían crear clientes de la API ni se guardaba quién los aprobaba. Al actualizar se reparan ambas cosas.
+
+### Por dentro
+
+- Pasamos a Laravel 13, que recibe correcciones de seguridad hasta marzo de 2028.
+
 ## 0.4.0
 
 Basada en **Snipe-IT v8.8.6**.
