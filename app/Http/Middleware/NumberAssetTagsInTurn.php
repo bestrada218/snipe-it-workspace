@@ -21,15 +21,20 @@ class NumberAssetTagsInTurn
 {
     private const HOLD_SECONDS = 60;
 
+    private const IMPORT_HOLD_SECONDS = 300;
+
     private const WAIT_SECONDS = 20;
 
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->isMethodSafe() || ! (AssetTagSequence::assignsFreeNumber() || $request->routeIs('hardware.batch.store'))) {
+        $takesNumbers = AssetTagSequence::assignsFreeNumber() || $request->routeIs('hardware.batch.store', 'hardware.csv.store');
+        if ($request->isMethodSafe() || ! $takesNumbers) {
             return $next($request);
         }
 
-        $turn = Cache::lock('asset-tag-numbering', self::HOLD_SECONDS)->betweenBlockedAttemptsSleepFor(50);
+        // A file of up to a thousand rows keeps its turn while it saves.
+        $hold = $request->routeIs('hardware.csv.store') ? self::IMPORT_HOLD_SECONDS : self::HOLD_SECONDS;
+        $turn = Cache::lock('asset-tag-numbering', $hold)->betweenBlockedAttemptsSleepFor(50);
 
         try {
             $turn->block(self::WAIT_SECONDS);

@@ -85,6 +85,7 @@ return [
     'repeated_columns' => 'Estas columnas aparecen más de una vez: :columns.',
     'undone' => 'No se agregó nada: ocurrió algo inesperado y se deshizo todo. Tu inventario está como antes.',
     'busy' => 'Hay otra importación en curso. Inténtalo de nuevo en un momento.',
+    'unclosed_quote' => 'Hay una comilla que se abre y no se cierra, y se perderían filas. Corrige el archivo y súbelo de nuevo.',
     'errors' => [
         'formula' => ':column no puede empezar como una fórmula (=, @, + o -).',
         'characters' => ':column tiene caracteres que no se permiten.',

@@ -95,16 +95,23 @@ final class AssetCsvImport
 
         $firstLine = strtok($content, "\r\n") ?: '';
         $delimiter = collect([',', ';', "\t"])->sortByDesc(fn (string $mark) => substr_count($firstLine, $mark))->first();
+        // A quote that is opened and never closed swallows the rows after it.
+        if (preg_match('/(?:^|[\r\n'.preg_quote($delimiter, '/').'])"(?:[^"]|"")*+$/', $content)) {
+            throw ValidationException::withMessages(['file' => trans('asset-csv.unclosed_quote')]);
+        }
         try {
             $reader = Reader::createFromString($content);
             $reader->setDelimiter($delimiter);
-            $records = array_values(iterator_to_array($reader->getRecords(), false));
+            // Keyed by position in the file, so blank lines do not shift the row numbers.
+            $records = iterator_to_array($reader->getRecords());
         } catch (CsvException) {
             throw ValidationException::withMessages(['file' => trans('asset-csv.not_a_csv')]);
         }
 
         $headings = self::headings();
-        $columns = array_map(fn (?string $heading) => $headings[self::normalize(preg_replace('/\(.*\)\s*$/', '', (string) $heading))] ?? null, array_shift($records) ?? []);
+        $headingKey = array_key_first($records);
+        $columns = array_map(fn (?string $heading) => $headings[self::normalize(preg_replace('/\(.*\)\s*$/', '', (string) $heading))] ?? null, $records[$headingKey] ?? []);
+        unset($records[$headingKey]);
         $repeated = array_diff_assoc(array_filter($columns), array_unique(array_filter($columns)));
         if ($repeated !== []) {
             throw ValidationException::withMessages(['file' => trans('asset-csv.repeated_columns', [
@@ -127,7 +134,7 @@ final class AssetCsvImport
                 }
             }
             if (implode('', $row) !== '') {
-                $rows[$index + 2] = $row;
+                $rows[$index + 1] = $row;
             }
         }
 
@@ -158,7 +165,10 @@ final class AssetCsvImport
 
     private static function normalize(?string $text): string
     {
-        return Str::lower(Str::squish(Str::ascii((string) $text)));
+        // Accents are ignored; symbols such as emoji still tell names apart.
+        $plain = preg_replace_callback('/[\p{L}\p{M}]/u', fn (array $letter) => Str::ascii($letter[0]), (string) $text);
+
+        return Str::lower(Str::squish($plain ?? (string) $text));
     }
 
     /**
@@ -313,7 +323,7 @@ final class AssetCsvImport
             while ($next[$scope] > 0 && isset($lookup['numbers'][$scope.'#'.$next[$scope]])) {
                 $next[$scope]++;
             }
-            if ($next[$scope] === 0 || ($scope === '' && $next[$scope] > 999)) {
+            if ($next[$scope] === 0 || $next[$scope] > AssetTagSequence::limit($scope)) {
                 $item['result'] = self::ERROR;
                 $item['reasons'] = [trans('asset-tags.sequence_exhausted')];
 
@@ -455,6 +465,7 @@ final class AssetCsvImport
      */
     private static function named(string $class, string $name, User $actor): int
     {
+        $name = Str::squish($name);
         $record = $class::where('name', $name)->first();
         if (! $record) {
             $record = new $class;
@@ -555,6 +566,12 @@ final class AssetCsvImport
     {
         $number = preg_replace('/^[^\d.,-]+|[^\d]+$/u', '', $value);
         if ($value === '') {
+            return null;
+        }
+        // A negative amount, written "-100", "100-" or "(100)", is not a cost.
+        if (preg_match('/[-(]/', $value) || strlen(preg_replace('/\D/', '', $number)) > 12) {
+            $errors[] = trans('asset-csv.errors.cost', ['value' => $value]);
+
             return null;
         }
         if (preg_match('/^\d+([.,]\d{1,2})?$/', $number)) {

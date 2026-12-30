@@ -85,6 +85,7 @@ return [
     'repeated_columns' => 'These columns appear more than once: :columns.',
     'undone' => 'Nothing was added: something unexpected happened, and everything was undone. Your inventory is as it was.',
     'busy' => 'Another import is running. Try again in a moment.',
+    'unclosed_quote' => 'A quotation mark is opened and never closed, so rows would be lost. Fix the file and upload it again.',
     'errors' => [
         'formula' => ':column cannot start like a formula (=, @, + or -).',
         'characters' => ':column has characters that are not allowed.',

@@ -37,6 +37,9 @@ class AssetCheckinRequest extends Request
 
         $rules = [
             'requestable' => 'nullable|boolean',
+            'note' => 'nullable|string|max:65535',
+            'name' => 'nullable|string|max:191',
+            'checkin_at' => 'nullable|date',
         ];
 
         if ($settings->require_checkinout_notes) {

@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Enums\FileStorage;
 use App\Events\CheckoutableCheckedIn;
 use App\Helpers\Helper;
+use Illuminate\Support\Facades\Validator;
+use App\Http\Requests\AssetCheckinRequest;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AssetCheckoutRequest;
 use App\Http\Requests\BulkUpdateAssetsRequest;
@@ -1487,6 +1489,11 @@ class AssetsController extends Controller
     {
         $asset = Asset::with('model')->findOrFail($asset_id);
         $this->authorize('checkin', $asset);
+
+        $invalid = Validator::make($request->all(), AssetCheckinRequest::rulesArray())->errors();
+        if ($invalid->isNotEmpty()) {
+            return response()->json(Helper::formatStandardApiResponse('error', null, $invalid));
+        }
 
         // Concurrency guard.
         $outcome = DB::transaction(function () use ($asset, $request): array {

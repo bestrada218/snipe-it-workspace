@@ -135,7 +135,7 @@ final class AssetTagSequence
         return $highest < self::limit($scope) ? sprintf('%03d', $highest + 1) : null;
     }
 
-    private static function limit(string $scope): int
+    public static function limit(string $scope): int
     {
         return $scope === '' ? 999 : 9999;
     }

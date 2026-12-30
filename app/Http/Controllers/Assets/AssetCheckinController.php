@@ -14,6 +14,7 @@ use App\Models\Location;
 use App\Models\Statuslabel;
 use App\Models\User;
 use App\Services\AssetReturns;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -95,6 +96,14 @@ class AssetCheckinController extends Controller
      * @since [v1.0]
      */
     public function store(AssetCheckinRequest $request, $assetId = null, $backto = null): RedirectResponse
+    {
+        // A double click must not record the same check-in twice: the second
+        // request waits and then finds the item already checked in.
+        return Cache::lock('asset-checkin-'.(int) $assetId, 30)
+            ->block(15, fn () => $this->checkIn($request, $assetId, $backto));
+    }
+
+    private function checkIn(AssetCheckinRequest $request, $assetId, $backto): RedirectResponse
     {
         // Check if the asset exists
         if (is_null($asset = Asset::withTrashed()->find($assetId))) {

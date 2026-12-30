@@ -62,8 +62,12 @@ class AssetCheckoutRequest extends Request
             'expected_checkin' => [
                 'nullable',
                 'date',
+                // A year with more digits is stored as a different one.
+                'before:9999-12-31',
             ],
             'requestable' => 'nullable|boolean',
+            'note' => 'nullable|string|max:65535',
+            'name' => 'nullable|string|max:191',
         ];
 
         if ($settings->require_checkinout_notes) {
