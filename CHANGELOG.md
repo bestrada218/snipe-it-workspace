@@ -31,7 +31,7 @@ publication status come from this file.
 
 ---
 
-## 0.5.0 — unreleased
+## 0.5.0 — 2026-12-31
 
 Based on **Snipe-IT v8.8.6**.
 
