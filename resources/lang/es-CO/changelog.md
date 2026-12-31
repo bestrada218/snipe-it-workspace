@@ -8,6 +8,7 @@ Basada en **Snipe-IT v8.8.6**.
 
 - Las personas limitadas a una ubicación podían abrir y cambiar devoluciones de personas de otras ubicaciones. Ahora solo ven las devoluciones de sus ubicaciones.
 - Livewire 4.4.14 corrige un problema crítico que permitía ejecutar código en el servidor a una persona con sesión iniciada y permiso para importar o para editar campos personalizados.
+- Actualizamos las librerías del inicio de sesión con SAML. En las instalaciones con SAML activado, alguien sin cuenta podía enviar una respuesta preparada que dejaba el servidor ocupado.
 - Actualizamos los paquetes que manejan correos, imágenes SVG, textos con formato y hojas de cálculo con sus últimas correcciones de seguridad.
 - Las contraseñas generadas usan los números aleatorios seguros del navegador.
 - La confirmación para eliminar solo acepta direcciones de esta aplicación.

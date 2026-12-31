@@ -39,6 +39,9 @@ Based on **Snipe-IT v8.8.6**.
 
 - People limited to a location could open and change returns of people at other locations. They now only see the returns of their own locations.
 - Livewire 4.4.14 fixes a critical problem that let a signed-in person with permission to import or to edit custom fields run code on the server.
+- Updated the SAML sign-in libraries. On installations with SAML turned on,
+  someone without an account could send a crafted response that kept the
+  server busy.
 - Updated the packages that handle email addresses, SVG images, formatted text and spreadsheets to their latest security fixes.
 - Generated passwords use the browser's secure random numbers.
 - The delete confirmation only accepts addresses of this application.
